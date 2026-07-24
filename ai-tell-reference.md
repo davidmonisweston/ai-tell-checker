@@ -113,9 +113,17 @@ show · delve into → look at · a testament to → shows.*
 ### Structural tells — a tell on sight
 - **Antithesis:** "It's not X — it's Y" / "This isn't about X, it's about Y" /
   "X isn't just Y — it's Z". → The positive claim, made directly.
-- **Throat-clearing openers:** "Here's the thing/truth/reality:", "Let me be
-  clear", "The uncomfortable truth is", "Make no mistake". → Cut; open on the
-  substance.
+- **Throat-clearing openers:** "Here's the thing/truth/reality:", "Here is the
+  gap/problem/tension/catch:", "Let me be clear", "The uncomfortable truth is",
+  "Make no mistake". → Cut; open on the substance. (A curated noun list keeps
+  literal "Here is the report you asked for" out.)
+- **Cataphoric pointer:** a sentence that ends by pointing forward instead of
+  carrying the idea — "So the position is this.", "The rule is the following:".
+  → State the position; delete the pointer.
+- **Announcement pointer:** "That last point is the opportunity.", "This key
+  idea is …" — labels an idea instead of making it. → Make the point; don't
+  announce it. (Requires a demonstrative + selector, so "The first point is
+  valid" and "This idea is worth exploring" are left alone.)
 - **Faux-candor framing:** "the honest answer is", "the quiet truth is", "the
   quietest/sharpest/cleanest version/take is" — the candour is performed, not
   shown. The full phrase is required, so a plain "the room was quiet" or "an

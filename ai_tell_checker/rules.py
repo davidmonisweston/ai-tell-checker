@@ -202,9 +202,27 @@ STRUCTURAL = [
     (r"\bwhen it comes to\b", "\"when it comes to\""),
     (r"\bthat (being )?said\b", "\"that said\""),
     (r"\bplays?\s+an?\s+(vital|key|crucial|pivotal|significant)\s+role\b", "\"plays a … role\""),
-    (r"\b(here'?s the (thing|truth|reality)[:,]|let me be clear\b|"
-     r"the uncomfortable (truth|reality) is\b|make no mistake\b)",
+    # "Here is/Here's the <curated abstract noun>" — announcing a point instead
+    # of making it. Curated nouns + trailing punctuation keep "Here is the report
+    # you asked for" and "the gap in the fence" (literal) out.
+    (r"\bhere(?:'?s| is) the "
+     r"(thing|truth|reality|gap|problem|tension|catch|twist|situation|issue|"
+     r"point|rub|crux|kicker|paradox|trouble)\s*[:,.]|"
+     r"\blet me be clear\b|the uncomfortable (truth|reality) is\b|make no mistake\b",
      "throat-clearing opener"),
+    # Cataphoric pointer: "…is this." / "…is the following:" — the sentence
+    # points forward instead of carrying the idea. Trailing [.:;] excludes the
+    # question "is this the right file?".
+    (r"\b(is|are) (this|the following)(?=\s*[.:;])",
+     "cataphoric pointer (\"…is this.\")"),
+    # Demonstrative announcement: "That last point is …", "This key idea is …".
+    # Requires that/this + a selector + a discourse noun, so "The first point is
+    # valid" and "This idea is worth it" don't trip it.
+    (r"\b(that|this) (last|first|next|final|second|third|key|main|central|whole|"
+     r"only|real|bigger|deeper|same|earlier|previous) "
+     r"(point|idea|insight|distinction|observation|takeaway|lesson|part|move|"
+     r"question|issue) (is|was)\b",
+     "announcement pointer (\"That last point is …\")"),
     # "Full stop." / "Period." only as standalone sentences; the others anywhere.
     (r"(?:^|[.!?…]\s+)(full stop\.|period\.)|\blet that sink in\b|\bread that again\b",
      "emphasis crutch (\"Full stop.\" / \"Let that sink in\")"),

@@ -165,6 +165,24 @@ class TestStructuralAdditions(unittest.TestCase):
         self.assertFalse(has_label("The chip was etched onto a silicon substrate.",
                                    "substrate"))
 
+    def test_announcement_openers_flag_p1(self):
+        for text in ("Here is the gap, and it is measurable.",
+                     "So the position is this.",
+                     "That last point is the opportunity.",
+                     "The rule is the following:"):
+            _, findings = run(text)
+            p1 = [f for f in findings if f.severity == "P1"]
+            self.assertTrue(p1, f"expected a P1 for {text!r}")
+
+    def test_announcement_openers_negatives(self):
+        for text in ("The first point is valid, but I disagree with the second.",
+                     "Here is the report you asked for.",
+                     "Is this the right file?",
+                     "This idea is worth exploring further.",
+                     "Here is the gap in the fence."):
+            for frag in ("throat-clearing", "cataphoric", "announcement pointer"):
+                self.assertFalse(has_label(text, frag), f"{frag} <- {text}")
+
     def test_emphasis_crutch(self):
         self.assertTrue(has_label("This matters. Full stop.", "emphasis crutch"))
         self.assertTrue(has_label("Ten years of work. Let that sink in.",
