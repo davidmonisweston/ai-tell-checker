@@ -116,6 +116,10 @@ show · delve into → look at · a testament to → shows.*
 - **Throat-clearing openers:** "Here's the thing/truth/reality:", "Let me be
   clear", "The uncomfortable truth is", "Make no mistake". → Cut; open on the
   substance.
+- **Faux-candor framing:** "the honest answer is", "the quiet truth is", "the
+  quietest/sharpest version/take is" — the candour is performed, not shown. The
+  full phrase is required, so a plain "the room was quiet" or "an honest
+  answer" is never flagged. → State the answer directly.
 - **Emphasis crutches:** "Full stop." / "Period." as standalone sentences,
   "Let that sink in", "Read that again". → Delete; the point carries itself.
 - **Colon-dramatic reveal:** a portentous lead-in, a colon, and a short punchy

@@ -130,6 +130,20 @@ class TestStructuralAdditions(unittest.TestCase):
         self.assertFalse(has_label("It isn't just the rain that ruined the trip.",
                                    "antithesis"))
 
+    def test_faux_candor_framing(self):
+        for text in ("The honest answer is that we shipped late.",
+                     "The quiet truth is nobody read it.",
+                     "The quietest version is often the best.",
+                     "The sharpest take is that it never worked."):
+            self.assertTrue(has_label(text, "faux-candor"), text)
+
+    def test_faux_candor_bare_words_not_flagged(self):
+        for text in ("The room was quiet when I walked in.",
+                     "She handed me a sharp knife.",
+                     "He gave an honest answer to the board.",
+                     "There was a sharp rise in costs."):
+            self.assertFalse(has_label(text, "faux-candor"), text)
+
     def test_emphasis_crutch(self):
         self.assertTrue(has_label("This matters. Full stop.", "emphasis crutch"))
         self.assertTrue(has_label("Ten years of work. Let that sink in.",
