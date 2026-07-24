@@ -79,6 +79,21 @@ ANAPHORA_STOPWORDS = {
 }
 
 
+# Structural labels that are advisory (P2) rather than gate-failing (P1): softer
+# or higher-false-positive shapes where a single occurrence is often legitimate.
+STRUCTURAL_P2 = {
+    "meta-navigation pointer",
+    "\"N things follow\" pointer",
+    "\"the X that matters\" pointer",
+    "\"where the X sits/lies\" pointer",
+    "concession framing",
+    "abstract infinitive triad (\"the ability to A, to B, to C\")",
+}
+
+COMMA_AND_MIN = 4                 # floor before comma-"and" overuse can flag
+COMMA_AND_PER_SENT_MAX = 0.5      # …and only if it exceeds half the sentences
+
+
 @dataclass
 class Finding:
     severity: str    # "P0" | "P1" | "P2"
@@ -149,6 +164,7 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
         pct_long=sum(x > 30 for x in sl) / ns,
         emdash_per1k=per1k(t.count("—")), endash_per1k=per1k(t.count("–")),
         emdash_closed_per1k=per1k(len(re.findall(r"\w—\w", t))),
+        comma_and=t.count(", and "),
         semicolon_per1k=per1k(t.count(";")), paren_per1k=per1k(t.count("(")),
         flesch=flesch, hedge_booster=(hed / boo if boo else float("inf")),
         hedges=hed, boosters=boo, ttr=ttr,
@@ -308,7 +324,8 @@ def scan_structural(text: str, nwords: int) -> list:
             if rate > RULE_OF_THREE_PER1K_MAX:
                 out.append(Finding("P2", "structural", label, f"×{len(matches)} (rate {rate:.2f}/1k)"))
         else:
-            out.append(Finding("P1", "structural", label, _snippet(haystack, matches[0])))
+            sev = "P2" if label in STRUCTURAL_P2 else "P1"
+            out.append(Finding(sev, "structural", label, _snippet(haystack, matches[0])))
     return out
 
 
@@ -403,6 +420,14 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_anaphora(scan_text)
         findings += scan_abstraction_stacking(scan_text)
         findings += scan_stylometrics(m)
+        # LLM habit: appending a second independent clause with ", and …" so
+        # relentlessly that most sentences carry one. Not wrong, just a cadence;
+        # advisory. Many can split into two sentences or fold into one clause.
+        if (m["comma_and"] >= COMMA_AND_MIN
+                and m["comma_and"] > COMMA_AND_PER_SENT_MAX * m["sentences"]):
+            findings.append(Finding("P2", "structural", "comma-\"and\" overuse",
+                                     f"{m['comma_and']} in {m['sentences']} sentences "
+                                     f"({m['comma_and'] / max(1, m['sentences']):.0%})"))
         if m["paragraphs"] >= 4 and m["para_len_sd"] < m["para_len_mean"] * 0.15:
             findings.append(Finding("P2", "stylometric", "uniform paragraph length",
                                      f"sd {m['para_len_sd']:.1f} vs mean {m['para_len_mean']:.1f}"))

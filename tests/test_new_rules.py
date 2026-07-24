@@ -242,6 +242,76 @@ class TestAbstractionStacking(unittest.TestCase):
         self.assertTrue(stack and all(f.severity == "P2" for f in stack))
 
 
+class TestDiscoursePointers(unittest.TestCase):
+    # all advisory (P2) — softer shapes with legitimate human uses
+    POS = {
+        "\"the X that matters\" pointer":
+            "The version that matters teaches something steadier underneath it.",
+        "\"N things follow\" pointer":
+            "Two things follow, and they run through everything below.",
+        "meta-navigation pointer":
+            "Two things follow, and they run through everything below.",
+        "concession framing":
+            "Start with the honest concession, because the argument depends on it.",
+        "\"where the X sits/lies\" pointer":
+            "The last point is where the opportunity sits.",
+        "abstract infinitive triad":
+            ("The foundation is judgement: the ability to hold onto a goal, to "
+             "tell whether the answer serves it, and to keep understanding it."),
+    }
+
+    def test_positives_flag(self):
+        for frag, text in self.POS.items():
+            self.assertTrue(has_label(text, frag), f"{frag!r} <- {text!r}")
+
+    def test_all_advisory_p2(self):
+        for text in self.POS.values():
+            _, findings = run(text)
+            new = [f for f in findings if f.category == "structural"
+                   and f.label not in ("rule-of-three triad",)]
+            self.assertTrue(new and all(f.severity == "P2" for f in new),
+                            [f"{f.severity}:{f.label}" for f in new])
+
+    def test_negatives_clean(self):
+        for text in ("The first point is valid, but I disagree with the second.",
+                     "Two things happened at the party yesterday.",
+                     "She has the ability to focus for hours at a time.",
+                     "The part that broke was the hinge.",
+                     "Everything below the waterline had rusted through."):
+            for frag in ("pointer", "concession", "infinitive triad"):
+                self.assertFalse(has_label(text, frag), f"{frag} <- {text}")
+
+
+class TestCommaAndOveruse(unittest.TestCase):
+    def test_flags_pathological(self):
+        essay = ("The plan was solid, and the team believed in it. We shipped "
+                 "early, and users noticed. Support was ready, and docs were "
+                 "live. Metrics climbed, and morale followed. Nobody panicked, "
+                 "and the launch held.")
+        self.assertTrue(has_label(essay, "comma-\"and\" overuse"))
+
+    def test_occasional_use_clean(self):
+        text = ("The plan was solid and the team shipped it. Users noticed the "
+                "speed. Support stayed quiet. One customer wrote in, and we "
+                "fixed it the same day. Everyone moved on.")
+        self.assertFalse(has_label(text, "comma-\"and\" overuse"))
+
+
+class TestSubstrateAndConcession(unittest.TestCase):
+    def test_concession_framing(self):
+        self.assertTrue(has_label(
+            "Start with the honest concession, because it matters.", "concession framing"))
+
+    def test_concede_cluster(self):
+        # concede + another tier-2 word in one paragraph
+        self.assertTrue(has_label(
+            "I concede the ecosystem argument entirely.", "concede/concession"))
+
+    def test_concede_single_use_clean(self):
+        self.assertFalse(has_label("She refused to concede the match.",
+                                   "concede/concession"))
+
+
 class TestEmDashGating(unittest.TestCase):
     BASE = "Here are some ordinary filler words to pad the draft out. " * 3
 

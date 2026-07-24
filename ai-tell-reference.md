@@ -220,7 +220,8 @@ catalyze · reimagine · cultivate · transformative / transformation ·
 cornerstone · paramount · poised · burgeoning · nascent · overarching ·
 commence · ascertain · endeavor · embrace · galvanize · illuminate ·
 quintessential · "a symphony of" · substrate (metaphorical — "the substrate of
-X"; the literal chem/bio/electronics sense is fine)
+X"; the literal chem/bio/electronics sense is fine) · concede / concession
+(the "steelman then concede" essay tic; literal debate/negotiation use is fine)
 
 The fix for a tripped cluster: rewrite the paragraph to remove enough of these
 words to break the cluster, favouring concrete verbs and nouns.
@@ -248,6 +249,31 @@ flagged when **3+ distinct** ones appear anywhere:
 The "X, Y, and Z" triad is fine occasionally. Flagged only when triads appear
 **more than ~1 per 1000 words** — habitual triads are an AI cadence. The fix:
 break some into pairs or single items.
+
+### Discourse-pointer and abstraction shapes — advisory
+These point at the structure of the writing, or stack abstractions, instead of
+just stating the content. Any one is often legitimate, so they are advisory
+(P2) — a cluster of them is the real signal.
+
+- **Discourse pointers:** "Two/three things follow", "the version/part/thing
+  that matters", "where the opportunity sits/lies", "the honest/hard/real
+  concession". → Make the move; don't announce it. Name the concrete thing.
+- **Meta-navigation:** "runs through everything below", "everything that
+  follows", "the rest of this essay/piece", "in the sections below", "as we'll
+  see". → Cut; the reader is already reading.
+- **Abstract infinitive triads:** "the ability to hold onto a goal, to tell
+  whether …, and to keep …" — three abstract infinitives in a row with nothing
+  concrete. → Ground it: "The first idea is to use knowledge to exercise
+  judgement: …", then give the concrete abilities.
+- **Comma-"and" overuse:** appending a second independent clause with ", and …"
+  in most sentences. Not wrong, but far too common in LLM prose. → Split some
+  into two sentences, or fold into one clause. (Advisory; flags only when it
+  runs through more than half the sentences.)
+- **"Statement, and forward-gesture" shape:** a clause, then ", and it/they
+  [does two jobs / runs through everything below]" — the tail gestures at what
+  comes next instead of carrying weight. → State the second idea plainly, or
+  cut the gesture: "Two things follow" beats "Two things follow, and they run
+  through everything below."
 
 ### Stylometric signals
 - **Low vocabulary diversity:** on drafts of 200+ words, a type-token ratio

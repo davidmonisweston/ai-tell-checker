@@ -148,6 +148,9 @@ TIER2 = [
     # Metaphorical overuse ("the substrate of trust"). Cluster-gated because the
     # literal chem/bio/electronics sense ("silicon substrate") is legitimate.
     (r"\bsubstrate\b", "substrate"),
+    # The "steelman then concede" essay tic; literal debate/negotiation use is
+    # gated by the tier-2 cluster requirement.
+    (r"\bconce(de|des|ded|ding|ssion|ssions)\b", "concede/concession"),
 ]
 
 TIER3_WORDS = [
@@ -219,6 +222,28 @@ STRUCTURAL = [
      "aphorism formula (\"the lifeblood of\")"),
     (r"^#{1,6}\s+[^\n]*[☀-➿⬀-⯿\U0001F000-\U0001FAFF]",
      "emoji in heading"),
+    # --- Advisory (P2) shapes: softer/higher-FP; see checker.STRUCTURAL_P2. ---
+    # Forward/backward pointers at the text itself instead of its content.
+    (r"\b(?:runs? through everything|running through everything|"
+     r"everything that follows|the rest of (?:this|the) "
+     r"(?:essay|piece|post|article|argument|section|chapter)|"
+     r"in the sections? (?:below|that follow)|throughout what follows|"
+     r"as we'?ll see)\b|everything below(?=\s*[.,;:]|\s*$)",
+     "meta-navigation pointer"),
+    (r"\b(two|three|four|several) (things|points|ideas|reasons|forces|consequences) "
+     r"(follow|matter|stand out)\b",
+     "\"N things follow\" pointer"),
+    (r"\bthe (version|part|thing|point|piece|idea) that matters\b",
+     "\"the X that matters\" pointer"),
+    (r"\bwhere the (opportunity|answer|action|value|magic|interesting part|real \w+) "
+     r"(sits|lies|is|hides)\b",
+     "\"where the X sits/lies\" pointer"),
+    (r"\bthe (honest|hard|real|necessary|key|whole|central|difficult) concession\b",
+     "concession framing"),
+    # A run of three+ abstract infinitives ("the ability to hold …, to tell …,
+    # and to keep …") — a nominalized triad with nothing concrete in it.
+    (r"\bto \w+\b[^,.?!]{2,60}, to \w+\b[^,.?!]{2,60},?\s*(?:and )?to \w+",
+     "abstract infinitive triad (\"the ability to A, to B, to C\")"),
 ]
 
 US_SPELLINGS = [
