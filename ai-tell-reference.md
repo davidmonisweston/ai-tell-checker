@@ -120,6 +120,15 @@ show · delve into → look at · a testament to → shows.*
 - **Cataphoric pointer:** a sentence that ends by pointing forward instead of
   carrying the idea — "So the position is this.", "The rule is the following:".
   → State the position; delete the pointer.
+- **Reverse pseudo-cleft:** a fronted gerund clause bolted to a value-verb
+  through "is what" — "Conceding that openly is what earns credibility", "Being
+  honest is what matters". The backwards construction fronts an abstract action
+  and points sideways ("that openly", "the part that does last") instead of
+  naming the thing. → Put the actor first and state it plainly: "Conceding this
+  openly earns credibility for the part that lasts" — or better, name what
+  "that" and "the part that lasts" actually are. (Plain clefts like "that is
+  what I meant" or "running the tests is what caught the bug" are left alone —
+  the tell is the abstract value-verb, not "is what" itself.)
 - **Announcement pointer:** "That last point is the opportunity.", "This key
   idea is …" — labels an idea instead of making it. → Make the point; don't
   announce it. (Requires a demonstrative + selector, so "The first point is

@@ -300,6 +300,32 @@ class TestDiscoursePointers(unittest.TestCase):
                 self.assertFalse(has_label(text, frag), f"{frag} <- {text}")
 
 
+class TestReverseCleft(unittest.TestCase):
+    def test_flags_gerund_cleft_p1(self):
+        para = ("A great deal of what is sold as AI skill will not last. "
+                "Conceding that openly is what earns credibility for the part "
+                "that does last.")
+        _, findings = run(para)
+        self.assertTrue(any("reverse cleft" in f.label and f.severity == "P1"
+                            for f in findings))
+
+    def test_being_honest_variant(self):
+        self.assertTrue(has_label("Being honest is what matters in the end.",
+                                  "reverse cleft"))
+
+    def test_plain_clefts_not_flagged(self):
+        for text in ("Working from home is what I prefer these days.",
+                     "Running the tests is what caught the bug.",
+                     "Nothing is what it seems.",
+                     "That is what I meant earlier."):
+            self.assertFalse(has_label(text, "reverse cleft"), text)
+
+    def test_the_part_that_does_last(self):
+        self.assertTrue(has_label(
+            "The specification falls out of the part that does last.",
+            "the X that matters"))
+
+
 class TestCommaAndOveruse(unittest.TestCase):
     def test_flags_pathological(self):
         essay = ("The plan was solid, and the team believed in it. We shipped "

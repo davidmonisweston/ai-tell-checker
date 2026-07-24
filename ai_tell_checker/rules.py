@@ -215,6 +215,14 @@ STRUCTURAL = [
     # question "is this the right file?".
     (r"\b(is|are) (this|the following)(?=\s*[.:;])",
      "cataphoric pointer (\"…is this.\")"),
+    # Reverse pseudo-cleft: a fronted gerund clause linked to a value-verb via
+    # "is what" ("Conceding that openly is what earns credibility"). The
+    # value-verb list is the false-positive guard — plain clefts like "is what I
+    # prefer" / "is what caught the bug" / "is what it seems" are left alone.
+    (r"(?:^|[.!?]\s+)[A-Za-z]+ing\b[^.!?]{0,60}?\bis what "
+     r"(earns|builds|makes|creates|drives|defines|separates|distinguishes|gives|"
+     r"keeps|matters|counts|sustains|preserves|generates|produces|unlocks|sets)\b",
+     "reverse cleft (\"…-ing is what earns …\")"),
     # Demonstrative announcement: "That last point is …", "This key idea is …".
     # Requires that/this + a selector + a discourse noun, so "The first point is
     # valid" and "This idea is worth it" don't trip it.
@@ -251,7 +259,8 @@ STRUCTURAL = [
     (r"\b(two|three|four|several) (things|points|ideas|reasons|forces|consequences) "
      r"(follow|matter|stand out)\b",
      "\"N things follow\" pointer"),
-    (r"\bthe (version|part|thing|point|piece|idea) that matters\b",
+    (r"\bthe (version|part|thing|point|piece|idea|bit) that "
+     r"(matters|lasts|does last|will last|endures|remains|counts|holds|survives|sticks)\b",
      "\"the X that matters\" pointer"),
     (r"\bwhere the (opportunity|answer|action|value|magic|interesting part|real \w+) "
      r"(sits|lies|is|hides)\b",
