@@ -34,7 +34,10 @@ consumes this one but is not required to use it.
   social endorsement closers, em-dash over-use (closed word—word dashes gate at
   P1; spaced ones only warn at 2× the cap).
 - **Stylometric (P2):** type-token ratio (vocabulary diversity), paragraph-length
-  uniformity, repeated sentence openers (anaphora, gated against function words).
+  uniformity, repeated sentence openers (anaphora, gated against function words),
+  abstraction-stacking (a sentence combining 2+ of: pseudo-cleft "What … is",
+  coined hyphenate "capability-dependent", "X rather than Y" contrast — the
+  cluster is the tell, each scaffold alone is ignored).
 - **Escape hatch:** fenced code, inline code, blockquotes, and long double-quoted
   spans are stripped before scanning, so quoted material and code aren't flagged.
 

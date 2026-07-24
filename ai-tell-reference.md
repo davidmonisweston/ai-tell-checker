@@ -117,9 +117,12 @@ show · delve into → look at · a testament to → shows.*
   clear", "The uncomfortable truth is", "Make no mistake". → Cut; open on the
   substance.
 - **Faux-candor framing:** "the honest answer is", "the quiet truth is", "the
-  quietest/sharpest version/take is" — the candour is performed, not shown. The
-  full phrase is required, so a plain "the room was quiet" or "an honest
-  answer" is never flagged. → State the answer directly.
+  quietest/sharpest/cleanest version/take is" — the candour is performed, not
+  shown. The full phrase is required, so a plain "the room was quiet" or "an
+  honest answer" is never flagged. → State the answer directly.
+- **"Stated plainly" framing:** "stated plainly", "put plainly", "plainly
+  put", "to put it plainly" — announces plainness instead of just being plain.
+  → Delete the frame; say the thing.
 - **Emphasis crutches:** "Full stop." / "Period." as standalone sentences,
   "Let that sink in", "Read that again". → Delete; the point carries itself.
 - **Colon-dramatic reveal:** a portentous lead-in, a colon, and a short punchy
@@ -216,7 +219,8 @@ nuanced · crucial · multifaceted · ecosystem · myriad · plethora · encompa
 catalyze · reimagine · cultivate · transformative / transformation ·
 cornerstone · paramount · poised · burgeoning · nascent · overarching ·
 commence · ascertain · endeavor · embrace · galvanize · illuminate ·
-quintessential · "a symphony of"
+quintessential · "a symphony of" · substrate (metaphorical — "the substrate of
+X"; the literal chem/bio/electronics sense is fine)
 
 The fix for a tripped cluster: rewrite the paragraph to remove enough of these
 words to break the cluster, favouring concrete verbs and nouns.
@@ -252,6 +256,20 @@ break some into pairs or single items.
 - **Uniform paragraph length:** on 4+ paragraphs, when every paragraph is nearly
   the same length (standard deviation under 15% of the mean), the text reads
   machine-blocked. → Vary paragraph length; let some be short.
+- **Abstraction-stacking:** a sentence that balances two or more abstraction
+  scaffolds at once — a **pseudo-cleft** ("What remains … is X"), a **coined
+  hyphenate** ("capability-dependent", "platform-agnostic"), and/or an **"X
+  rather than Y" contrast** between abstract adjectives — so that every noun is
+  an abstraction and nothing concrete is left to picture. Example:
+  *"What remains after the concession is structural rather than
+  capability-dependent."* Any one of these scaffolds alone is fine (flagged
+  only when they cluster). The deeper cure is judgment, not pattern-matching:
+  name the concrete thing instead of the nominalization ("the concession" →
+  "the transient ideas"), use a real action verb ("After removing …"), and
+  unpack the coined hyphenate into a plain clause ("structural, i.e. they
+  don't depend on current capabilities"). → Rewrite: *"After removing the
+  transient ideas, the remaining ones are structural — they don't depend on
+  current capabilities, and they matter more as the tool improves, not less."*
 - **Repeated sentence openers (anaphora):** three or more consecutive sentences
   opening on the same word. Repetition of ordinary function words ("The…",
   "It…") or enumerators ("Step…", "First…") doesn't count — only a content

@@ -145,6 +145,9 @@ TIER2 = [
     (r"\billuminat\w+\b", "illuminate"),
     (r"\bquintessential(ly)?\b", "quintessential"),
     (r"\bsymphony of\b", "a symphony of"),
+    # Metaphorical overuse ("the substrate of trust"). Cluster-gated because the
+    # literal chem/bio/electronics sense ("silicon substrate") is legitimate.
+    (r"\bsubstrate\b", "substrate"),
 ]
 
 TIER3_WORDS = [
@@ -172,9 +175,11 @@ STRUCTURAL = [
      "\"X is the real Y\" emphasis tic"),
     # Faux-candor framing. Full phrase required, so bare "quiet room" / "sharp
     # knife" / "an honest answer" never fire (see AskUserQuestion 2026-07-24).
-    (r"\bthe (honest|quiet|quietest|sharp|sharpest) "
+    (r"\bthe (honest|quiet|quietest|sharp|sharpest|clean|cleanest) "
      r"(answer|truth|version|take|reality) (is|was)\b",
      "faux-candor framing (\"the honest answer is\")"),
+    (r"\b(stated|put) plainly\b|\bplainly (stated|put)\b|\bto put it plainly\b",
+     "\"stated plainly\" framing"),
     (r"\b(could|may|might|will)\s+(potentially|eventually|ultimately)\b", "hedge-stacked prediction"),
     (r"^\s*let'?s\s+\w+", "\"let's\" transition opener"),
     (r"^\s*[-*]\s*\*\*[^:*\n]{2,50}\.\*\*\s", "list-label period (use a colon)"),

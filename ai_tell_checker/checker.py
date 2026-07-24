@@ -29,6 +29,23 @@ TTR_MIN = 0.40                    # below this on 200+ words is worth a second l
 TTR_MIN_WORDS = 200
 EMDASH_PER1K_DEFAULT_MAX = 1.0    # cap on CLOSED em-dashes (word—word); total gets 2×
 ANAPHORA_RUN_MIN = 3              # consecutive sentences opening on the same word
+ABSTRACTION_PROXY_MIN = 2        # distinct abstraction-stacking proxies in one sentence
+
+# Surface proxies for abstraction-stacking (the "What remains after the
+# concession is structural rather than capability-dependent" smell). Each is
+# individually far too common in ordinary prose to flag on sight — established
+# terms like "context-dependent", "data-driven", and "What matters is" all trip
+# a single proxy. So a sentence is flagged only when DISTINCT proxies co-occur;
+# the balanced-abstraction cluster is the tell, not any one scaffold. P2.
+_ABSTRACTION_PROXIES = [
+    (re.compile(r"\bwhat\s+\w+(?:\s+\w+){0,6}\s+(?:is|was|does)\b", re.I),
+     "wh-cleft (\"What … is\")"),
+    (re.compile(r"\b[a-z]{3,}-(?:dependent|agnostic|centric|driven|oriented|"
+                r"aware|specific|native|bound|heavy)\b", re.I),
+     "coined hyphenate (\"capability-dependent\")"),
+    (re.compile(r"\b\w+ rather than \w+", re.I),
+     "\"X rather than Y\" contrast"),
+]
 
 # Zero-width / bidi codepoints. Legitimate prose never contains these; their
 # presence is a detector-bypass or copy-paste fingerprint. A leading BOM is
@@ -318,6 +335,23 @@ def scan_anaphora(text: str) -> list:
     return out
 
 
+def scan_abstraction_stacking(text: str) -> list:
+    """Flag a sentence that stacks 2+ distinct abstraction-scaffolding proxies
+    (wh-cleft, coined hyphenate, "X rather than Y"). Each proxy alone is
+    ordinary; the co-occurrence is the LLM cadence — a balanced contrast of
+    abstractions with nothing concrete to picture. P2, since dense technical
+    prose can legitimately trip it."""
+    flat = _flatten(text)
+    sents = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat) if len(s.split()) > 3]
+    out = []
+    for s in sents:
+        hits = [label for pat, label in _ABSTRACTION_PROXIES if pat.search(s)]
+        if len(hits) >= ABSTRACTION_PROXY_MIN:
+            out.append(Finding("P2", "structural", "abstraction-stacking",
+                               f"{len(hits)} proxies: {', '.join(hits)} — {s[:60].strip()}…"))
+    return out
+
+
 def scan_stylometrics(m: dict) -> list:
     out = []
     if m["words"] >= TTR_MIN_WORDS and m["ttr"] < TTR_MIN:
@@ -367,6 +401,7 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_tier2_clusters(scan_text)
         findings += scan_tier3(scan_text, m["words"])
         findings += scan_anaphora(scan_text)
+        findings += scan_abstraction_stacking(scan_text)
         findings += scan_stylometrics(m)
         if m["paragraphs"] >= 4 and m["para_len_sd"] < m["para_len_mean"] * 0.15:
             findings.append(Finding("P2", "stylometric", "uniform paragraph length",

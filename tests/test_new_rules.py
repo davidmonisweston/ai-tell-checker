@@ -141,8 +141,29 @@ class TestStructuralAdditions(unittest.TestCase):
         for text in ("The room was quiet when I walked in.",
                      "She handed me a sharp knife.",
                      "He gave an honest answer to the board.",
+                     "We kept the cleanest room on the floor.",
                      "There was a sharp rise in costs."):
             self.assertFalse(has_label(text, "faux-candor"), text)
+
+    def test_faux_candor_clean_variant(self):
+        self.assertTrue(has_label("The cleanest answer is we shipped nothing.",
+                                  "faux-candor"))
+
+    def test_stated_plainly(self):
+        self.assertTrue(has_label("Stated plainly, the launch failed.",
+                                  "stated plainly"))
+        self.assertTrue(has_label("To put it plainly, nobody used it.",
+                                  "stated plainly"))
+
+    def test_substrate_cluster(self):
+        # substrate + ecosystem = 2 tier-2 words -> cluster flags
+        self.assertTrue(has_label("The substrate of this ecosystem is fragile.",
+                                  "substrate"))
+
+    def test_substrate_literal_single_use_not_flagged(self):
+        # lone literal use, no second tier-2 word -> stays clean
+        self.assertFalse(has_label("The chip was etched onto a silicon substrate.",
+                                   "substrate"))
 
     def test_emphasis_crutch(self):
         self.assertTrue(has_label("This matters. Full stop.", "emphasis crutch"))
@@ -190,6 +211,35 @@ class TestStructuralAdditions(unittest.TestCase):
     def test_plain_heading_not_flagged(self):
         self.assertFalse(has_label("## Launch plan\n\nBody text here.",
                                    "emoji in heading"))
+
+
+class TestAbstractionStacking(unittest.TestCase):
+    LLM = ("What remains after the concession is structural rather than "
+           "capability-dependent, and it gets more important as the tool "
+           "improves, not less.")
+
+    def test_flags_stacked_sentence(self):
+        self.assertTrue(has_label(self.LLM, "abstraction-stacking"))
+
+    def test_human_rewrite_clean(self):
+        human = ("After removing the transient ideas, the remaining ones are "
+                 "structural, i.e. they don't depend on current capabilities and "
+                 "they get more important as the tool improves, not less.")
+        self.assertFalse(has_label(human, "abstraction-stacking"))
+
+    def test_single_proxy_not_flagged(self):
+        # each of these trips exactly one proxy — must stay clean
+        for text in ("These effects are strongly context-dependent.",
+                     "We built a data-driven, user-centric dashboard.",
+                     "The platform is language-agnostic by design.",
+                     "What matters is that we shipped on time.",
+                     "She walked rather than drove to work."):
+            self.assertFalse(has_label(text, "abstraction-stacking"), text)
+
+    def test_severity_is_p2(self):
+        _, findings = run(self.LLM)
+        stack = [f for f in findings if "abstraction-stacking" in f.label]
+        self.assertTrue(stack and all(f.severity == "P2" for f in stack))
 
 
 class TestEmDashGating(unittest.TestCase):
