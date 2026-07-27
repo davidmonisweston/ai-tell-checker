@@ -134,9 +134,20 @@ show · delve into → look at · a testament to → shows.*
   announce it. (Requires a demonstrative + selector, so "The first point is
   valid" and "This idea is worth exploring" are left alone.)
 - **Faux-candor framing:** "the honest answer is", "the quiet truth is", "the
-  quietest/sharpest/cleanest version/take is" — the candour is performed, not
-  shown. The full phrase is required, so a plain "the room was quiet" or "an
-  honest answer" is never flagged. → State the answer directly.
+  quietest/sharpest/cleanest version/take is" — and the reversed order, "the
+  direction **is the cleanest answer** I have". The candour is performed, not
+  shown. The full phrase is required, so a plain "the room was quiet" or "she
+  gave the cleanest answer" is never flagged. → State the answer directly.
+- **Concession-gerund pointer:** "granting/conceding that **is where** the
+  argument has to begin", "admitting that is what matters" — a steelman gerund
+  that points at the shape of the argument instead of making it. Usually the
+  whole clause is throat-clearing: "A great deal of what is sold as AI skill
+  will not last, and granting that is where the argument has to begin" says
+  nothing the first clause didn't. → Cut it; state the point once.
+- **"Worth naming as" endorsement:** "it is worth naming as a real question",
+  "worth framing as a tension" — announces that something deserves a label
+  instead of just saying it. → Name it, or cut. ("Worth doing", "worth reading"
+  are left alone — the tell is naming-an-abstraction, not "worth Xing".)
 - **"Stated plainly" framing:** "stated plainly", "put plainly", "plainly
   put", "to put it plainly" — announces plainness instead of just being plain.
   → Delete the frame; say the thing.

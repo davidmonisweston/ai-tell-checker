@@ -86,6 +86,7 @@ STRUCTURAL_P2 = {
     "\"N things follow\" pointer",
     "\"the X that matters\" pointer",
     "\"where the X sits/lies\" pointer",
+    "\"worth naming as\" endorsement",
     "concession framing",
     "abstract infinitive triad (\"the ability to A, to B, to C\")",
 }

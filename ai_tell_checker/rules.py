@@ -178,8 +178,11 @@ STRUCTURAL = [
      "\"X is the real Y\" emphasis tic"),
     # Faux-candor framing. Full phrase required, so bare "quiet room" / "sharp
     # knife" / "an honest answer" never fire (see AskUserQuestion 2026-07-24).
+    # Both orders: "the cleanest answer is …" and "… is the cleanest answer".
     (r"\bthe (honest|quiet|quietest|sharp|sharpest|clean|cleanest) "
-     r"(answer|truth|version|take|reality) (is|was)\b",
+     r"(answer|truth|version|take|reality) (is|was)\b|"
+     r"\b(is|was) the (honest|quiet|quietest|sharp|sharpest|clean|cleanest) "
+     r"(answer|truth|version|take|reality)\b",
      "faux-candor framing (\"the honest answer is\")"),
     (r"\b(stated|put) plainly\b|\bplainly (stated|put)\b|\bto put it plainly\b",
      "\"stated plainly\" framing"),
@@ -223,6 +226,11 @@ STRUCTURAL = [
      r"(earns|builds|makes|creates|drives|defines|separates|distinguishes|gives|"
      r"keeps|matters|counts|sustains|preserves|generates|produces|unlocks|sets)\b",
      "reverse cleft (\"…-ing is what earns …\")"),
+    # Concession-gerund scaffold: "granting/conceding that is where/what the
+    # argument begins" — a steelman gerund pointing at the argument's shape.
+    (r"\b(granting|conceding|admitting|accepting|acknowledging|allowing|noting) "
+     r"that is (where|what|how|why)\b",
+     "concession-gerund pointer (\"granting that is where …\")"),
     # Demonstrative announcement: "That last point is …", "This key idea is …".
     # Requires that/this + a selector + a discourse noun, so "The first point is
     # valid" and "This idea is worth it" don't trip it.
@@ -262,9 +270,13 @@ STRUCTURAL = [
     (r"\bthe (version|part|thing|point|piece|idea|bit) that "
      r"(matters|lasts|does last|will last|endures|remains|counts|holds|survives|sticks)\b",
      "\"the X that matters\" pointer"),
-    (r"\bwhere the (opportunity|answer|action|value|magic|interesting part|real \w+) "
-     r"(sits|lies|is|hides)\b",
+    (r"\bwhere the (opportunity|answer|action|value|magic|interesting part|real \w+|"
+     r"argument|case|point|story|discussion|work|conversation|debate) "
+     r"(sits|lies|is|hides|begins|starts|ends|has to begin|has to start|must begin)\b",
      "\"where the X sits/lies\" pointer"),
+    (r"\bworth (naming|stating|calling|framing|flagging|treating|labelling|labeling|"
+     r"casting|posing)( it| them| this| that)? as\b",
+     "\"worth naming as\" endorsement"),
     (r"\bthe (honest|hard|real|necessary|key|whole|central|difficult) concession\b",
      "concession framing"),
     # A run of three+ abstract infinitives ("the ability to hold …, to tell …,

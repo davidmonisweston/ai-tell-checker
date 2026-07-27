@@ -326,6 +326,42 @@ class TestReverseCleft(unittest.TestCase):
             "the X that matters"))
 
 
+class TestArgumentMetaCommentary(unittest.TestCase):
+    def test_concession_gerund_pointer_p1(self):
+        text = ("A great deal of what is sold as AI skill will not last, and "
+                "granting that is where the argument has to begin.")
+        _, findings = run(text)
+        self.assertTrue(any("concession-gerund pointer" in f.label and f.severity == "P1"
+                            for f in findings))
+        # also trips the (advisory) argument-structure pointer
+        self.assertTrue(has_label(text, "where the X sits/lies"))
+
+    def test_faux_candor_reversed(self):
+        self.assertTrue(has_label(
+            "But the direction is the cleanest answer I have to that question.",
+            "faux-candor"))
+
+    def test_faux_candor_reversed_not_flagged_bare(self):
+        self.assertFalse(has_label("She gave the cleanest answer on the exam.",
+                                   "faux-candor"))
+
+    def test_worth_naming_as(self):
+        self.assertTrue(has_label(
+            "It is worth naming as a real question rather than glossing it.",
+            "worth naming as"))
+
+    def test_worth_doing_not_flagged(self):
+        self.assertFalse(has_label("It's worth doing properly and worth reading twice.",
+                                   "worth naming as"))
+
+    def test_concession_negatives(self):
+        for text in ("I'm conceding that point to you.",
+                     "The team is granting access to the new users.",
+                     "That is where the bus stops each morning."):
+            for frag in ("concession-gerund", "where the X sits/lies"):
+                self.assertFalse(has_label(text, frag), f"{frag} <- {text}")
+
+
 class TestCommaAndOveruse(unittest.TestCase):
     def test_flags_pathological(self):
         essay = ("The plan was solid, and the team believed in it. We shipped "
