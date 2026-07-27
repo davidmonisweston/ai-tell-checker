@@ -82,6 +82,10 @@ ANAPHORA_STOPWORDS = {
 # Structural labels that are advisory (P2) rather than gate-failing (P1): softer
 # or higher-false-positive shapes where a single occurrence is often legitimate.
 STRUCTURAL_P2 = {
+    "over-used verb \"dissolve\"",
+    "\"is the point\" pointer",
+    "abstract \"travels with it\"",
+    "imputed-intent overclaim",
     "meta-navigation pointer",
     "\"N things follow\" pointer",
     "\"the X that matters\" pointer",
@@ -240,6 +244,7 @@ _SUPPRESSIBLE = {
     "vague attribution (no source in-sentence)",
     "speculative gap-filler",
     "evidence-strength claim (show, don't tell)",
+    "imputed-intent overclaim",
 }
 
 
@@ -412,6 +417,47 @@ def scan_soft_verbs(text: str) -> list:
     return []
 
 
+# Sweeping-absolute universals asserted as load-bearing claims. Advisory only
+# (P2) — a prompt to the writer to check, never a hard fail. Discharged when the
+# sentence actually backs the universal: an author-year citation, an explicit
+# evidence marker (●), or an enumerated list. "always/never" is far too common
+# to flag freely, so it fires only in a declarative (period-terminated) clause.
+_ABSOLUTE_PATTERNS = [
+    (re.compile(r"\bevery way\b", re.I), "every way"),
+    (re.compile(r"\bnothing about\b", re.I), "nothing about"),
+    (re.compile(r"\bevery one of\b", re.I), "every one of"),
+    (re.compile(r"\bnot one of\b", re.I), "not one of"),
+    (re.compile(r"\bin every case\b", re.I), "in every case"),
+    (re.compile(r"\b(?:always|never)\b", re.I), "always/never"),
+]
+_ABSOLUTE_DISCHARGE = re.compile(
+    r"[A-Z][a-z]+ \d{4}"                 # author-year citation ("Smith 2020")
+    r"|●"                                 # explicit evidence/confidence marker
+    r"|\b\w+,\s+\w+,\s+(?:and|or)\b"      # enumerated list discharging the claim
+)
+
+
+def scan_absolutes(text: str) -> list:
+    """Surface sweeping-absolute hyperbole for review (P2). One finding per
+    distinct universal across the piece, so it prompts rather than floods."""
+    flat = _flatten(text)
+    sents = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat)
+    out, seen = [], set()
+    for s in sents:
+        if _ABSOLUTE_DISCHARGE.search(s):
+            continue
+        for pat, label in _ABSOLUTE_PATTERNS:
+            if label == "always/never" and not s.rstrip().endswith("."):
+                continue
+            if label in seen:
+                continue
+            if pat.search(s):
+                seen.add(label)
+                out.append(Finding("P2", "structural", "sweeping-absolute hyperbole",
+                                   f"\"{label}\" — {s.strip()[:60].rstrip()}…"))
+    return out
+
+
 def scan_stylometrics(m: dict) -> list:
     out = []
     if m["words"] >= TTR_MIN_WORDS and m["ttr"] < TTR_MIN:
@@ -463,6 +509,7 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_anaphora(scan_text)
         findings += scan_abstraction_stacking(scan_text)
         findings += scan_soft_verbs(scan_text)
+        findings += scan_absolutes(scan_text)
         findings += scan_stylometrics(m)
         # LLM habit: appending a second independent clause with ", and …" so
         # relentlessly that most sentences carry one. Not wrong, just a cadence;

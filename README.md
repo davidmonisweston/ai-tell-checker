@@ -34,7 +34,10 @@ consumes this one but is not required to use it.
   credibility to …"), evidence-strength claims that tell the reader how strong
   the evidence is instead of showing it ("the evidence is unusually consistent",
   "study after study", "there is broad consensus that" — suppressed when a
-  number or citation shares the sentence), negative-listing runs ("Not a X. Not a Y."), aphorism
+  number or citation shares the sentence), announced candor ("the honest caveat",
+  "to be honest") and meta-rhetorical precision/naming ("it is worth being
+  precise", "which is why it is worth naming"), the "dissolves the puzzle/tension"
+  reflex, negative-listing runs ("Not a X. Not a Y."), aphorism
   formulas ("the lifeblood of"), list-label periods, title-case headings, emoji
   in headings, rule-of-three triad density, generic future-narrative closers,
   social endorsement closers, em-dash over-use (closed word—word dashes gate at
@@ -46,8 +49,13 @@ consumes this one but is not required to use it.
   cluster is the tell, each scaffold alone is ignored), discourse-pointer and
   meta-navigation shapes ("Two things follow", "the version that matters",
   "runs through everything below", "the honest concession", abstract infinitive
-  triads), and comma-"and" overuse (a second independent clause appended in
-  most sentences).
+  triads), comma-"and" overuse (a second independent clause appended in
+  most sentences), and advisory claim-shapes surfaced for review — bare
+  "dissolve", "… is the point", "travels/comes with it", imputed-intent
+  overclaim ("engineered to trigger", "designed to manipulate" — suppressed by an
+  in-sentence citation), and sweeping-absolute hyperbole ("every way", "nothing
+  about", declarative "always/never" — discharged by a citation, ● marker, or an
+  enumerated list).
 - **Escape hatch:** fenced code, inline code, blockquotes, and long double-quoted
   spans are stripped before scanning, so quoted material and code aren't flagged.
 

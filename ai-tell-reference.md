@@ -164,6 +164,24 @@ show · delve into → look at · a testament to → shows.*
   argument, not by announcing that it will be. ("She earned the authority to
   speak" and "admitting a mistake builds trust" are left alone — the tell is a
   speech-act gerund narrating its own rhetorical payoff.)
+- **Meta-rhetorical precision/naming:** announcing that you are about to be
+  careful instead of being it — "it is worth being precise", "worth being
+  precise about", "to be precise", "it is worth naming", "which is why it is
+  worth naming", "it bears saying/noting", "let me be precise". → Just make the
+  precise claim; delete the announcement. ("Let me be clear" is caught by the
+  throat-clearing rule instead.)
+- **Self-qualifying "honest":** labelling your own caveat or claim *honest*
+  rather than simply making it — "the honest caveat/truth/answer/version", "to
+  be honest", "in all honesty", "if I'm honest", sentence-initial "Honestly,",
+  and the meta form "is honest about that/this/it". Honesty is shown, not
+  announced. → State the caveat plainly. ("the honest answer **is** …" is left to
+  the faux-candor rule, so the two don't double-flag; a plain "he gave an honest
+  account" is never flagged.)
+- **"Dissolves the puzzle":** the LLM reflex of an abstract object on
+  *dissolve* — "dissolves the tension/puzzle/debate/paradox/distinction". Humans
+  rarely reach for it. → A concrete verb: "removes", "settles", "answers", or
+  just say what changes. (Literal dissolving — "dissolved in water" — is never
+  flagged; the bare verb without an abstract object is advisory only, below.)
 - **Unanchored abstraction:** an abstract-value noun as a bare subject with no
   referent — "**The lasting value** comes from …" (value *of what?*), or a vague
   spatial metaphor over an abstraction — "**the shape of** the task". → Name the
@@ -340,6 +358,27 @@ just stating the content. Any one is often legitimate, so they are advisory
   comes next instead of carrying weight. → State the second idea plainly, or
   cut the gesture: "Two things follow" beats "Two things follow, and they run
   through everything below."
+- **Bare "dissolve":** the verb used anywhere, without a listed abstract object
+  — a milder version of the "dissolves the puzzle" tell above. → Prefer a
+  concrete verb. (Literal "dissolved in/into water" is excluded.)
+- **"… is the point":** a bare sentence-final pointer — "The order is the
+  point." — labels the point instead of making it. → Make it. (Mid-sentence "the
+  point of the exercise" is left alone.)
+- **Abstract "travels/carries/comes with it":** the stock way to bolt a
+  qualifier onto a claim — "the honest caveat travels with it", "carries with
+  it", "comes with it". → Attach the qualifier to the thing it modifies, plainly.
+- **Imputed-intent overclaim:** ascribing deliberate design purpose to a
+  product or system — "engineered to trigger", "designed to manipulate/exploit/
+  addict", "built to hook". It reads as fact but is a claim to verify. → Attribute
+  it to a source, soften to what's observed, or keep it if you can cite it.
+  (Suppressed when a citation shares the sentence; quoted spans are exempt.)
+- **Sweeping-absolute hyperbole:** load-bearing universals asserted without
+  support — "every way", "nothing about", "every one of", "not one of", "in
+  every case", and "always/never" in a flat declarative. *Surfaced for review,
+  never a hard fail* — sometimes the universal is exactly right. → Check each:
+  does the evidence carry the "every/nothing", or should it be "most/rarely"?
+  (Discharged when the sentence carries an author-year citation, a ● evidence
+  marker, or an enumerated list that actually backs the claim.)
 
 ### Stylometric signals
 - **Low vocabulary diversity:** on drafts of 200+ words, a type-token ratio

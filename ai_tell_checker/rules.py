@@ -294,7 +294,55 @@ STRUCTURAL = [
      r"near-universal|general|emerging) consensus\b|"
      r"\b(?:broad|wide|scientific|near-universal|overwhelming|clear) consensus that\b",
      "evidence-strength claim (show, don't tell)"),
+    # Self-qualifying "honest": labelling your own caveat/claim as honest instead
+    # of just being it. Extends the faux-candor family. The "the honest X" arm
+    # excludes the "…is/was" form (already caught by the faux-candor framing rule
+    # above) so the two don't double-flag "the honest answer is …".
+    (r"\bthe honest (?:caveat|truth|answer|version)\b(?!\s+(?:is|was)\b)|"
+     r"\bto be honest\b|\bin all honesty\b|\bif I'?m honest\b|"
+     r"(?:^|[.!?]\s+)honestly,|"
+     r"\bis honest about (?:that|this|it)\b",
+     "self-qualifying \"honest\" (announced candor)"),
+    # Meta-rhetorical "precision/naming" announcements — narrating the making of
+    # the argument ("it is worth being precise", "worth naming") rather than
+    # making it. "let me be clear" is already caught by the throat-clearing rule,
+    # so only "precise" is added here to avoid a double flag.
+    (r"\bit is worth being precise\b|\bworth being precise about\b|"
+     r"\bto be precise\b|\bit is worth naming\b|"
+     r"\bwhich is why it is worth naming\b|\bit bears (?:saying|noting)\b|"
+     r"\blet me be precise\b",
+     "meta-rhetorical precision/naming (\"worth being precise\")"),
+    # Over-used verb "dissolve" with an abstract object — the LLM reflex
+    # ("dissolves the tension/puzzle"). P1. The bare-verb form is P2 below.
+    (r"\bdissolv(?:es?|ed|ing)\s+(?:a |an |the |any |these |those |this |that )?"
+     r"(?:puzzles?|debates?|tensions?|paradox(?:es)?|distinctions?|questions?|worr(?:y|ies))\b",
+     "dissolves-the-puzzle (abstract object)"),
     # --- Advisory (P2) shapes: softer/higher-FP; see checker.STRUCTURAL_P2. ---
+    # Bare "dissolve" (verb overuse) — advisory. Guards: literal dissolving
+    # ("dissolved in/into water") is excluded, and the abstract-object form is
+    # left to its own P1 rule above so the two don't both fire.
+    (r"\bdissolv(?:e|es|ed|ing)\b(?!\s+in(?:to)?\b)"
+     r"(?!\s+(?:a |an |the |any |these |those |this |that )?"
+     r"(?:puzzles?|debates?|tensions?|paradox(?:es)?|distinctions?|questions?|worr(?:y|ies))\b)",
+     "over-used verb \"dissolve\""),
+    # Bare pointer "… is the point." — announcing the point instead of making it.
+    # Sentence-final only (trailing ./!/? or end), so "is the point of X" is left
+    # alone. Advisory; the "worth being precise/naming" forms above are the P1 arm.
+    (r"\bis the point\b(?=\s*[.!?]|\s*$)",
+     "\"is the point\" pointer"),
+    # Abstract "travels/carries/comes with it" — the stock way to bolt a qualifier
+    # onto a claim ("the honest caveat travels with it"). Advisory.
+    (r"\btravels? with (?:it|that|the claim)\b|\bcarries with it\b|\bcomes with it\b",
+     "abstract \"travels with it\""),
+    # Imputed-intent overclaim — ascribing deliberate design purpose to a
+    # product/system ("engineered to trigger", "designed to manipulate"). A claim
+    # to verify, so advisory; suppressed (see checker._SUPPRESSIBLE) when a
+    # citation shares the sentence, and quoted spans are stripped before scanning.
+    (r"\bengineered to \w+|"
+     r"\bdesigned to (?:manipulate|exploit|trigger|addict|maximise|maximize|please|hook)\b|"
+     r"\bbuilt to (?:manipulate|exploit|trigger|addict|maximise|maximize|please|hook|"
+     r"deceive|mislead|coerce|entrap|nudge)\b",
+     "imputed-intent overclaim"),
     # Forward/backward pointers at the text itself instead of its content.
     (r"\b(?:runs? through everything|running through everything|"
      r"everything that follows|the rest of (?:this|the) "

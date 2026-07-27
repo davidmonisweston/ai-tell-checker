@@ -78,6 +78,136 @@ class TestEvidenceStrength(unittest.TestCase):
         self.assertTrue(has_label("The evidence is robust.", "robust"))
 
 
+class TestDissolve(unittest.TestCase):
+    def test_abstract_object_p1(self):
+        _, findings = run("This also dissolves a debate that otherwise runs in circles.")
+        hit = [f for f in findings if "dissolves-the-puzzle" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P1")
+
+    def test_bare_verb_p2(self):
+        _, findings = run("A better model does not dissolve any of these failure modes.")
+        hit = [f for f in findings if "over-used verb" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_abstract_does_not_also_fire_bare(self):
+        # "dissolves a debate" is the P1 arm only — the bare P2 rule stays silent
+        self.assertFalse(has_label("This dissolves the tension nicely.", "over-used verb"))
+
+    def test_literal_dissolving_not_flagged(self):
+        for text in ("The salt dissolved in water within seconds.",
+                     "Sugar dissolves into the tea as you stir."):
+            self.assertFalse(has_label(text, "dissolve"), text)
+
+
+class TestSelfQualifyingHonest(unittest.TestCase):
+    def test_flags_p1(self):
+        for text in ("The honest caveat travels with it.",
+                     "Section 13 is honest about that.",
+                     "To be honest, the launch slipped.",
+                     "In all honesty, nobody read it.",
+                     "Honestly, we shipped nothing."):
+            _, findings = run(text)
+            hit = [f for f in findings if "announced candor" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_no_double_flag_with_faux_candor(self):
+        # "the honest answer is …" is the faux-candor rule's job, not this one
+        self.assertFalse(has_label("The honest answer is that we shipped late.",
+                                   "announced candor"))
+        self.assertTrue(has_label("The honest answer is that we shipped late.",
+                                  "faux-candor"))
+
+    def test_plain_honest_not_flagged(self):
+        self.assertFalse(has_label("He gave an honest account of the meeting.",
+                                   "announced candor"))
+
+
+class TestTravelsWithIt(unittest.TestCase):
+    def test_flags_p2(self):
+        _, findings = run("The honest caveat travels with it.")
+        hit = [f for f in findings if "travels with it" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_carries_and_comes(self):
+        self.assertTrue(has_label("The risk carries with it a real cost.", "travels with it"))
+        self.assertTrue(has_label("A caveat comes with it, as always.", "travels with it"))
+
+
+class TestPrecisionNaming(unittest.TestCase):
+    def test_flags_p1(self):
+        for text in ("and it is worth being precise about the claim",
+                     "which is why it is worth naming",
+                     "It bears saying that the effect is small.",
+                     "Let me be precise about the scope."):
+            _, findings = run(text)
+            hit = [f for f in findings if "meta-rhetorical precision/naming" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_is_the_point_p2(self):
+        _, findings = run("The order is the point.")
+        hit = [f for f in findings if "is the point" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_is_the_point_mid_sentence_not_flagged(self):
+        self.assertFalse(has_label("That is the point of the whole exercise.",
+                                   "is the point"))
+
+    def test_let_me_be_clear_stays_throat_clearing(self):
+        # "clear" is the throat-clearing rule's; only "precise" is the new arm
+        self.assertFalse(has_label("Let me be clear about this.",
+                                   "meta-rhetorical precision/naming"))
+        self.assertTrue(has_label("Let me be clear about this.", "throat-clearing"))
+
+
+class TestSweepingAbsolutes(unittest.TestCase):
+    """Surfacing only (P2) — a prompt to the writer, never a hard fail."""
+
+    def test_flags_universals_p2(self):
+        for text in ("Every way AI use goes wrong was described by science that predates AI.",
+                     "Nothing about AI required a new theory of the human."):
+            _, findings = run(text)
+            hit = [f for f in findings if "sweeping-absolute" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P2", text)
+
+    def test_discharged_by_citation(self):
+        self.assertFalse(has_label(
+            "As Smith 2020 showed, nothing about this is genuinely new.",
+            "sweeping-absolute"))
+
+    def test_discharged_by_evidence_marker(self):
+        self.assertFalse(has_label(
+            "Nothing about the effect ●●● survived replication.", "sweeping-absolute"))
+
+    def test_discharged_by_enumerated_list(self):
+        self.assertFalse(has_label(
+            "Not one of speed, cost, or accuracy actually improved.",
+            "sweeping-absolute"))
+
+    def test_always_never_only_in_declarative(self):
+        self.assertTrue(has_label("This never works in practice.", "sweeping-absolute"))
+        self.assertFalse(has_label("Does it ever always work?", "sweeping-absolute"))
+
+
+class TestImputedIntent(unittest.TestCase):
+    def test_flags_p2(self):
+        for text in ("The users were nudged through a tool engineered to trigger them.",
+                     "The app was designed to manipulate the user's attention.",
+                     "It was built to hook people early."):
+            _, findings = run(text)
+            hit = [f for f in findings if "imputed-intent" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P2", text)
+
+    def test_suppressed_by_citation(self):
+        self.assertFalse(has_label(
+            "A tool engineered to trigger them, per Kahneman 2011.", "imputed-intent"))
+
+    def test_suppressed_in_quotation(self):
+        # long quoted spans are stripped by the escape hatch before scanning
+        self.assertFalse(has_label(
+            'The regulator wrote "a system engineered to exploit inattentive users".',
+            "imputed-intent"))
+
+
 class TestMechanicalAdditions(unittest.TestCase):
     def test_sycophancy(self):
         self.assertTrue(has_label("You're absolutely right about the schema.",
