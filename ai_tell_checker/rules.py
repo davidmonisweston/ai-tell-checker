@@ -231,6 +231,16 @@ STRUCTURAL = [
     (r"\b(granting|conceding|admitting|accepting|acknowledging|allowing|noting) "
      r"that is (where|what|how|why)\b",
      "concession-gerund pointer (\"granting that is where …\")"),
+    # Meta-narration of the argument's own persuasive effect: a speech-act gerund
+    # that "earns/buys credibility/standing" rather than just making the point.
+    # The credibility-object list keeps "she earned the authority" and "builds
+    # trust" out — the tell is narrating the rhetoric, not the claim.
+    (r"(?:^|[.!?]\s+)(saying|conceding|granting|admitting|noting|acknowledging|"
+     r"stating|arguing|claiming|framing|naming|owning|flagging) "
+     r"[^.!?]{1,50}?\b(earns?|buys?|wins?|builds?|lends?|grants?|gives?|secures?|"
+     r"confers?|establishes?) (you |them |us )?(the |it )?"
+     r"(credibility|standing|authority|legitimacy|licen[sc]e|permission|a hearing|the right)\b",
+     "meta-rhetorical narration (\"earns the credibility to …\")"),
     # Demonstrative announcement: "That last point is …", "This key idea is …".
     # Requires that/this + a selector + a discourse noun, so "The first point is
     # valid" and "This idea is worth it" don't trip it.
@@ -277,6 +287,18 @@ STRUCTURAL = [
     (r"\bworth (naming|stating|calling|framing|flagging|treating|labelling|labeling|"
      r"casting|posing)( it| them| this| that)? as\b",
      "\"worth naming as\" endorsement"),
+    # Abstract-value noun as bare subject, no "of X" to anchor it ("The lasting
+    # value comes from …" — value of what?). The immediately-following verb is
+    # the guard: "the value OF the house comes …" is anchored and not flagged.
+    (r"\bthe (lasting|real|true|deeper|underlying|enduring|genuine|core|essential|"
+     r"ultimate|actual) (value|worth|power|strength|benefit|significance|payoff|"
+     r"upside|appeal|magic|advantage) "
+     r"(comes|lies|is|was|rests|sits|flows|stems|derives|begins)\b",
+     "unanchored abstract-value subject (\"the lasting value comes …\")"),
+    # Vague spatial metaphor over an abstraction ("the shape of the task").
+    (r"\bthe (shape|form|contour|contours|texture|fabric|architecture|geometry|"
+     r"grain|silhouette|topology) of\b",
+     "vague-metaphor \"the shape of\""),
     (r"\bthe (honest|hard|real|necessary|key|whole|central|difficult) concession\b",
      "concession framing"),
     # A run of three+ abstract infinitives ("the ability to hold …, to tell …,

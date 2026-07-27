@@ -140,7 +140,22 @@ show · delve into → look at · a testament to → shows.*
   gave the cleanest answer" is never flagged. → State the answer directly.
 - **Concession-gerund pointer:** "granting/conceding that **is where** the
   argument has to begin", "admitting that is what matters" — a steelman gerund
-  that points at the shape of the argument instead of making it. Usually the
+  that points at the shape of the argument instead of making it.
+- **Meta-rhetorical narration:** a sentence about the argument's own persuasive
+  effect rather than the argument — "Saying so plainly **earns the credibility
+  to** defend the durable claims", "Conceding this **buys you the standing to**
+  argue the rest". The writing narrates what a move *does for its own
+  credibility*. → Cut it and make the point; the credibility is earned by the
+  argument, not by announcing that it will be. ("She earned the authority to
+  speak" and "admitting a mistake builds trust" are left alone — the tell is a
+  speech-act gerund narrating its own rhetorical payoff.)
+- **Unanchored abstraction:** an abstract-value noun as a bare subject with no
+  referent — "**The lasting value** comes from …" (value *of what?*), or a vague
+  spatial metaphor over an abstraction — "**the shape of** the task". → Name the
+  thing: "once the prompt tricks are set aside, what matters is doing the
+  underlying task well". A regex can flag the surface shapes, but whether an
+  abstraction has a recoverable referent is a judgment call — read it and check
+  that "the lasting value" and "the shape" point at something concrete. Usually the
   whole clause is throat-clearing: "A great deal of what is sold as AI skill
   will not last, and granting that is where the argument has to begin" says
   nothing the first clause didn't. → Cut it; state the point once.

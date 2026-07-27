@@ -87,6 +87,8 @@ STRUCTURAL_P2 = {
     "\"the X that matters\" pointer",
     "\"where the X sits/lies\" pointer",
     "\"worth naming as\" endorsement",
+    "unanchored abstract-value subject (\"the lasting value comes …\")",
+    "vague-metaphor \"the shape of\"",
     "concession framing",
     "abstract infinitive triad (\"the ability to A, to B, to C\")",
 }

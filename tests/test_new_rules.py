@@ -362,6 +362,34 @@ class TestArgumentMetaCommentary(unittest.TestCase):
                 self.assertFalse(has_label(text, frag), f"{frag} <- {text}")
 
 
+class TestMetaNarrationAndAbstraction(unittest.TestCase):
+    def test_meta_rhetorical_p1(self):
+        for text in ("Saying so plainly earns the credibility to defend the durable claims.",
+                     "Conceding this openly buys you the standing to argue the rest."):
+            _, findings = run(text)
+            self.assertTrue(any("meta-rhetorical" in f.label and f.severity == "P1"
+                                for f in findings), text)
+
+    def test_meta_rhetorical_negatives(self):
+        for text in ("Years of work earned her the authority to speak on it.",
+                     "Admitting a mistake builds trust with the team.",
+                     "Saying sorry earns you nothing at all."):
+            self.assertFalse(has_label(text, "meta-rhetorical"), text)
+
+    def test_unanchored_value_and_shape_of(self):
+        text = "The lasting value comes from the shape of the task, not the model."
+        self.assertTrue(has_label(text, "unanchored abstract-value subject"))
+        self.assertTrue(has_label(text, "the shape of"))
+
+    def test_anchored_value_not_flagged(self):
+        self.assertFalse(has_label("The value of the house comes from its location.",
+                                   "unanchored abstract-value subject"))
+
+    def test_reshaped_not_flagged(self):
+        self.assertFalse(has_label("We reshaped the task to fit the deadline.",
+                                   "the shape of"))
+
+
 class TestCommaAndOveruse(unittest.TestCase):
     def test_flags_pathological(self):
         essay = ("The plan was solid, and the team believed in it. We shipped "
