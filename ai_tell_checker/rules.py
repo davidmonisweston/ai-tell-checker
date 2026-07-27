@@ -321,6 +321,25 @@ STRUCTURAL = [
     (r"\bdissolv(?:es?|ed|ing)\s+(?:a |an |the |any |these |those |this |that )?"
      r"(?:puzzles?|debates?|tensions?|paradox(?:es)?|distinctions?|questions?|worr(?:y|ies))\b",
      "dissolves-the-puzzle (abstract object)"),
+    # "hardens" as a metaphor on an abstraction ("hardens the divide", "hardens
+    # into dogma") — the same physical-verb-on-an-abstraction shape as dissolve.
+    # Only the metaphorical form fires: a transitive abstract object, or "hardens
+    # into <abstract noun>". The literal/technical senses are left alone — steel
+    # and concrete hardening, and (importantly) security hardening: "harden the
+    # server", "system hardening", "hardened container" never match, since none
+    # of those objects is in the list. Up to two adjectives may sit before the
+    # noun ("hardens a useful distinction", "into a fixed orthodoxy").
+    (r"\bharden(?:s|ed|ing)?\s+"
+     r"(?:a |an |the |its |their |this |that |his |her |our )?(?:\w+\s+){0,2}"
+     r"(?:argument|arguments|claim|claims|case|position|positions|stance|stances|"
+     r"consensus|divide|divides|division|divisions|distinction|distinctions|"
+     r"boundary|boundaries|line|lines|resolve|opposition|orthodoxy|orthodoxies|"
+     r"dogma|rhetoric|conviction|convictions|binary|dichotomy|narrative)\b"
+     r"|\bharden(?:s|ed|ing)?\s+into\s+(?:a |an |the )?(?:\w+\s+){0,2}"
+     r"(?:dogma|orthodoxy|consensus|rule|rules|law|certainty|conviction|ideology|"
+     r"doctrine|norm|norms|habit|pattern|position|belief|beliefs|truth|fact|"
+     r"assumption|received wisdom)\b",
+     "\"hardens\" (metaphor for an abstraction)"),
     # --- Advisory (P2) shapes: softer/higher-FP; see checker.STRUCTURAL_P2. ---
     # Bare "dissolve" (verb overuse) — advisory. Guards: literal dissolving
     # ("dissolved in/into water") is excluded, and the abstract-object form is

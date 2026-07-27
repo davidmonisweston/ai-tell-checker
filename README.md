@@ -38,7 +38,8 @@ consumes this one but is not required to use it.
   number or citation shares the sentence), announced candor ("the honest caveat",
   "to be honest") and meta-rhetorical precision/naming ("it is worth being
   precise", "which is why it is worth naming"), the "dissolves the puzzle/tension"
-  reflex, negative-listing runs ("Not a X. Not a Y."), aphorism
+  and "hardens the divide / into dogma" metaphor reflexes (literal and security
+  "hardening" left alone), negative-listing runs ("Not a X. Not a Y."), aphorism
   formulas ("the lifeblood of"), list-label periods, title-case headings, emoji
   in headings, rule-of-three triad density, generic future-narrative closers,
   social endorsement closers, em-dash over-use (closed word—word dashes gate at

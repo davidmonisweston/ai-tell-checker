@@ -182,6 +182,12 @@ show · delve into → look at · a testament to → shows.*
   rarely reach for it. → A concrete verb: "removes", "settles", "answers", or
   just say what changes. (Literal dissolving — "dissolved in water" — is never
   flagged; the bare verb without an abstract object is advisory only, below.)
+- **"Hardens" the abstraction:** the same physical-verb-on-an-abstraction reflex
+  — "hardens the divide/consensus/position", "hardens a distinction into a
+  binary", "hardens into dogma/orthodoxy". → Say what actually happens:
+  "entrenches", "sets", "makes rigid", or name the change. (Only the metaphor
+  fires: literal and security senses — steel/concrete hardening, "harden the
+  server", "system hardening", "hardened container" — are never flagged.)
 - **Unanchored abstraction:** an abstract-value noun as a bare subject with no
   referent — "**The lasting value** comes from …" (value *of what?*), or a vague
   spatial metaphor over an abstraction — "**the shape of** the task". → Name the

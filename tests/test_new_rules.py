@@ -99,6 +99,29 @@ class TestDissolve(unittest.TestCase):
             self.assertFalse(has_label(text, "dissolve"), text)
 
 
+class TestHardens(unittest.TestCase):
+    def test_metaphor_flags_p1(self):
+        for text in ("This only hardens the divide between the two camps.",
+                     "The habit hardens into dogma over time.",
+                     "It hardens the consensus around a bad idea.",
+                     "The disagreement hardened into a fixed orthodoxy.",
+                     "The essay hardens a useful distinction into a rigid binary.",
+                     "Over time this hardens their position."):
+            _, findings = run(text)
+            hit = [f for f in findings if "hardens" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_literal_and_security_not_flagged(self):
+        for text in ("Steel hardens when quenched.",
+                     "The concrete hardened overnight.",
+                     "We need to harden the server against attacks.",
+                     "System hardening is part of the checklist.",
+                     "Harden the endpoint before deploy.",
+                     "The lava hardens into rock.",
+                     "Hardened steel resists wear."):
+            self.assertFalse(has_label(text, "hardens"), text)
+
+
 class TestSelfQualifyingHonest(unittest.TestCase):
     def test_flags_p1(self):
         for text in ("The honest caveat travels with it.",
