@@ -288,6 +288,14 @@ flagged when **3+ distinct** ones appear anywhere:
 "the intersection of X and Y" · "community-driven" · "long-term sustainability"
 · "user engagement" · "emerging sector/space/category"
 
+### Indicate/address metaphor verbs — a tell only in bulk
+Metaphorical "point(s) to / point the same way / touch(es) on / touch(es) the"
+used to mean *indicate* or *address*. Fine once or twice; a crutch when a piece
+leans on them (flagged only at 3+ combined uses, since each has heavy literal
+use — "the arrow points to the door", "she touches the screen"). → Vary them:
+"the tests agree", "the evidence shows", "the content covers / addresses / gets
+near".
+
 ### Rule-of-three triads — a tell only when they recur
 The "X, Y, and Z" triad is fine occasionally. Flagged only when triads appear
 **more than ~1 per 1000 words** — habitual triads are an AI cadence. The fix:

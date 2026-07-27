@@ -405,6 +405,27 @@ class TestCommaAndOveruse(unittest.TestCase):
         self.assertFalse(has_label(text, "comma-\"and\" overuse"))
 
 
+class TestSoftVerbOveruse(unittest.TestCase):
+    def test_overuse_flags_p2(self):
+        text = ("The validated tests of AI literacy point the same way: 60% to 65% "
+                "of the questions cover how the technology works. Almost none of that "
+                "content touches the behaviours that decide whether AI use helps or "
+                "harms. Everything points to the same conclusion.")
+        _, findings = run(text)
+        soft = [f for f in findings if "indicate/address metaphor" in f.label]
+        self.assertTrue(soft and soft[0].severity == "P2")
+
+    def test_single_use_clean(self):
+        self.assertFalse(has_label(
+            "The data point to a clear trend this quarter. Everything else looked normal.",
+            "indicate/address metaphor"))
+
+    def test_two_uses_still_clean(self):
+        self.assertFalse(has_label(
+            "These results point to a gap. The review touches on it briefly.",
+            "indicate/address metaphor"))
+
+
 class TestSubstrateAndConcession(unittest.TestCase):
     def test_concession_framing(self):
         self.assertTrue(has_label(

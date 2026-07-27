@@ -95,6 +95,18 @@ STRUCTURAL_P2 = {
 
 COMMA_AND_MIN = 4                 # floor before comma-"and" overuse can flag
 COMMA_AND_PER_SENT_MAX = 0.5      # …and only if it exceeds half the sentences
+SOFT_VERB_MIN = 3                 # combined "point to"/"touches" uses before advisory
+
+# Metaphorical "indicate / address" verbs — fine once, a crutch in bulk. Gated by
+# repetition (not per-instance) because each has heavy literal use: "the arrow
+# points to the door", "she touches the screen". Advisory only.
+SOFT_VERBS = [
+    (r"\bpoints?\s+(?:to|toward|towards)\b", "point(s) to"),
+    (r"\bpoint(?:s|ed|ing)?\s+(?:the same way|in (?:the same|a similar) direction)\b",
+     "point the same way"),
+    (r"\btouch(?:es|ed|ing)?\s+(?:on|upon)\b", "touch(es) on"),
+    (r"\btouch(?:es|ed|ing)?\s+the\b", "touch(es) the"),
+]
 
 
 @dataclass
@@ -372,6 +384,25 @@ def scan_abstraction_stacking(text: str) -> list:
     return out
 
 
+def scan_soft_verbs(text: str) -> list:
+    """Advisory (P2) flag when the metaphorical "indicate/address" verbs
+    (point to / touches on / …) are leaned on across a piece. Repetition-gated,
+    since a single use is fine — the reported breakdown lets the writer decide
+    which to vary."""
+    flat = _flatten(text)
+    counts = {}
+    for pat, label in SOFT_VERBS:
+        n = len(re.findall(pat, flat, re.I))
+        if n:
+            counts[label] = n
+    total = sum(counts.values())
+    if total >= SOFT_VERB_MIN:
+        detail = ", ".join(f"{k} ×{v}" for k, v in sorted(counts.items()))
+        return [Finding("P2", "structural", "indicate/address metaphor overuse",
+                        f"{total} total: {detail}")]
+    return []
+
+
 def scan_stylometrics(m: dict) -> list:
     out = []
     if m["words"] >= TTR_MIN_WORDS and m["ttr"] < TTR_MIN:
@@ -422,6 +453,7 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_tier3(scan_text, m["words"])
         findings += scan_anaphora(scan_text)
         findings += scan_abstraction_stacking(scan_text)
+        findings += scan_soft_verbs(scan_text)
         findings += scan_stylometrics(m)
         # LLM habit: appending a second independent clause with ", and …" so
         # relentlessly that most sentences carry one. Not wrong, just a cadence;
