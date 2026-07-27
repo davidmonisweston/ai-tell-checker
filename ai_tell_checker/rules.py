@@ -266,6 +266,34 @@ STRUCTURAL = [
      "aphorism formula (\"the lifeblood of\")"),
     (r"^#{1,6}\s+[^\n]*[☀-➿⬀-⯿\U0001F000-\U0001FAFF]",
      "emoji in heading"),
+    # Evidence-strength claims — telling the reader how strong the evidence is
+    # instead of presenting it and letting them conclude ("show, don't tell").
+    # The adjective is itself an undemonstrated claim. Suppressed (see
+    # checker._SUPPRESSIBLE) when a number/citation shares the sentence, since
+    # "the evidence is consistent across the trials (Smith 2020)" is legitimate.
+    # "robust" is deliberately omitted (already TIER1); "widely regarded" stays
+    # with the MECHANICAL speculative-gap-filler rule. Provenance: The Economist
+    # Style Guide — "do not simply make assertions … use arguments, reasoning
+    # and evidence."
+    (r"\bthe (evidence|research|literature|data|science|findings?|record|scholarship) "
+     r"(?:is|are|remains?|seems?|appears?|has been|could not be more) (?:\w+ly )?"
+     r"(clear|overwhelming|unequivocal|unambiguous|compelling|conclusive|consistent|"
+     r"settled|damning|striking|stark|abundant|mounting|extensive|voluminous|"
+     r"irrefutable|incontrovertible|undeniable|indisputable)\b",
+     "evidence-strength claim (show, don't tell)"),
+    (r"\bconsistently (shown|demonstrated|found|documented|reported|observed|"
+     r"replicated|confirmed)\b",
+     "evidence-strength claim (show, don't tell)"),
+    (r"\ba growing body of (evidence|research|literature|work|scholarship|data|studies)\b",
+     "evidence-strength claim (show, don't tell)"),
+    (r"\b(study after study|paper after paper|trial after trial|experiment after experiment)\b",
+     "evidence-strength claim (show, don't tell)"),
+    (r"\b(?:it'?s |it is )?well[- ](?:established|documented) that\b",
+     "evidence-strength claim (show, don't tell)"),
+    (r"\bthere(?:'s| is) (?:an? )?(?:broad|wide|clear|strong|growing|scientific|"
+     r"near-universal|general|emerging) consensus\b|"
+     r"\b(?:broad|wide|scientific|near-universal|overwhelming|clear) consensus that\b",
+     "evidence-strength claim (show, don't tell)"),
     # --- Advisory (P2) shapes: softer/higher-FP; see checker.STRUCTURAL_P2. ---
     # Forward/backward pointers at the text itself instead of its content.
     (r"\b(?:runs? through everything|running through everything|"

@@ -229,12 +229,18 @@ def scan_hidden_unicode(text: str) -> list:
 
 # Signals that a shape-matched claim is anchored to something concrete: a digit,
 # URL, "et al", a parenthetical citation, or inline code. Any of these in the
-# same sentence suppresses the vague-attribution / gap-filler flag (slopless's
-# concrete-evidence suppression, its single best false-positive guard).
+# same sentence suppresses the vague-attribution / gap-filler / evidence-strength
+# flag (slopless's concrete-evidence suppression, its single best FP guard).
 _CONCRETE_EVIDENCE = re.compile(r"\d|https?://|\bet al\b|\([A-Z][^)]{1,60}\)|`")
 
-# MECHANICAL labels the suppression applies to.
-_SUPPRESSIBLE = {"vague attribution (no source in-sentence)", "speculative gap-filler"}
+# Labels — MECHANICAL or STRUCTURAL — whose match is suppressed when concrete
+# evidence shares the sentence. Applied in both scan_mechanical and
+# scan_structural via has_concrete_evidence / _sentence_around.
+_SUPPRESSIBLE = {
+    "vague attribution (no source in-sentence)",
+    "speculative gap-filler",
+    "evidence-strength claim (show, don't tell)",
+}
 
 
 def has_concrete_evidence(span: str) -> bool:
@@ -332,6 +338,9 @@ def scan_structural(text: str, nwords: int) -> list:
         line_anchored = pat.startswith("^")
         haystack = text if line_anchored else flat
         matches = list(re.finditer(pat, haystack, re.I | re.M | re.S))
+        if label in _SUPPRESSIBLE:
+            matches = [m for m in matches
+                       if not has_concrete_evidence(_sentence_around(haystack, m.start(), m.end()))]
         if not matches:
             continue
         if label == "rule-of-three triad":

@@ -113,6 +113,21 @@ show · delve into → look at · a testament to → shows.*
 ### Structural tells — a tell on sight
 - **Antithesis:** "It's not X — it's Y" / "This isn't about X, it's about Y" /
   "X isn't just Y — it's Z". → The positive claim, made directly.
+- **Evidence-strength claims (show, don't tell):** telling the reader how strong
+  the evidence is instead of presenting it and letting them conclude — "the
+  evidence is unusually consistent", "the research is clear", "the science is
+  settled", "study after study", "a growing body of evidence", "it is
+  well-established that", "there is broad consensus that". The strength adjective
+  is itself an undemonstrated claim, and it pre-loads the verdict. → Delete it
+  and let the sources make the point; "the evidence is unusually consistent"
+  before three studies becomes just the three studies. *Suppressed when a
+  number or citation shares the sentence* — "the evidence is consistent across
+  the trials (Smith 2020)" shows its work and is fine. ("robust" is left to the
+  vocabulary list; "widely regarded/believed" stays with vague attribution.)
+  Provenance — The Economist Style Guide: "When you express opinions, do not
+  simply make assertions. The aim is not just to tell readers what you think,
+  but to persuade them; if you use arguments, reasoning and evidence, you may
+  succeed."
 - **Throat-clearing openers:** "Here's the thing/truth/reality:", "Here is the
   gap/problem/tension/catch:", "Let me be clear", "The uncomfortable truth is",
   "Make no mistake". → Cut; open on the substance. (A curated noun list keeps

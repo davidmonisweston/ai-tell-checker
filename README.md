@@ -31,7 +31,10 @@ consumes this one but is not required to use it.
   part: it learns."), announcement/cataphoric/meta-rhetorical openers that
   narrate the argument instead of making it ("So the position is this.",
   "That last point is the opportunity.", "Saying so plainly earns the
-  credibility to …"), negative-listing runs ("Not a X. Not a Y."), aphorism
+  credibility to …"), evidence-strength claims that tell the reader how strong
+  the evidence is instead of showing it ("the evidence is unusually consistent",
+  "study after study", "there is broad consensus that" — suppressed when a
+  number or citation shares the sentence), negative-listing runs ("Not a X. Not a Y."), aphorism
   formulas ("the lifeblood of"), list-label periods, title-case headings, emoji
   in headings, rule-of-three triad density, generic future-narrative closers,
   social endorsement closers, em-dash over-use (closed word—word dashes gate at

@@ -41,6 +41,43 @@ class TestHiddenUnicode(unittest.TestCase):
         self.assertTrue(has_label("```\ncode​here\n```\nprose.", "zero-width space"))
 
 
+class TestEvidenceStrength(unittest.TestCase):
+    """Show-don't-tell: claims ABOUT the strength of the evidence, suppressed
+    when a number/citation shares the sentence (positive/negative/suppressed
+    triad, mirroring the vague-attribution tests)."""
+
+    def test_flags_bare(self):
+        for text in ("On this the evidence is unusually consistent.",
+                     "The research is clear: the effect is real.",
+                     "Study after study has found the same thing.",
+                     "It is well-established that sleep aids memory.",
+                     "There is broad consensus that the trend is real.",
+                     "A growing body of evidence supports the idea."):
+            _, findings = run(text)
+            hit = [f for f in findings if "evidence-strength" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_suppressed_by_citation(self):
+        self.assertFalse(has_label(
+            "The evidence is consistent across three trials (Smith 2020; Jones 2021).",
+            "evidence-strength"))
+
+    def test_suppressed_by_digit(self):
+        self.assertFalse(has_label(
+            "A 2024 meta-analysis of 47 studies found consistent effects across cohorts.",
+            "evidence-strength"))
+
+    def test_modifier_sense_not_flagged(self):
+        # "well-established procedure" (no "that") is the adjective sense, fine
+        self.assertFalse(has_label("This is a well-established procedure in the field.",
+                                   "evidence-strength"))
+
+    def test_robust_stays_tier1_only(self):
+        # "robust" is deliberately not in the evidence-strength adjective list
+        self.assertFalse(has_label("The evidence is robust.", "evidence-strength"))
+        self.assertTrue(has_label("The evidence is robust.", "robust"))
+
+
 class TestMechanicalAdditions(unittest.TestCase):
     def test_sycophancy(self):
         self.assertTrue(has_label("You're absolutely right about the schema.",
