@@ -86,6 +86,7 @@ STRUCTURAL_P2 = {
     "\"is the point\" pointer",
     "abstract \"travels with it\"",
     "imputed-intent overclaim",
+    "\"rests on\" (LLM-ism for \"is based on\")",
     "meta-navigation pointer",
     "\"N things follow\" pointer",
     "\"the X that matters\" pointer",

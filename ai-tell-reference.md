@@ -358,6 +358,12 @@ just stating the content. Any one is often legitimate, so they are advisory
   comes next instead of carrying weight. → State the second idea plainly, or
   cut the gesture: "Two things follow" beats "Two things follow, and they run
   through everything below."
+- **"rests on":** the metaphor used for "is based on / depends on" — "the
+  evidence rests on a single paper", "the argument rests heavily on one study",
+  "the conclusion rests on the assumption that …". Wildly overused in LLM prose.
+  → "is based on", "depends on", "comes down to", or just "uses". (The literal
+  support sense — "the beam rests on the wall" — is never flagged: it fires only
+  with an abstract argument-subject, an emphatic adverb, or a conceptual object.)
 - **Bare "dissolve":** the verb used anywhere, without a listed abstract object
   — a milder version of the "dissolves the puzzle" tell above. → Prefer a
   concrete verb. (Literal "dissolved in/into water" is excluded.)

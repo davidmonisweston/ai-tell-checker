@@ -51,7 +51,8 @@ consumes this one but is not required to use it.
   "runs through everything below", "the honest concession", abstract infinitive
   triads), comma-"and" overuse (a second independent clause appended in
   most sentences), and advisory claim-shapes surfaced for review — bare
-  "dissolve", "… is the point", "travels/comes with it", imputed-intent
+  "dissolve", "rests on" (LLM-ism for "is based on", guarded against the literal
+  support sense), "… is the point", "travels/comes with it", imputed-intent
   overclaim ("engineered to trigger", "designed to manipulate" — suppressed by an
   in-sentence citation), and sweeping-absolute hyperbole ("every way", "nothing
   about", declarative "always/never" — discharged by a citation, ● marker, or an

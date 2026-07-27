@@ -188,6 +188,26 @@ class TestSweepingAbsolutes(unittest.TestCase):
         self.assertFalse(has_label("Does it ever always work?", "sweeping-absolute"))
 
 
+class TestRestsOn(unittest.TestCase):
+    def test_flags_figurative_p2(self):
+        for text in ("The evidence rests on a single paper.",
+                     "Her argument rests on a study nobody replicated.",
+                     "The whole case rests heavily on one witness.",
+                     "The conclusion rests on the assumption that users read the docs.",
+                     "The theory rested on shaky data.",
+                     "It rests entirely on that premise."):
+            _, findings = run(text)
+            hit = [f for f in findings if "rests on" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P2", text)
+
+    def test_literal_support_not_flagged(self):
+        for text in ("The book rests on the table.",
+                     "The roof rests on four steel columns.",
+                     "Her hand rested on the rail.",
+                     "The bridge rests on stone piers."):
+            self.assertFalse(has_label(text, "rests on"), text)
+
+
 class TestImputedIntent(unittest.TestCase):
     def test_flags_p2(self):
         for text in ("The users were nudged through a tool engineered to trigger them.",

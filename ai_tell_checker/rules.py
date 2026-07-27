@@ -343,6 +343,20 @@ STRUCTURAL = [
      r"\bbuilt to (?:manipulate|exploit|trigger|addict|maximise|maximize|please|hook|"
      r"deceive|mislead|coerce|entrap|nudge)\b",
      "imputed-intent overclaim"),
+    # "rests on" as an LLM-ism for "is based on / depends on" ("the evidence
+    # rests on a single paper"). Wildly overused, not wrong — advisory. Guarded
+    # against the literal support sense ("the beam rests on the wall"): fires only
+    # with an abstract argument-subject, an emphatic adverb, or a conceptual
+    # object (assumption/premise/…), never on a bare concrete "X rests on Y".
+    (r"\b(?:argument|arguments|case|claim|claims|conclusion|conclusions|thesis|"
+     r"theory|theories|evidence|proof|analysis|reasoning|logic|position|finding|"
+     r"findings|hypothesis|model|framework|verdict|defence|defense|point)"
+     r"\s+rest(?:s|ed)?\s+on\b"
+     r"|\brest(?:s|ed|ing)?\s+(?:heavily|largely|entirely|wholly|crucially|"
+     r"ultimately|squarely|primarily|mainly|solely|chiefly)\s+on\b"
+     r"|\brests?\s+on\s+(?:a |an |the |one |this |that |its )?(?:assumption|premise|"
+     r"idea|notion|belief|hypothesis|supposition|conjecture|claim)\b",
+     "\"rests on\" (LLM-ism for \"is based on\")"),
     # Forward/backward pointers at the text itself instead of its content.
     (r"\b(?:runs? through everything|running through everything|"
      r"everything that follows|the rest of (?:this|the) "
