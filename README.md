@@ -24,7 +24,8 @@ consumes this one but is not required to use it.
   robust, seamless, utilize, …, plus the Claude-signature "load-bearing"
   metaphor, with a construction-noun carve-out); Tier-2 words flagged only when
   2+ appear in the same paragraph (harness, foster, empower, crucial,
-  ecosystem, …); Tier-3 words and boilerplate phrases flagged only by density.
+  ecosystem, substrate, "binding constraint", …); Tier-3 words and boilerplate
+  phrases flagged only by density.
 - **Structural (P1/P2):** antithesis ("it's not X — it's Y"), hedge-stacked
   predictions, "let's" transition openers, throat-clearing openers ("here's the
   thing:"), emphasis crutches ("Full stop."), colon-dramatic reveals ("The best

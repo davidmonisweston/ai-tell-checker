@@ -297,7 +297,9 @@ cornerstone · paramount · poised · burgeoning · nascent · overarching ·
 commence · ascertain · endeavor · embrace · galvanize · illuminate ·
 quintessential · "a symphony of" · substrate (metaphorical — "the substrate of
 X"; the literal chem/bio/electronics sense is fine) · concede / concession
-(the "steelman then concede" essay tic; literal debate/negotiation use is fine)
+(the "steelman then concede" essay tic; literal debate/negotiation use is fine) ·
+binding constraint (imported economics/optimization jargon — "the binding
+constraint is talent"; a genuine quantitative use is fine)
 
 The fix for a tripped cluster: rewrite the paragraph to remove enough of these
 words to break the cluster, favouring concrete verbs and nouns.

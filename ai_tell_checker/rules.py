@@ -151,6 +151,10 @@ TIER2 = [
     # The "steelman then concede" essay tic; literal debate/negotiation use is
     # gated by the tier-2 cluster requirement.
     (r"\bconce(de|des|ded|ding|ssion|ssions)\b", "concede/concession"),
+    # Imported economics/optimization jargon ("the binding constraint is talent").
+    # A real technical term, so cluster-gated: a lone, correct use in a genuine
+    # quantitative discussion passes; amid the usual LLM vocabulary it flags.
+    (r"\bbinding constraints?\b", "binding constraint"),
 ]
 
 TIER3_WORDS = [

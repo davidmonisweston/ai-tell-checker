@@ -627,6 +627,17 @@ class TestSubstrateAndConcession(unittest.TestCase):
         self.assertFalse(has_label("She refused to concede the match.",
                                    "concede/concession"))
 
+    def test_binding_constraint_cluster(self):
+        # binding constraint + another tier-2 word (crucial) in one paragraph
+        self.assertTrue(has_label(
+            "The binding constraint is a crucial factor here.", "binding constraint"))
+
+    def test_binding_constraint_single_use_clean(self):
+        # lone technical use, no second tier-2 word -> passes
+        self.assertFalse(has_label(
+            "In the model, the wage floor is the binding constraint.",
+            "binding constraint"))
+
 
 class TestEmDashGating(unittest.TestCase):
     BASE = "Here are some ordinary filler words to pad the draft out. " * 3
