@@ -340,6 +340,43 @@ STRUCTURAL = [
      r"doctrine|norm|norms|habit|pattern|position|belief|beliefs|truth|fact|"
      r"assumption|received wisdom)\b",
      "\"hardens\" (metaphor for an abstraction)"),
+    # An abstraction in the agent slot of a verb that needs a mind ("the
+    # difference decides what to do about each"). Same family as dissolve and
+    # harden — a verb applied to a subject that cannot perform it — except the
+    # missing requirement is a human agent, not a physical one. The real
+    # characters (parents, schools, the reader) drop out of the sentence, and a
+    # relation stands in for them.
+    #
+    # Two arms, because the verbs split:
+    #   1. Volitional/cognitive verbs (decide, dictate, insist, choose, know,
+    #      care, prefer, want). An abstraction cannot do any of these, so the
+    #      shape alone is enough.
+    #   2. Causal verbs (determine, settle, govern, drive, shape, tell you) are
+    #      legitimate with an abstract subject — "the difference determines the
+    #      price", "temperature determines the rate" — so they fire only in the
+    #      agentless "what/how/whether to <verb>" frame, where the doer of the
+    #      infinitive is deleted as well.
+    # The subject list is relation/discourse nouns only, so human and
+    # institutional deciders ("the committee decides what to do", "the jury
+    # decided") and conventional personification ("the market decides", "the
+    # algorithm decides what to show") never match. Up to two adjectives may sit
+    # before the noun ("this basic difference determines what to do").
+    (r"\b(?:the|this|that|such a|a|an) (?:\w+ ){0,2}"
+     r"(?:difference|differences|distinction|distinctions|gap|gaps|contrast|"
+     r"asymmetry|mismatch|divide|split|tension|question|answer|point|choice|"
+     r"framing|wording|label|logic|definition|category|comparison|analogy|"
+     r"ordering|sequence|shape|structure) "
+     r"(?:decides?|decided|dictates?|dictated|insists?|refuses?|chooses?|chose|"
+     r"knows?|knew|cares?|prefers?|wants?)\b"
+     r"|\b(?:the|this|that|such a|a|an) (?:\w+ ){0,2}"
+     r"(?:difference|differences|distinction|distinctions|gap|gaps|contrast|"
+     r"asymmetry|mismatch|divide|split|tension|question|answer|point|choice|"
+     r"framing|wording|label|logic|definition|category|comparison|analogy|"
+     r"ordering|sequence|shape|structure) "
+     r"(?:determines?|determined|settles?|settled|governs?|drives?|shapes?|"
+     r"tells (?:you|us)|decides?|dictates?) "
+     r"(?:what|how|whether|which|where|when|who) to \w+",
+     "abstraction as agent (\"the difference decides\")"),
     # --- Advisory (P2) shapes: softer/higher-FP; see checker.STRUCTURAL_P2. ---
     # Bare "dissolve" (verb overuse) — advisory. Guards: literal dissolving
     # ("dissolved in/into water") is excluded, and the abstract-object form is
@@ -380,6 +417,45 @@ STRUCTURAL = [
      r"|\brests?\s+on\s+(?:a |an |the |one |this |that |its )?(?:assumption|premise|"
      r"idea|notion|belief|hypothesis|supposition|conjecture|claim)\b",
      "\"rests on\" (LLM-ism for \"is based on\")"),
+    # "meets" standing in for "encounters/tries/takes up" — an activity or an
+    # abstraction as the object ("almost every child meets running, jumping and
+    # throwing at school", "pupils meet ambiguity early"). Overused, not wrong —
+    # advisory. Two guards keep the ordinary senses out. The object must be a
+    # lowercase gerund — (?-i: …) survives the re.I the scanner passes, so
+    # "meets Reading at home" is safe — or one of the listed abstract nouns; and
+    # it must close its clause or be followed by a preposition, so "meets the
+    # criteria", "meets rising demand", "meets the deadline" and "meets her
+    # supervisor" never match. The lookahead excludes the -ing words that aren't
+    # gerunds ("meets everything, …", "the committee meets during term").
+    (r"\bmeets?\s+(?!(?:everything|anything|something|nothing|during|evening|"
+     r"morning|meeting)\b)(?-i:[a-z]+ing)\s*,\s*(?-i:[a-z]+ing)\b"
+     r"|\b(?:first\s+)?meets?\s+(?:a |an |the )?"
+     r"(?!(?:everything|anything|something|nothing|during|evening|morning|meeting)\b)"
+     r"(?-i:[a-z]+ing)"
+     r"(?=\s*[,.;:]|\s+(?:at|in|on|for|as|from|when|before|during|through|again|"
+     r"early|later|only)\b)"
+     r"|\b(?:first\s+)?meets?\s+(?:a |an |the |this |that |its |their )?(?:\w+\s+){0,2}"
+     r"(?:idea|ideas|concept|concepts|notion|notions|abstraction|abstractions|"
+     r"complexity|ambiguity|nuance|uncertainty|difficulty|difficulties|failure)"
+     r"(?=\s*[,.;:]|\s+(?:at|in|on|for|as|from|when|before|during|through|again|"
+     r"early|later|only)\b)",
+     "\"meets\" (for \"encounters/tries\")"),
+    # "carries" standing in for "shows/demonstrates/reveals" — an abstract
+    # lesson or meaning as the object ("so sport carries more than one lesson").
+    # Advisory. Only the listed abstract objects fire, so every literal and
+    # idiomatic sense is untouched: "carries a bag", "carries the ball",
+    # "carries a penalty", "carries a risk of infection", "carries the signal",
+    # "carries out", "carries on", "carried the day". "weight" is deliberately
+    # absent ("her opinion carries weight" is ordinary English), and "carries
+    # with it" belongs to the "travels with it" rule above — no determiner
+    # follows "carries" there, so the two never double-flag.
+    (r"\bcarr(?:y|ies|ied|ying)\s+"
+     r"(?:more than one |at least one |a |an |the |its |their |this |that |our |"
+     r"several |many |multiple |two |three |another |some |no )?(?:\w+\s+){0,2}"
+     r"(?:lesson|lessons|meaning|meanings|implication|implications|"
+     r"significance|moral|morals|insight|insights|echo|echoes|overtone|overtones|"
+     r"connotation|connotations|resonance|force)\b",
+     "\"carries\" (for \"shows/reveals\")"),
     # Forward/backward pointers at the text itself instead of its content.
     (r"\b(?:runs? through everything|running through everything|"
      r"everything that follows|the rest of (?:this|the) "
@@ -387,9 +463,43 @@ STRUCTURAL = [
      r"in the sections? (?:below|that follow)|throughout what follows|"
      r"as we'?ll see)\b|everything below(?=\s*[.,;:]|\s*$)",
      "meta-navigation pointer"),
-    (r"\b(two|three|four|several) (things|points|ideas|reasons|forces|consequences) "
-     r"(follow|matter|stand out)\b",
-     "\"N things follow\" pointer"),
+    # Announcing the argument before making it — "Three claims here, and they are
+    # worth keeping apart", "Two things follow", "The argument has three parts",
+    # "Let me take these in turn". A signpost is legitimate once; LLM prose lays
+    # them at the head of nearly every paragraph, so the count travels in the
+    # detail (see checker.STRUCTURAL_COUNTED) and the repetition is the real
+    # signal. Supersedes the narrower "N things follow" rule.
+    #
+    # The count must carry an announcement frame — "here", "follow", "matter",
+    # "stand out", "are in play", "to make", "worth" — so ordinary numbered
+    # statements stay clean ("she made three points about funding", "three claims
+    # were rejected"). (?<!the ) keeps referring-back uses out ("the two things
+    # here are broken" points at what was already said, and is not a signpost).
+    (r"(?<!the )\b(?:two|three|four|five|six|several|a few)\s+"
+     r"(?:claims?|arguments?|points?|things?|ideas?|moves?|distinctions?|"
+     r"observations?|threads?|strands?|questions?|lessons?|objections?|"
+     r"caveats?|implications?|problems?|reasons?|forces?|consequences?|"
+     r"mechanisms?|tensions?|failures?)"
+     r"\s*[,.:;—-]?\s*(?:here|below|follow|follows|matter|stand out|are worth|"
+     r"is worth|are in play|are at play|are doing|to make|in what follows|worth)\b"
+     r"|\bthere are\s+(?:two|three|four|five|six|several|a few)\s+"
+     r"(?:claims?|arguments?|points?|things?|ideas?|moves?|distinctions?|"
+     r"observations?|threads?|strands?|questions?|lessons?|objections?|"
+     r"caveats?|implications?|problems?|reasons?|forces?|consequences?|"
+     r"mechanisms?|tensions?|failures?)\b"
+     r"|\bthe (?:argument|case|essay|piece|post|answer|story|problem|claim|section)"
+     r"\s+(?:has|contains|breaks into|splits into|comes in)\s+"
+     r"(?:two|three|four|five)\s+(?:parts?|halves|pieces|strands?|moves?|layers?|"
+     r"steps?|stages?|claims?|components?)\b"
+     # The argument-hygiene half of the same move: announcing that the strands
+     # need separating instead of just keeping them separate on the page.
+     r"|\bworth\s+(?:keeping|holding)\s+(?:them|these|those|the two|apart|separate|distinct)\b"
+     r"|\bworth\s+(?:separating|distinguishing|disentangling|untangling|"
+     r"teasing apart|pulling apart|prising apart)\b"
+     r"|\bkeep(?:ing)?\s+(?:them|these|those|the two|all three)\s+apart\b"
+     r"|\b(?:take|taking|takes|deal with|address)\s+"
+     r"(?:them|these|those|each|the two|all three)\s+in turn\b",
+     "forward-announcing the argument (\"Three claims here\")"),
     (r"\bthe (version|part|thing|point|piece|idea|bit) that "
      r"(matters|lasts|does last|will last|endures|remains|counts|holds|survives|sticks)\b",
      "\"the X that matters\" pointer"),

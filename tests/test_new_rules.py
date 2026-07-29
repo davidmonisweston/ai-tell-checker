@@ -122,6 +122,87 @@ class TestHardens(unittest.TestCase):
             self.assertFalse(has_label(text, "hardens"), text)
 
 
+class TestAbstractionAsAgent(unittest.TestCase):
+    def test_volitional_verb_flags_p1(self):
+        for text in ("The two are different in kind, and the difference decides "
+                     "what to do about each.",
+                     "That distinction decides how to spend the money.",
+                     "The gap decides who gets a place.",
+                     "The framing dictates what the reader sees.",
+                     "This basic difference determines what to do next.",
+                     "The wording chooses the winner.",
+                     "The comparison tells you which to fund.",
+                     "The asymmetry insists on a different remedy.",
+                     "That difference decided everything."):
+            _, findings = run(text)
+            hit = [f for f in findings if "abstraction as agent" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_human_and_causal_subjects_not_flagged(self):
+        for text in ("The committee decides what to do about each.",
+                     "The head teacher decides how to spend the money.",
+                     "The jury decided the case in an hour.",
+                     "The parents decide what to do about each child.",
+                     "The market decides which firms survive.",
+                     "The algorithm decides what to show first.",
+                     "The court dictates the terms.",
+                     # causal "determines" is legitimate outside the agentless frame
+                     "Temperature determines the rate of reaction.",
+                     "The difference determines the price.",
+                     "The difference matters more than the total.",
+                     "The gap between the two grew wider.",
+                     "A difference of opinion is healthy."):
+            self.assertFalse(has_label(text, "abstraction as agent"), text)
+
+
+class TestForwardAnnouncement(unittest.TestCase):
+    def test_announcements_flag_p2(self):
+        for text in ("Three claims here, and they are worth keeping apart "
+                     "because they stand on very different evidence.",
+                     "Two things follow, and they run through everything below.",
+                     "Three points here.",
+                     "Several questions matter more than the rest.",
+                     "There are three claims here worth separating.",
+                     "The argument has three parts.",
+                     "The case breaks into two halves.",
+                     "These are worth distinguishing.",
+                     "It is worth keeping them apart.",
+                     "Let me take these in turn.",
+                     "Two claims are in play.",
+                     "Three lessons stand out.",
+                     "Four points to make, briefly."):
+            _, findings = run(text)
+            hit = [f for f in findings if "forward-announcing" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P2", text)
+
+    def test_ordinary_numbered_statements_not_flagged(self):
+        for text in ("Two people here disagreed.",
+                     "The two things here are broken.",
+                     "She made three points about funding in the meeting.",
+                     "Three claims were rejected by the insurer.",
+                     "Two reasons were given at the hearing: cost and time.",
+                     "He kept the twins apart at lunch.",
+                     "The argument has merit.",
+                     "Several questions were submitted in advance.",
+                     "It took four steps to install.",
+                     "Keep the wires apart."):
+            self.assertFalse(has_label(text, "forward-announcing"), text)
+
+    def test_repetition_is_counted_in_detail(self):
+        text = ("Three claims here. Two things follow. The argument has three "
+                "parts. Let me take these in turn.")
+        _, findings = run(text)
+        hit = [f for f in findings if "forward-announcing" in f.label]
+        self.assertTrue(hit)
+        self.assertIn("×4", hit[0].detail)
+
+    def test_single_use_reports_no_count(self):
+        _, findings = run("Three claims here, and the first is the weakest.")
+        hit = [f for f in findings if "forward-announcing" in f.label]
+        self.assertTrue(hit)
+        self.assertNotIn("×", hit[0].detail)
+
+
 class TestSelfQualifyingHonest(unittest.TestCase):
     def test_flags_p1(self):
         for text in ("The honest caveat travels with it.",
@@ -229,6 +310,70 @@ class TestRestsOn(unittest.TestCase):
                      "Her hand rested on the rail.",
                      "The bridge rests on stone piers."):
             self.assertFalse(has_label(text, "rests on"), text)
+
+
+class TestMeets(unittest.TestCase):
+    def test_encounter_metaphor_flags_p2(self):
+        for text in ("Almost every child in the country meets running, jumping "
+                     "and throwing at school.",
+                     "She meets swimming, cycling and rowing in the same term.",
+                     "Children first meet reading at four.",
+                     "Most pupils meet algebra before they meet ambiguity, and it shows.",
+                     "Every reader meets the idea for the first time here.",
+                     "Pupils meet failure early, and learn from it.",
+                     "The course is where students meet complexity at last."):
+            _, findings = run(text)
+            hit = [f for f in findings if "meets" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P2", text)
+
+    def test_ordinary_senses_not_flagged(self):
+        for text in ("The proposal meets the criteria set out in the brief.",
+                     "Supply meets rising demand in the second quarter.",
+                     "The committee meets during term time.",
+                     "The team meets Reading at home on Saturday.",
+                     "She meets her supervisor on Thursday.",
+                     "The design meets every requirement.",
+                     "He meets everything with a joke.",
+                     "It barely meets the deadline.",
+                     "The club meets in the evening.",
+                     "Two roads meet at the bridge.",
+                     "Where art meets science, things get interesting."):
+            self.assertFalse(has_label(text, "meets"), text)
+
+
+class TestCarries(unittest.TestCase):
+    def test_shows_reveals_sense_flags_p2(self):
+        for text in ("So sport carries more than one lesson.",
+                     "The episode carries a lesson about patience.",
+                     "That sentence carries real significance.",
+                     "The phrase carries echoes of an older argument.",
+                     "The word carries an unfortunate connotation, at least here.",
+                     "His story carried a moral.",
+                     "The result carries several implications for policy.",
+                     "Each example carries its own meaning."):
+            _, findings = run(text)
+            hit = [f for f in findings if "carries" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P2", text)
+
+    def test_literal_and_idiomatic_not_flagged(self):
+        for text in ("She carries a bag of books.",
+                     "The scrum-half carries the ball into contact.",
+                     "The offence carries a penalty of two years.",
+                     "The procedure carries a risk of infection.",
+                     "We carried out the analysis last week.",
+                     "He carried the day in the final vote.",
+                     "The cable carries the signal to the amplifier.",
+                     "Her opinion carries weight in the department.",
+                     "The mosquito carries the parasite.",
+                     "The label carries a warning.",
+                     "He carries on regardless."):
+            self.assertFalse(has_label(text, "carries"), text)
+
+    def test_carries_with_it_stays_with_travels_rule(self):
+        # "carries with it" is the travels-with-it tell, not this one — one flag, not two.
+        labs = labels("That policy carries with it an obvious cost.")
+        self.assertTrue(any("travels with it" in lab for lab in labs))
+        self.assertFalse(any("shows/reveals" in lab for lab in labs))
 
 
 class TestImputedIntent(unittest.TestCase):
@@ -475,7 +620,7 @@ class TestDiscoursePointers(unittest.TestCase):
     POS = {
         "\"the X that matters\" pointer":
             "The version that matters teaches something steadier underneath it.",
-        "\"N things follow\" pointer":
+        "forward-announcing the argument":
             "Two things follow, and they run through everything below.",
         "meta-navigation pointer":
             "Two things follow, and they run through everything below.",

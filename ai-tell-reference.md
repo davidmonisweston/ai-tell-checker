@@ -188,6 +188,21 @@ show · delve into → look at · a testament to → shows.*
   "entrenches", "sets", "makes rigid", or name the change. (Only the metaphor
   fires: literal and security senses — steel/concrete hardening, "harden the
   server", "system hardening", "hardened container" — are never flagged.)
+- **Abstraction as agent:** a relation put in the agent slot of a verb that
+  needs a mind — "The two are different in kind, and **the difference decides**
+  what to do about each." Three things stack: the subject is a nominalization
+  echoing the previous clause ("different" → "the difference"); the verb is
+  volitional, and only something with a mind can decide; and the wh-infinitival
+  ("what to do") deletes the doer as well, so the sentence has a decider that
+  cannot decide and an actor who is never named. → Put the real character back
+  in the subject and say what they must do: "The two differ in kind, and each
+  needs a different fix." (Volitional verbs — decide, dictate, insist, choose,
+  know, care, prefer — fire on the shape alone. Causal verbs — determine,
+  settle, govern, drive, shape — are legitimate with an abstract subject, so
+  they fire only in the agentless "determines *what to do*" frame. Human and
+  institutional deciders — "the committee decides what to do", "the jury
+  decided" — and conventional personification — "the market decides", "the
+  algorithm decides what to show" — are never flagged.)
 - **Unanchored abstraction:** an abstract-value noun as a bare subject with no
   referent — "**The lasting value** comes from …" (value *of what?*), or a vague
   spatial metaphor over an abstraction — "**the shape of** the task". → Name the
@@ -347,9 +362,10 @@ These point at the structure of the writing, or stack abstractions, instead of
 just stating the content. Any one is often legitimate, so they are advisory
 (P2) — a cluster of them is the real signal.
 
-- **Discourse pointers:** "Two/three things follow", "the version/part/thing
-  that matters", "where the opportunity sits/lies", "the honest/hard/real
-  concession". → Make the move; don't announce it. Name the concrete thing.
+- **Discourse pointers:** "the version/part/thing that matters", "where the
+  opportunity sits/lies", "the honest/hard/real concession". → Make the move;
+  don't announce it. Name the concrete thing. (Counted forward-announcements —
+  "Two/three things follow" and its family — have their own entry below.)
 - **Meta-navigation:** "runs through everything below", "everything that
   follows", "the rest of this essay/piece", "in the sections below", "as we'll
   see". → Cut; the reader is already reading.
@@ -366,12 +382,46 @@ just stating the content. Any one is often legitimate, so they are advisory
   comes next instead of carrying weight. → State the second idea plainly, or
   cut the gesture: "Two things follow" beats "Two things follow, and they run
   through everything below."
+- **Forward-announcing the argument:** telling the reader what is about to be
+  argued instead of arguing it — "**Three claims here**, and they are **worth
+  keeping apart** because they stand on very different evidence", "Two things
+  follow", "There are three claims here", "The argument has three parts", "Let
+  me **take these in turn**". One signpost is ordinary writing; the LLM habit is
+  one at the head of nearly every paragraph, so the finding carries an
+  occurrence count — read the ×N, not the single snippet. → Make the claims and
+  let the structure show. If they really do need separating, separate them on
+  the page rather than announcing that they need it: "Three claims here, and
+  they are worth keeping apart because they stand on very different evidence"
+  becomes "The evidence for each is different." followed by the three claims.
+  (An announcement frame is required — "here", "follow", "matter", "stand out",
+  "in play", "to make", "worth" — so ordinary numbered statements stay clean:
+  "she made three points about funding", "three claims were rejected by the
+  insurer". "The two things here are broken" points backwards at what was
+  already said and is not flagged.)
 - **"rests on":** the metaphor used for "is based on / depends on" — "the
   evidence rests on a single paper", "the argument rests heavily on one study",
   "the conclusion rests on the assumption that …". Wildly overused in LLM prose.
   → "is based on", "depends on", "comes down to", or just "uses". (The literal
   support sense — "the beam rests on the wall" — is never flagged: it fires only
   with an abstract argument-subject, an emphatic adverb, or a conceptual object.)
+- **"meets":** the verb used for *encountering* an activity or an idea —
+  "almost every child in the country **meets** running, jumping and throwing at
+  school", "pupils **meet** ambiguity early". → A verb that says what actually
+  happens: "tries", "encounters", "takes up", "is taught", "comes across".
+  (Only the encounter sense fires — the object has to be a lowercase gerund or a
+  listed abstraction, and to end its clause or take a preposition. "Meets the
+  criteria", "meets rising demand", "meets the deadline", "meets her supervisor",
+  "the committee meets during term" and "meets Reading at home" are all left
+  alone.)
+- **"carries":** the verb used for *showing* — "so sport **carries** more than
+  one lesson", "the phrase **carries** echoes of an older argument". → "shows",
+  "demonstrates", "reveals", "teaches", or name the lesson directly. (Only the
+  listed abstract objects — lesson, meaning, implication, significance, moral,
+  insight, echo, overtone, connotation, resonance, force — fire. Every literal
+  and idiomatic sense is untouched: "carries a bag", "carries the ball",
+  "carries a penalty", "carries a risk of infection", "carries the signal",
+  "carries out", "carried the day". "Carries weight" is ordinary English and is
+  never flagged; "carries with it" belongs to the next entry.)
 - **Bare "dissolve":** the verb used anywhere, without a listed abstract object
   — a milder version of the "dissolves the puzzle" tell above. → Prefer a
   concrete verb. (Literal "dissolved in/into water" is excluded.)

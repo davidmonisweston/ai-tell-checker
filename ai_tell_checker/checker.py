@@ -87,8 +87,10 @@ STRUCTURAL_P2 = {
     "abstract \"travels with it\"",
     "imputed-intent overclaim",
     "\"rests on\" (LLM-ism for \"is based on\")",
+    "\"meets\" (for \"encounters/tries\")",
+    "\"carries\" (for \"shows/reveals\")",
     "meta-navigation pointer",
-    "\"N things follow\" pointer",
+    "forward-announcing the argument (\"Three claims here\")",
     "\"the X that matters\" pointer",
     "\"where the X sits/lies\" pointer",
     "\"worth naming as\" endorsement",
@@ -96,6 +98,14 @@ STRUCTURAL_P2 = {
     "vague-metaphor \"the shape of\"",
     "concession framing",
     "abstract infinitive triad (\"the ability to A, to B, to C\")",
+}
+
+# Structural labels where the repetition is the tell, not the single instance:
+# one signpost is ordinary writing, one per paragraph is the LLM cadence. The
+# occurrence count travels in the finding's detail so the writer sees the
+# pattern rather than a single snippet. Severity is unchanged.
+STRUCTURAL_COUNTED = {
+    "forward-announcing the argument (\"Three claims here\")",
 }
 
 COMMA_AND_MIN = 4                 # floor before comma-"and" overuse can flag
@@ -355,7 +365,10 @@ def scan_structural(text: str, nwords: int) -> list:
                 out.append(Finding("P2", "structural", label, f"×{len(matches)} (rate {rate:.2f}/1k)"))
         else:
             sev = "P2" if label in STRUCTURAL_P2 else "P1"
-            out.append(Finding(sev, "structural", label, _snippet(haystack, matches[0])))
+            detail = _snippet(haystack, matches[0])
+            if label in STRUCTURAL_COUNTED and len(matches) > 1:
+                detail = f"×{len(matches)} — first: {detail}"
+            out.append(Finding(sev, "structural", label, detail))
     return out
 
 

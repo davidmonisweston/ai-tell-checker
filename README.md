@@ -39,7 +39,9 @@ consumes this one but is not required to use it.
   "to be honest") and meta-rhetorical precision/naming ("it is worth being
   precise", "which is why it is worth naming"), the "dissolves the puzzle/tension"
   and "hardens the divide / into dogma" metaphor reflexes (literal and security
-  "hardening" left alone), negative-listing runs ("Not a X. Not a Y."), aphorism
+  "hardening" left alone), abstraction-as-agent ("the difference decides what to
+  do" — a relation in the agent slot of a verb that needs a mind; human,
+  institutional and causal subjects left alone), negative-listing runs ("Not a X. Not a Y."), aphorism
   formulas ("the lifeblood of"), list-label periods, title-case headings, emoji
   in headings, rule-of-three triad density, generic future-narrative closers,
   social endorsement closers, em-dash over-use (closed word—word dashes gate at
@@ -49,12 +51,18 @@ consumes this one but is not required to use it.
   abstraction-stacking (a sentence combining 2+ of: pseudo-cleft "What … is",
   coined hyphenate "capability-dependent", "X rather than Y" contrast — the
   cluster is the tell, each scaffold alone is ignored), discourse-pointer and
-  meta-navigation shapes ("Two things follow", "the version that matters",
-  "runs through everything below", "the honest concession", abstract infinitive
-  triads), comma-"and" overuse (a second independent clause appended in
+  meta-navigation shapes ("the version that matters", "runs through everything
+  below", "the honest concession", abstract infinitive triads), forward-
+  announcement of the argument ("Three claims here", "Two things follow", "The
+  argument has three parts", "worth keeping them apart", "take these in turn" —
+  reported with an occurrence count, since one signpost is ordinary writing and
+  one per paragraph is the tell), comma-"and" overuse (a second independent clause appended in
   most sentences), and advisory claim-shapes surfaced for review — bare
   "dissolve", "rests on" (LLM-ism for "is based on", guarded against the literal
-  support sense), "… is the point", "travels/comes with it", imputed-intent
+  support sense), "meets" for "encounters/tries" ("meets running, jumping and
+  throwing at school") and "carries" for "shows/reveals" ("carries more than one
+  lesson"), both guarded against their literal and idiomatic senses ("meets the
+  criteria", "carries the ball"), "… is the point", "travels/comes with it", imputed-intent
   overclaim ("engineered to trigger", "designed to manipulate" — suppressed by an
   in-sentence citation), and sweeping-absolute hyperbole ("every way", "nothing
   about", declarative "always/never" — discharged by a citation, ● marker, or an
