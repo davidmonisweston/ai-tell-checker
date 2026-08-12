@@ -843,6 +843,301 @@ class TestAnaphora(unittest.TestCase):
         self.assertFalse(has_label(text, "anaphora"))
 
 
+class TestAbstractSubject(unittest.TestCase):
+    """An abstract noun in the agent slot of a verb that needs a body or an
+    intention. Volitional verbs fire at P1 (nothing without a mind can want);
+    physical verbs are advisory, since institutional metonymy is often
+    idiomatic."""
+
+    def test_volitional_flags_p1(self):
+        for text in ("The sector asks the child to find it.",
+                     "The policy wants schools to enter more pupils.",
+                     "The curriculum refuses to say what comes next.",
+                     "The strategy decided against a national scheme.",
+                     "The intervention knows nothing about the pupils it selects."):
+            _, findings = run(text)
+            hit = [f for f in findings if "volitional verb" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_physical_flags_p2(self):
+        for text in ("Maths reaches only around 37% of schools.",
+                     "The census died with the policy.",
+                     "The programme waits for a parent to make the first move.",
+                     "Computing walks away from the problem entirely."):
+            _, findings = run(text)
+            hit = [f for f in findings if "physical verb" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P2", text)
+
+    def test_stating_verbs_exempt(self):
+        # conventional metonymy: documents may state, they may not walk
+        for text in ("The study shows a fall in entries.",
+                     "The data suggest otherwise.",
+                     "The paper argues for a different route.",
+                     "The report recommends a national scheme.",
+                     "The evidence points to a fall in entries.",
+                     "The report notes that entries fell.",
+                     "The census asked about household income.",
+                     "The committee asks whether the scheme still works."):
+            self.assertFalse(has_label(text, "abstract subject"), text)
+
+    def test_human_and_institutional_subjects_exempt(self):
+        # -tion/-ment/-ity nouns naming groups of people are real actors
+        for text in ("The organisation decided to close its London office.",
+                     "The association wants a meeting before the deadline.",
+                     "The university refuses to release the figures.",
+                     "The government wants schools to enter more pupils.",
+                     "The department decided to close the census.",
+                     "The population wants lower taxes.",
+                     "The charity waits for donations each December.",
+                     # conventional personification, exempted by the sibling
+                     # abstraction-as-agent rule — the two must agree
+                     "The market decides which schools survive.",
+                     "The economy wants growth.",
+                     "Almost every organisation in this space waits for a child, "
+                     "a parent or a teacher to approach it first."):
+            self.assertFalse(has_label(text, "abstract subject"), text)
+
+    def test_ordinary_idioms_exempt(self):
+        for text in ("The system reached capacity at 4pm on Tuesday.",
+                     "The negotiation reached agreement on Friday.",
+                     "The argument builds on earlier work.",
+                     "The paper touches on funding.",
+                     "The bus reached the depot."):
+            self.assertFalse(has_label(text, "abstract subject"), text)
+
+    def test_named_rewrite_is_clean(self):
+        self.assertEqual(
+            [f for f in run("In 2024-25 the Senior Mathematical Challenge was sat by "
+                            "96,202 pupils in 2,127 schools, about 37% of UK "
+                            "secondaries.")[1] if f.severity in ("P0", "P1")], [])
+
+
+class TestBarePronounReference(unittest.TestCase):
+    """A clause picked up by a bare it/this/that whose referent is the whole
+    preceding clause or one of several competing noun phrases."""
+
+    def test_trailing_demonstrative_p1(self):
+        for text in ("Most schools never enter a single pupil, and that is the constraint.",
+                     "The programme closed in 2010, and that is why nobody counts entries.",
+                     "Entries fell again, and that's what the review found."):
+            _, findings = run(text)
+            hit = [f for f in findings if "trailing demonstrative" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_copula_first_rewrite_clean(self):
+        # the preferred fix — name the thing first, then the clause
+        self.assertFalse(has_label(
+            "The constraint is that most schools never enter a single pupil.",
+            "trailing demonstrative"))
+        self.assertFalse(has_label(
+            "The constraint is that most schools never enter a single pupil.",
+            "definition-last"))
+
+    def test_is_the_point_stays_with_its_own_rule(self):
+        # carve-out: the sentence-final pointer rule owns this phrasing alone
+        labs = labels("Nobody enters anyone, and that is the point.")
+        self.assertTrue(any("is the point" in l for l in labs))
+        self.assertFalse(any("trailing demonstrative" in l for l in labs))
+
+    def test_clausal_which_p2(self):
+        _, findings = run("The programme was closed in 2010, which is what makes "
+                          "this hard to measure.")
+        hit = [f for f in findings if "clausal" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_competing_antecedents_p2(self):
+        _, findings = run("The school entered the pupil for the challenge, and this "
+                          "matters more than the label.")
+        hit = [f for f in findings if "competing antecedents" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_dummy_it_exempt(self):
+        for text in ("It is important that someone collects the data.",
+                     "It took three years to close the programme.",
+                     "It is not clear whether the census continued.",
+                     "Nobody collected the data, and it is not clear whether anyone will.",
+                     "She wrote a paper, and it was published."):
+            self.assertFalse(has_label(text, "pronoun"), text)
+            self.assertFalse(has_label(text, "demonstrative"), text)
+
+    def test_bare_demonstrative_openers_count_gated(self):
+        two = ("The census ended. This means nobody counts entries. "
+               "Entries fell after that.")
+        self.assertFalse(has_label(two, "bare demonstrative openers"))
+        three = ("The census ended. This means nobody counts entries. "
+                 "That is the whole difficulty. It is the same gap again.")
+        hit = [f for f in run(three)[1] if "bare demonstrative openers" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2" and "×3" in hit[0].detail)
+
+    def test_demonstrative_determiner_not_an_opener(self):
+        # "This report was written" is a determiner, not a bare pronoun
+        self.assertFalse(has_label(
+            "He read the report. This report was written in 2019. "
+            "That report was ignored. This paper replaced it.",
+            "bare demonstrative openers"))
+
+
+class TestDefinitionLastInversion(unittest.TestCase):
+    def test_flags_p1(self):
+        for text in ("A label with no provision attached is the failure to avoid.",
+                     "A metric that nobody collects is the real problem here.",
+                     "An intervention arriving after the exam is the question nobody asks."):
+            _, findings = run(text)
+            hit = [f for f in findings if "definition-last" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_glossary_definition_exempt(self):
+        # naming the thing last is the point of a gloss, and the predicate is
+        # indefinite, so the rule never reaches it
+        for text in ("A maths circle is a weekly out-of-class club for able pupils.",
+                     "A weekly club run by volunteers is a good model."):
+            self.assertFalse(has_label(text, "definition-last"), text)
+
+    def test_ordinary_indefinite_subjects_exempt(self):
+        for text in ("An engineer who works nights is the exception.",
+                     "A study published in 2019 is the source for that figure."):
+            self.assertFalse(has_label(text, "definition-last"), text)
+
+    def test_pseudo_cleft_advisory(self):
+        _, findings = run("What this system lacks is not ambition but a route.")
+        hit = [f for f in findings if "pseudo-cleft" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_questions_not_pseudo_clefts(self):
+        for text in ("What is the point of the scheme?",
+                     "What matters is whether the child is entered?"):
+            self.assertFalse(has_label(text, "pseudo-cleft"), text)
+
+    def test_cataphoric_pointer_keeps_its_own_sentence(self):
+        labs = labels("What matters here is this.")
+        self.assertTrue(any("cataphoric" in l for l in labs))
+        self.assertFalse(any("pseudo-cleft" in l for l in labs))
+
+    def test_antithesis_severity_unchanged(self):
+        # deliberately not escalated: "It's not just a funding problem — it's a
+        # coordination problem" is clear, and the stock rewrite is worse
+        _, findings = run("It's not just a funding problem, it's a coordination problem.")
+        hit = [f for f in findings if "antithesis" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P1")
+        self.assertFalse(any("co-occurring" in f.label for f in findings))
+
+
+class TestSentenceClusters(unittest.TestCase):
+    def test_two_families_in_one_sentence_p1(self):
+        text = ("A label with no provision attached is the failure to avoid, and "
+                "that is what the review found.")
+        hit = [f for f in run(text)[1] if "co-occurring" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P1")
+        self.assertIn("definition-last", hit[0].detail)
+        self.assertIn("bare-pronoun-reference", hit[0].detail)
+
+    def test_single_family_not_clustered(self):
+        for text in ("A label with no provision attached is the failure to avoid.",
+                     "The sector asks the child to find it.",
+                     "Entries fell again, and that is the constraint."):
+            self.assertFalse(has_label(text, "co-occurring"), text)
+
+    def test_cluster_runs_in_quick_mode(self):
+        text = ("A label with no provision attached is the failure to avoid, and "
+                "that is what the review found.")
+        self.assertTrue(has_label(text, "co-occurring", quick=True))
+
+
+class TestRegisterAndRhythm(unittest.TestCase):
+    """Signals from The Economist's July 2026 human/AI comparison (1.2m words).
+    All advisory (P2), and all calibrated against ~1,100 words of that study's
+    own human prose, which is asserted below to stay clean on every one."""
+
+    # Uniform, unpunctuated, Latinate machine-cadence prose: every sentence the
+    # same length, no short ones, few commas, no semicolons, parentheses or
+    # quotations.
+    MACHINE = " ".join(
+        [f"The implementation of the transformation programme requires careful "
+         f"consideration of the organisational capacity of each participating "
+         f"institution in region {i}." for i in range(1, 13)]
+        + [f"The evaluation of the intervention demonstrates the significance of "
+           f"the coordination mechanism for the sustainability of provision {i}."
+           for i in range(1, 13)])
+
+    HUMAN = ("The build failed twice on Tuesday. Sam fixed it. "
+             "He had been chasing a flaky test for a week, and it turned out to be "
+             "a clock skew of eleven seconds between two boxes in the rack; nobody "
+             "had noticed because the logs rounded to the minute. \"That was a "
+             "waste of a week,\" he said. Now it passes. The fix was four lines "
+             "(plus a comment explaining the eleven seconds). We shipped on "
+             "Thursday, a day late, and nobody outside the team noticed the "
+             "slip at all. Good. Next time we log milliseconds. "
+             "The rest of the sprint went to the importer, which had been "
+             "quietly dropping rows whenever a supplier sent us a file with a "
+             "byte-order mark. That one took an afternoon. "
+             "Two more bugs are open, both small, and neither blocks the release. "
+             "I would rather fix them now than carry them into December, when half "
+             "the team is away and the other half is on call.")
+
+    def test_uniform_sentence_length_flags(self):
+        hit = [f for f in run(self.MACHINE)[1] if f.label == "uniform sentence length"]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_no_short_sentences_flags(self):
+        hit = [f for f in run(self.MACHINE)[1] if f.label == "no short sentences"]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_sparse_punctuation_flags(self):
+        hit = [f for f in run(self.MACHINE)[1] if f.label == "sparse punctuation"]
+        self.assertTrue(hit and hit[0].severity == "P2")
+        self.assertIn("no semicolons", hit[0].detail)
+
+    def test_latinate_and_long_word_density_flag(self):
+        labs = [f.label for f in run(self.MACHINE)[1]]
+        self.assertIn("Latinate/nominalisation density", labs)
+        self.assertIn("long-word density", labs)
+
+    def test_varied_human_prose_stays_clean(self):
+        labs = [f.label for f in run(self.HUMAN)[1]]
+        for lab in ("uniform sentence length", "no short sentences",
+                    "sparse punctuation", "long-word density",
+                    "Latinate/nominalisation density"):
+            self.assertNotIn(lab, labs)
+
+    def test_short_texts_are_not_measured(self):
+        # every register check has a word/sentence floor; rates on 40 words are noise
+        short = "The census ended in 2010. Nobody has counted entries since then."
+        labs = [f.label for f in run(short)[1]]
+        for lab in ("uniform sentence length", "sparse punctuation",
+                    "long-word density", "Latinate/nominalisation density"):
+            self.assertNotIn(lab, labs)
+
+    def test_metrics_exposed_for_profile_calibration(self):
+        m, _ = run(self.HUMAN)
+        for key in ("sent_cv", "comma_per1k", "long_word_pct", "latinate_pct"):
+            self.assertIn(key, m)
+
+    def test_quote_signal_reads_raw_text(self):
+        # strip_escaped removes long quoted spans, so the quote count must not
+        # be taken from the scanned text or a quote-heavy piece looks unsourced
+        quoted = self.MACHINE + ' "' + "This is a long verbatim quotation from a "\
+                 'named expert who was actually interviewed for the piece." '
+        hit = [f for f in run(quoted)[1] if f.label == "sparse punctuation"]
+        self.assertTrue(hit)
+        self.assertNotIn("nobody quoted", hit[0].detail)
+
+    def test_tier3_vocabulary_refresh(self):
+        # "increasingly"/"consequences" are density-gated, not flagged on sight
+        self.assertFalse(has_label("Entries are increasingly rare, with real "
+                                   "consequences for the pipeline.", "tier-3"))
+
+    def test_tier3_density_still_fires_above_the_floor(self):
+        dense = ("The increasingly significant consequences are remarkable. " * 8
+                 + "We wrote the report on Tuesday and sent it to the school. " * 22)
+        _, findings = run(dense)
+        self.assertTrue(any(f.label == "tier-3 word density" for f in findings))
+
+    def test_tier3_density_needs_a_denominator(self):
+        # regression: a rate on 12 words is noise, whatever the numerator
+        self.assertFalse(has_label("Increasingly significant consequences follow.",
+                                   "tier-3 word density"))
+
+
 class TestRegressions(unittest.TestCase):
     def test_existing_tier1_still_flags(self):
         self.assertTrue(has_label("We delve into the details.", "delve"))

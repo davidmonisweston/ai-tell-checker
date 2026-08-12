@@ -21,12 +21,33 @@ DEFAULT_BOOSTERS = ["significant", "crucial", " key ", "vital", "clearly",
                      "critical", "remarkable"]
 
 TIER3_DENSITY_MIN = 0.03          # tier-3 words as a fraction of total words
+TIER3_MIN_WORDS = 200             # …measured only once there are enough words to mean it
 TIER3_PHRASE_REPEAT_MIN = 2       # same tier-3 phrase repeated this many times
 TIER3_PHRASE_CLUSTER_MIN = 3      # distinct tier-3 phrases anywhere in the piece
 TIER2_CLUSTER_MIN = 2             # distinct tier-2 words in one paragraph
 RULE_OF_THREE_PER1K_MAX = 1.0     # triads are fine occasionally; flag only if they recur
 TTR_MIN = 0.40                    # below this on 200+ words is worth a second look
 TTR_MIN_WORDS = 200
+
+# --- Register/rhythm floors (The Economist, July 2026) ----------------------
+# Calibrated against ~1,100 words of the study's own human prose, which scores:
+# sentence-length CV 0.61, 20% short sentences, 48.9 commas/1k, 1.8 semicolons/1k,
+# 11.6 parens/1k, 16.4% long words, 3.1% Latinate. Every threshold below sits a
+# wide margin the AI side of that sample, because it is a SINGLE human text and
+# register varies hugely by genre — a policy paper is Latinate for honest
+# reasons. All of these are advisory (P2), and an author-calibrated
+# voice_calibration.Profile should override them with the writer's own corpus
+# values, which is what that package exists for.
+SENT_CV_MIN = 0.35                # sd/mean of sentence length (human sample 0.61)
+SENT_VARIATION_MIN_SENTS = 10     # floor before rhythm checks mean anything
+SHORT_SENT_FRAC_MIN = 0.08        # share of sentences under 12 words (human 0.20)
+REGISTER_MIN_WORDS = 250          # floor for all density-based register checks
+COMMA_PER1K_MIN = 30.0            # human sample 48.9/1k
+PAREN_PER1K_MIN = 3.0             # human sample 11.6/1k
+PUNCT_SCARCITY_SIGNAL_MIN = 2     # distinct scarcity signals before flagging
+QUOTE_MIN_WORDS = 400             # "they do not quote experts" — long pieces only
+LONG_WORD_PCT_MAX = 0.22          # words of 8+ letters (human sample 0.164)
+LATINATE_PCT_MAX = 0.055          # Latinate/nominalised endings (human sample 0.031)
 EMDASH_PER1K_DEFAULT_MAX = 1.0    # cap on CLOSED em-dashes (word—word); total gets 2×
 ANAPHORA_RUN_MIN = 3              # consecutive sentences opening on the same word
 ABSTRACTION_PROXY_MIN = 2        # distinct abstraction-stacking proxies in one sentence
@@ -98,6 +119,9 @@ STRUCTURAL_P2 = {
     "vague-metaphor \"the shape of\"",
     "concession framing",
     "abstract infinitive triad (\"the ability to A, to B, to C\")",
+    "abstract subject, physical verb (\"maths reaches 37% of schools\")",
+    "clausal \", which\" reference",
+    "pseudo-cleft (\"What X needs is Y\")",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -107,6 +131,10 @@ STRUCTURAL_P2 = {
 STRUCTURAL_COUNTED = {
     "forward-announcing the argument (\"Three claims here\")",
 }
+
+BARE_DEMONSTRATIVE_MIN = 3        # sentence-initial "This is/That means" openers before advisory
+COMPETING_NP_MIN = 2              # candidate antecedents in front of a bare pronoun
+CLUSTER_FAMILY_MIN = 2            # distinct tell-families in one sentence
 
 COMMA_AND_MIN = 4                 # floor before comma-"and" overuse can flag
 COMMA_AND_PER_SENT_MAX = 0.5      # …and only if it exceeds half the sentences
@@ -183,18 +211,26 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
     flesch = 206.835 - 1.015 * (nw / ns) - 84.6 * (syll / nw)
     hed, boo = cnt(hedges), cnt(boosters)
     ttr = round(len(set(w.lower() for w in words)) / nw, 3)
+    sent_mean = statistics.mean(sl)
+    sent_sd = statistics.pstdev(sl) if len(sl) > 1 else 0.0
+    long_words = sum(len(w) >= 8 for w in words)
+    latinate = sum(bool(rules.LATINATE_SUFFIX.match(w)) for w in words)
     paragraphs = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
     para_lens = [len(re.findall(r"[A-Za-z']+", p)) for p in paragraphs] or [0]
     return dict(
         words=nw, sentences=ns, paragraphs=len(paragraphs),
-        sent_mean=statistics.mean(sl),
-        sent_sd=statistics.pstdev(sl) if len(sl) > 1 else 0.0,
+        sent_mean=sent_mean,
+        sent_sd=sent_sd,
+        # Coefficient of variation: sentence-length variation independent of
+        # mean length, so a long-sentence writer isn't penalised for being one.
+        sent_cv=(sent_sd / sent_mean if sent_mean else 0.0),
         sent_max=max(sl),
         pct_short=sum(x < 12 for x in sl) / ns,
         pct_long=sum(x > 30 for x in sl) / ns,
         emdash_per1k=per1k(t.count("—")), endash_per1k=per1k(t.count("–")),
         emdash_closed_per1k=per1k(len(re.findall(r"\w—\w", t))),
-        comma_and=t.count(", and "),
+        comma_and=t.count(", and "), comma_per1k=per1k(t.count(",")),
+        long_word_pct=long_words / nw, latinate_pct=latinate / nw,
         semicolon_per1k=per1k(t.count(";")), paren_per1k=per1k(t.count("(")),
         flesch=flesch, hedge_booster=(hed / boo if boo else float("inf")),
         hedges=hed, boosters=boo, ttr=ttr,
@@ -328,7 +364,9 @@ def scan_tier3(text: str, nwords: int) -> list:
     tl = _flatten(text).lower()
     total_hits = sum(len(re.findall(pat, tl)) for pat in rules.TIER3_WORDS)
     density = total_hits / max(1, nwords)
-    if density >= TIER3_DENSITY_MIN:
+    # A rate needs a denominator: one "significant" in a 12-word sentence is 8%
+    # and means nothing. Same floor as the TTR and register checks.
+    if nwords >= TIER3_MIN_WORDS and density >= TIER3_DENSITY_MIN:
         out.append(Finding("P2", "tier3-density", "tier-3 word density",
                             f"{density:.1%} of words (threshold {TIER3_DENSITY_MIN:.0%})"))
     distinct_phrases = set()
@@ -412,6 +450,61 @@ def scan_abstraction_stacking(text: str) -> list:
     return out
 
 
+def scan_pronoun_reference(text: str) -> list:
+    """Advisory (P2) scans for a clause picked up by a bare pronoun.
+
+    Two shapes, both gated so ordinary English survives:
+
+    - Sentence-initial "This is / That means / It is the …" continuing from the
+      previous sentence. One is normal writing, so this is count-gated at
+      BARE_DEMONSTRATIVE_MIN and reported as a total, like the soft verbs.
+    - Clause-medial "…, and that is / it does …" where two or more noun phrases
+      precede the pronoun in the same sentence, so the reader has to
+      reverse-parse to find the referent. One finding per sentence.
+    """
+    flat = _flatten(text)
+    out = []
+    # Case-sensitive by design: the opener has to be sentence-initial capitals.
+    opener = re.compile(rules.BARE_DEMONSTRATIVE_OPENER)
+    n = len(opener.findall(flat))
+    if n >= BARE_DEMONSTRATIVE_MIN:
+        out.append(Finding("P2", "structural", "bare demonstrative openers (\"This means …\")",
+                           f"×{n} (threshold {BARE_DEMONSTRATIVE_MIN})"))
+    competing = re.compile(rules.COMPETING_ANTECEDENT, re.I)
+    np_re = re.compile(rules.ANTECEDENT_NP, re.I)
+    for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+        for mo in competing.finditer(s):
+            if len(np_re.findall(s[:mo.start()])) >= COMPETING_NP_MIN:
+                out.append(Finding("P2", "structural",
+                                   "bare pronoun, competing antecedents", _snippet(s, mo)))
+                break
+    return out
+
+
+def scan_sentence_clusters(text: str) -> list:
+    """Per-sentence scoring across the three clustering constructions
+    (abstract-noun-as-actor, bare-pronoun reference, definition-last inversion).
+
+    They travel together — inversion followed immediately by a bare-pronoun
+    clause is the signature passage — and a sentence carrying two distinct
+    families is a stronger signal than either alone, so it is raised to P1 even
+    where the individual rules are advisory."""
+    fam_pats = [(re.compile(pat, re.I | re.S), rules.SENTENCE_CLUSTER_FAMILIES[label])
+                for pat, label in rules.STRUCTURAL
+                if label in rules.SENTENCE_CLUSTER_FAMILIES]
+    fam_pats.append((re.compile(rules.COMPETING_ANTECEDENT, re.I), "bare-pronoun-reference"))
+    flat = _flatten(text)
+    out = []
+    for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+        if len(s.split()) <= 3:
+            continue
+        fams = {fam for pat, fam in fam_pats if pat.search(s)}
+        if len(fams) >= CLUSTER_FAMILY_MIN:
+            out.append(Finding("P1", "structural", "co-occurring constructions in one sentence",
+                               f"{len(fams)}: {', '.join(sorted(fams))} — {s[:60].strip()}…"))
+    return out
+
+
 def scan_soft_verbs(text: str) -> list:
     """Advisory (P2) flag when the metaphorical "indicate/address" verbs
     (point to / touches on / …) are leaned on across a piece. Repetition-gated,
@@ -472,6 +565,80 @@ def scan_absolutes(text: str) -> list:
     return out
 
 
+def scan_sentence_rhythm(m: dict) -> list:
+    """Sentence-length variation (P2). The Economist's July 2026 human/AI
+    comparison makes this one of its two headline axes: "Bots' sentences tend to
+    be long; paragraphs are rarely interrupted with short, punchy statements."
+
+    Two independent signals, both scale-free so a naturally long-sentence writer
+    is not penalised for being one: the coefficient of variation (sd/mean), and
+    the share of sentences under 12 words. A human sample of the study's own
+    prose scores 0.61 and 0.20; the floors here are 0.35 and 0.08."""
+    out = []
+    if m["sentences"] < SENT_VARIATION_MIN_SENTS:
+        return out
+    if m["sent_cv"] < SENT_CV_MIN:
+        out.append(Finding("P2", "stylometric", "uniform sentence length",
+                           f"variation {m['sent_cv']:.2f} (floor {SENT_CV_MIN}; "
+                           f"mean {m['sent_mean']:.0f} words, sd {m['sent_sd']:.0f})"))
+    if m["pct_short"] < SHORT_SENT_FRAC_MIN:
+        out.append(Finding("P2", "stylometric", "no short sentences",
+                           f"{m['pct_short']:.0%} under 12 words "
+                           f"(floor {SHORT_SENT_FRAC_MIN:.0%})"))
+    return out
+
+
+def scan_punctuation_scarcity(m: dict, raw_text: str) -> list:
+    """Punctuation *scarcity* (P2) — the one signal that runs opposite to every
+    other rule here, which all flag excess. The same study: LLMs "are very
+    Joycean about it: they use fewer commas and semicolons than humans (and
+    hardly any parentheses)… in part because they do not quote experts."
+
+    Cluster-gated at PUNCT_SCARCITY_SIGNAL_MIN, because any one of these is a
+    legitimate style — plenty of good writers never reach for a semicolon. The
+    quote count runs on the RAW text, since strip_escaped removes long quoted
+    spans before anything else sees them."""
+    if m["words"] < REGISTER_MIN_WORDS:
+        return []
+    signals = []
+    if m["comma_per1k"] < COMMA_PER1K_MIN:
+        signals.append(f"commas {m['comma_per1k']}/1k (floor {COMMA_PER1K_MIN})")
+    if m["semicolon_per1k"] == 0:
+        signals.append("no semicolons")
+    if m["paren_per1k"] < PAREN_PER1K_MIN:
+        signals.append(f"parentheses {m['paren_per1k']}/1k (floor {PAREN_PER1K_MIN})")
+    if m["words"] >= QUOTE_MIN_WORDS and not re.search(r"[\"“”]", raw_text):
+        signals.append("nobody quoted")
+    if len(signals) >= PUNCT_SCARCITY_SIGNAL_MIN:
+        return [Finding("P2", "stylometric", "sparse punctuation",
+                        f"{len(signals)} signals: {'; '.join(signals)}")]
+    return []
+
+
+def scan_lexical_register(m: dict) -> list:
+    """Long-word and Latinate-suffix density (P2) — Orwell's "pretentious
+    diction", and what the study found replaced "delve" and "tapestry": "a
+    significant number of polysyllables", "more rare words and scientific
+    lingo", "fond of nominalisations".
+
+    Measured as a rate rather than a word list, so it keeps working as the
+    fashionable vocabulary moves on. Register varies enormously by genre, so the
+    caps are deliberately generous (see the calibration note above) — treat a
+    hit as a prompt to reread, and set a Profile if you write technical prose."""
+    out = []
+    if m["words"] < REGISTER_MIN_WORDS:
+        return out
+    if m["long_word_pct"] > LONG_WORD_PCT_MAX:
+        out.append(Finding("P2", "stylometric", "long-word density",
+                           f"{m['long_word_pct']:.1%} of words are 8+ letters "
+                           f"(cap {LONG_WORD_PCT_MAX:.0%})"))
+    if m["latinate_pct"] > LATINATE_PCT_MAX:
+        out.append(Finding("P2", "stylometric", "Latinate/nominalisation density",
+                           f"{m['latinate_pct']:.1%} of words end -tion/-ment/-ity/… "
+                           f"(cap {LATINATE_PCT_MAX:.1%})"))
+    return out
+
+
 def scan_stylometrics(m: dict) -> list:
     out = []
     if m["words"] >= TTR_MIN_WORDS and m["ttr"] < TTR_MIN:
@@ -506,9 +673,27 @@ def run(text: str, profile=None, quick: bool = False):
     soft_rate = profile.soft_rate_per1k_max if profile else 0.6
     findings += scan_tier1(scan_text, m["words"], allow=allow, soft=soft, soft_rate_max=soft_rate)
     findings += scan_structural(scan_text, m["words"])
+    findings += scan_sentence_clusters(scan_text)   # P1: runs in quick mode too
 
     # Closed em-dashes (word—word) are the AI signature; spaced ones are a normal
     # human habit. P1 gates on the closed rate; the total rate only warns at 2×.
+    #
+    # Recalibration note (The Economist, July 2026): raw em-dash rate is no
+    # longer a general AI tell. Of the four models they measured, only Claude
+    # now uses more em-dashes than human writers, and ChatGPT uses markedly
+    # fewer than any other writer in the study — the habit was trained out.
+    #
+    # Worse for this rule: ~1,100 words of that study's own (human, edited)
+    # prose scores 7.2 closed em-dashes/1k, seven times the cap below, and only
+    # one of its eight dashes is a quoted bot. The tight-set gate is a narrower
+    # claim than raw frequency, but it is NOT immune — unspaced em-dashes are
+    # ordinary British newspaper style. Treat a P1 here as weak evidence at
+    # best, and set profile.emdash_per1k_max from the author's own corpus if
+    # they write that way. (The sample is confounded — the article is partly
+    # about em-dashes and shows them off — so the default is left unchanged
+    # rather than recalibrated on one text.) Open review item: MAINTENANCE.md §1,
+    # which records what evidence would settle it — chiefly a re-measurement
+    # after the next Claude release, since this is now largely a Claude detector.
     emdash_max = profile.emdash_per1k_max if profile else EMDASH_PER1K_DEFAULT_MAX
     if m["emdash_closed_per1k"] > emdash_max:
         findings.append(Finding("P1", "structural", "em-dash over-use (closed, word—word)",
@@ -523,8 +708,12 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_anaphora(scan_text)
         findings += scan_abstraction_stacking(scan_text)
         findings += scan_soft_verbs(scan_text)
+        findings += scan_pronoun_reference(scan_text)
         findings += scan_absolutes(scan_text)
         findings += scan_stylometrics(m)
+        findings += scan_sentence_rhythm(m)
+        findings += scan_punctuation_scarcity(m, text)   # raw text: quotes are stripped early
+        findings += scan_lexical_register(m)
         # LLM habit: appending a second independent clause with ", and …" so
         # relentlessly that most sentences carry one. Not wrong, just a cadence;
         # advisory. Many can split into two sentences or fold into one clause.

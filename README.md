@@ -41,13 +41,26 @@ consumes this one but is not required to use it.
   and "hardens the divide / into dogma" metaphor reflexes (literal and security
   "hardening" left alone), abstraction-as-agent ("the difference decides what to
   do" — a relation in the agent slot of a verb that needs a mind; human,
-  institutional and causal subjects left alone), negative-listing runs ("Not a X. Not a Y."), aphorism
+  institutional and causal subjects left alone), abstract subjects on volitional
+  verbs ("the sector asks the child to find it" — verbs of stating and showing
+  are exempt, and so are institutional subjects), clauses summed up by a
+  trailing demonstrative ("…, and that is the constraint" → "The constraint is
+  that …"), definition-last inversion ("A label with no provision attached is
+  the failure to avoid"), sentences carrying two of those constructions at once
+  (scored per sentence, raised to P1), negative-listing runs ("Not a X. Not a Y."), aphorism
   formulas ("the lifeblood of"), list-label periods, title-case headings, emoji
   in headings, rule-of-three triad density, generic future-narrative closers,
   social endorsement closers, em-dash over-use (closed word—word dashes gate at
-  P1; spaced ones only warn at 2× the cap).
+  P1; spaced ones only warn at 2× the cap — but see the recalibration note
+  below: raw em-dash rate is no longer a general tell).
 - **Stylometric (P2):** type-token ratio (vocabulary diversity), paragraph-length
-  uniformity, repeated sentence openers (anaphora, gated against function words),
+  uniformity, sentence-length uniformity (coefficient of variation, plus a
+  "no short sentences" check), punctuation *scarcity* (the one signal that runs
+  opposite to the rest — few commas, no semicolons, hardly any parentheses,
+  nobody quoted; cluster-gated at 2+ signals), long-word and
+  Latinate/nominalisation density (Orwell's "pretentious diction", measured as a
+  rate so it survives the vocabulary moving on), repeated sentence openers
+  (anaphora, gated against function words),
   abstraction-stacking (a sentence combining 2+ of: pseudo-cleft "What … is",
   coined hyphenate "capability-dependent", "X rather than Y" contrast — the
   cluster is the tell, each scaffold alone is ignored), discourse-pointer and
@@ -62,13 +75,25 @@ consumes this one but is not required to use it.
   support sense), "meets" for "encounters/tries" ("meets running, jumping and
   throwing at school") and "carries" for "shows/reveals" ("carries more than one
   lesson"), both guarded against their literal and idiomatic senses ("meets the
-  criteria", "carries the ball"), "… is the point", "travels/comes with it", imputed-intent
+  criteria", "carries the ball"), abstract subjects on physical verbs ("maths
+  reaches 37% of schools", "the census died with the policy" — "reached
+  capacity"-style idioms excluded), bare-pronoun reference (a clausal ", which
+  is what makes this hard", a bare pronoun with two or more competing
+  antecedents, and sentence-initial "This means …" openers, count-gated at 3
+  since one is ordinary English), pseudo-clefts ("What this system lacks is
+  …" — advisory, because it is sometimes the clearest form),
+  "… is the point", "travels/comes with it", imputed-intent
   overclaim ("engineered to trigger", "designed to manipulate" — suppressed by an
   in-sentence citation), and sweeping-absolute hyperbole ("every way", "nothing
   about", declarative "always/never" — discharged by a citation, ● marker, or an
   enumerated list).
 - **Escape hatch:** fenced code, inline code, blockquotes, and long double-quoted
   spans are stripped before scanning, so quoted material and code aren't flagged.
+
+Rules decay: models change with every release, and a lexicon calibrated against
+2024 output can be wrong by 2026. Standing review items — the em-dash rule, the
+vocabulary lists, and the thinness of our calibration data — are tracked in
+[MAINTENANCE.md](MAINTENANCE.md), with what would change our mind on each.
 
 ## Usage
 
@@ -121,3 +146,39 @@ popular open-source AI-slop tools. Credit where it's due:
 Rules those projects tried and reverted after false-positive audits (e.g.
 wall-of-text regexes, bare vague-quantifier flagging) were deliberately left
 out here on the strength of their evidence.
+
+### The Economist study (July 2026)
+
+["How to spot AI writing"](https://www.economist.com/culture/2026/07/30/how-to-spot-ai-writing)
+compared 55,940 sentences and 1.2m words of *The Economist*'s own prose against
+ChatGPT-5.6, Claude Sonnet 5, Gemini 3.5 Flash and Grok 4.5 rewriting the same
+articles, with CNN/NYT/Washington Post journalism and 1950–2022 bestseller
+fiction as further human controls. It is the largest human-baselined comparison
+this ruleset draws on, and it supplies:
+
+- **Sentence-length variation, punctuation scarcity, long-word and Latinate
+  density** — the four register signals listed above. Thresholds are calibrated
+  against ~1,100 words of the study's own human prose (CV 0.61, 20% short
+  sentences, 48.9 commas/1k, 11.6 parens/1k, 16.4% long words, 3.1% Latinate),
+  with wide margins on the AI side of it. That is a single human sample, so all
+  four are advisory and a `voice_calibration.Profile` should override them with
+  the author's own corpus values.
+- **A vocabulary refresh** — the study finds LLMs have largely dropped "delve"
+  and "tapestry" (those Tier-1 gates stay, being near-zero-false-positive, but
+  they are now low-recall) in favour of ordinary polysyllables offered in
+  quantity: "significant", "increasingly", "consequences", plus rare words and
+  scientific lingo. Rather than chase the moving word list, the register rates
+  above measure the habit itself.
+- **An em-dash recalibration** — raw em-dash rate is no longer a general AI
+  tell. Only Claude now exceeds human writers; ChatGPT uses markedly fewer than
+  anyone in the study. Our P1 gate counts *tight-set* dashes (word—word), a
+  narrower claim than frequency, but it is not immune: the study's own human
+  prose scores 7.2 closed em-dashes/1k against our cap of 1.0, since unspaced
+  dashes are ordinary British newspaper style. Treat a P1 there as weak
+  evidence and calibrate `emdash_per1k_max` if you write that way. The default
+  is left unchanged — one confounded sample (the article is partly *about*
+  em-dashes) is not grounds to move a gate.
+- **Confirmation** of the antithesis ("not X but Y"), "not only… but also" and
+  rule-of-three rules. Usefully, the study's rule-of-three chart puts *The
+  Economist itself* second-highest of all corpora measured — which is why that
+  rule is density-gated here rather than flagged on sight.

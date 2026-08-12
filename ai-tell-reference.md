@@ -203,6 +203,51 @@ show · delve into → look at · a testament to → shows.*
   institutional deciders — "the committee decides what to do", "the jury
   decided" — and conventional personification — "the market decides", "the
   algorithm decides what to show" — are never flagged.)
+- **Abstract subject on a volitional verb:** a discipline, a document, a sector,
+  a policy or a nominalisation in the subject slot of a verb that needs an
+  intention — "**The sector asks** the child to find it." It hides who is
+  actually doing the thing, and in a paper meant to lead to a decision the
+  vagueness is not stylistic: it changes what the sentence claims. → Name the
+  actor: "Almost every organisation in this space waits for a child, a parent or
+  a teacher to approach it first." (Conventional metonymy with verbs of stating
+  or showing is fine and is never flagged — *the study shows, the data suggest,
+  the paper argues, the report recommends, the evidence points to*. The line is
+  the verb, not the subject: documents may state, they may not walk. Subjects
+  that name groups of people — the organisation, the university, the government,
+  the department, the population — are real actors and are excluded, as is the
+  stating sense of "asks": "the census asked about income", "the committee asks
+  whether …". The physical half of this rule — "maths **reaches** 37% of
+  schools" — is advisory; see the P2 list.)
+- **Trailing demonstrative summary:** a clause, then a bare *it / this / that*
+  picking the whole clause back up — "Most schools never enter a single pupil,
+  **and that is the constraint**." The reader has to reverse-parse to find the
+  referent, and the tail says nothing the clause did not. It is also where LLM
+  prose most often smuggles in a claim the writer never made, because the
+  pronoun quietly enlarges to cover the whole preceding idea. → Name it first
+  and let the clause explain: "The constraint is that most schools never enter a
+  single pupil." (The sentence-final "… is the point" phrasing belongs to its
+  own advisory rule and is not double-flagged here.)
+- **Definition-last inversion:** a heavy indefinite noun phrase in the subject
+  slot, with only the predicate revealing what is being talked about — "**A
+  label with no provision attached is the failure to avoid.**" The reader holds
+  a description in mind before learning what it names. It is the house style of
+  the aphorism, and an aphorism asserts by cadence rather than by argument; it
+  also inverts the natural order of a recommendation, so the instruction arrives
+  last. → Instruction first: "It is important not to label children where there
+  is no provision attached." (Genuine definitions, where naming the thing last
+  is the point, predicate an *indefinite* phrase — "A maths circle is a weekly
+  out-of-class club" — and are never flagged; nor are ordinary sentences of the
+  same shape, "An engineer who works nights is the exception". The pseudo-cleft
+  cousin — "What this system lacks is …" — is advisory, and the antithesis
+  cousin — "it's not X, it's Y" — has its own entry above at its own severity:
+  it is often the clearest way to put a contrast, and the stock rewrite is
+  usually worse.)
+- **Two of those three in one sentence:** they cluster — inversion followed
+  immediately by a bare-pronoun clause is the signature passage. Any sentence
+  carrying two distinct families is raised to P1 even where the individual
+  shapes are advisory, because scoring per sentence catches the worst passages
+  more reliably than three independent counters. → Rewrite the sentence, not the
+  phrase.
 - **Unanchored abstraction:** an abstract-value noun as a bare subject with no
   referent — "**The lasting value** comes from …" (value *of what?*), or a vague
   spatial metaphor over an abstraction — "**the shape of** the task". → Name the
@@ -255,6 +300,18 @@ show · delve into → look at · a testament to → shows.*
   per 1000 words is the P1 tell — the tight-set style is the AI signature.
   Spaced em-dashes ( — ) are a normal human habit and only warrant a P2 note
   past ~2 per 1000 words. → Some converted to commas, colons, or full stops.
+  *Recalibrated July 2026:* raw em-dash rate is no longer a general AI tell. Of
+  the four models *The Economist* measured, only Claude now uses more em-dashes
+  than human writers, and ChatGPT uses markedly fewer than any other writer in
+  their study — the habit was trained out between updates. This rule counts
+  *tight-set* dashes, a narrower claim than frequency, but it is not immune:
+  ~1,100 words of that study's own human prose scores **7.2 closed em-dashes per
+  1,000 words**, seven times the cap, and only one of its eight dashes is a
+  quoted bot. Unspaced em-dashes are ordinary British newspaper style. → Treat a
+  P1 here as weak evidence, check it by eye, and set a calibrated
+  `emdash_per1k_max` if you write that way. A clean em-dash score is now weak
+  evidence of *human* authorship too — it is no longer the signal it was in
+  2024. ("Humans rejoice—and start using dashes again.")
 
 ### ChatGPT-signature tells — a tell on sight
 The habits most strongly associated with ChatGPT/GPT-family output. They overlap
@@ -422,6 +479,36 @@ just stating the content. Any one is often legitimate, so they are advisory
   "carries a penalty", "carries a risk of infection", "carries the signal",
   "carries out", "carried the day". "Carries weight" is ordinary English and is
   never flagged; "carries with it" belongs to the next entry.)
+- **Abstract subject on a physical verb:** an abstraction doing something that
+  needs a body — "**Maths reaches** only around 37% of schools", "**The census
+  died** with the policy". Advisory rather than a hard fail, because
+  institutional metonymy with a physical verb is often idiomatic, whereas
+  nothing without a mind can want or refuse. → Name the actor and the number:
+  "In 2024–25 the Senior Mathematical Challenge was sat by 96,202 pupils in
+  2,127 schools, about 37% of UK secondaries." ("Reached capacity/agreement/a
+  conclusion", "builds on", "touches on" are excluded. "Has" is deliberately not
+  in the verb list — far too common to flag, so "Computing has no ladder" has to
+  be caught by a reader: → "Nothing stands between Bebras and the British
+  Informatics Olympiad — no club, no intermediate competition, no next step.")
+- **Bare-pronoun reference:** three shapes of the same problem — a bare pronoun
+  whose referent the reader has to hunt for.
+  - *Clausal ", which"* — "The programme was closed in 2010, **which is what
+    makes** this hard to measure." → Subordinate it and name the cause:
+    "Because the programme closed in 2010, nobody has collected the
+    participation data since."
+  - *Competing antecedents* — a mid-sentence "…, and this/that/it …" with two or
+    more noun phrases in front of it. → Repeat the noun, or split the sentence.
+  - *Bare demonstrative openers* — "This means …", "That is …", "It is the …" at
+    the head of a sentence, continuing from the last one. One is ordinary
+    English, so this is count-gated at three per piece and reported as a total;
+    read the ×N. → Open on the noun.
+  (Dummy *it* — "it is important that…", "it took three years", "it is not clear
+  whether…" — has no antecedent and is never the target.)
+- **Pseudo-cleft:** "**What this system lacks is** not ambition but a route." The
+  cousin of definition-last inversion: description first, naming last. Advisory,
+  because it is sometimes the clearest way to put a contrast — "The system is
+  ambitious enough. What is missing is a route from one stage to the next." →
+  Use it once, deliberately; not as a default cadence.
 - **Bare "dissolve":** the verb used anywhere, without a listed abstract object
   — a milder version of the "dissolves the puzzle" tell above. → Prefer a
   concrete verb. (Literal "dissolved in/into water" is excluded.)
@@ -451,6 +538,41 @@ just stating the content. Any one is often legitimate, so they are advisory
 - **Uniform paragraph length:** on 4+ paragraphs, when every paragraph is nearly
   the same length (standard deviation under 15% of the mean), the text reads
   machine-blocked. → Vary paragraph length; let some be short.
+- **Uniform sentence length:** on 10+ sentences, when the variation in sentence
+  length (standard deviation ÷ mean) falls below 0.35. *The Economist*'s July
+  2026 study makes this one of its two headline axes: "Bots' sentences tend to
+  be long; paragraphs are rarely interrupted with short, punchy statements. How
+  dull." Their own prose scores 0.61. → Break some sentences. Let one be four
+  words.
+- **No short sentences:** fewer than 8% of sentences under 12 words (the human
+  sample: 20%). The paired signal to the one above, and the easier of the two to
+  act on. → Cut a long sentence in half and leave the second half short.
+- **Sparse punctuation:** the one signal here that runs *opposite* to every
+  other rule in this document, which all flag excess. LLMs "are very Joycean
+  about it: they use fewer commas and semicolons than humans (and hardly any
+  parentheses)… in part because they write longer sentences and in part because
+  they do not quote experts." Flagged when two or more of these co-occur on
+  250+ words: under 30 commas per 1,000 words (human sample: 48.9), no
+  semicolons at all, under 3 parentheses per 1,000 (human: 11.6), and — on
+  400+ words — nobody quoted anywhere in the piece. → Usually the fix is not
+  punctuation but reporting: quote someone, put an aside in brackets, break the
+  long sentences that made the commas unnecessary.
+- **Long-word and Latinate density:** words of eight letters or more above 22%
+  (human sample: 16.4%), or words ending -tion/-sion/-ment/-ity/-ance/-ence/
+  -ism above 5.5% (human: 3.1%). This is Orwell's "pretentious diction" — he
+  railed against writers who "dress up simple statements" with complicated words
+  to sound clever, and observed that they believe "Latin or Greek words are
+  grander than Saxon ones". Bots agree. It is also what replaced "delve" and
+  "tapestry": the study found LLMs have largely dropped those in favour of
+  polysyllables offered in quantity ("significant", "increasingly",
+  "consequences"), rare words ("interdependence", "reindustrialisation") and
+  scientific lingo ("parameter", "methodology"). Measured as a *rate* rather
+  than a word list, so it keeps working as the fashionable vocabulary moves on.
+  → The Saxon word. "Use" for "utilisation", "grew" for "expansion", "we
+  decided" for "the decision was taken".
+  *Register varies enormously by genre — a policy paper is Latinate for honest
+  reasons — so both caps are deliberately generous, both are advisory, and a
+  calibrated Profile should replace them with your own corpus values.*
 - **Abstraction-stacking:** a sentence that balances two or more abstraction
   scaffolds at once — a **pseudo-cleft** ("What remains … is X"), a **coined
   hyphenate** ("capability-dependent", "platform-agnostic"), and/or an **"X

@@ -17,7 +17,15 @@ the same shape a Profile can override:
   recurs 2+ times or 3+ distinct phrases appear across the piece (P2).
 - STRUCTURAL: regex patterns for sentence/paragraph-level AI shapes (P1
   unless noted).
+- LATINATE_SUFFIX: a register measure rather than a word list — see below.
+
+The tiered lexicons decay as models change: The Economist's July 2026 study
+found LLMs have largely dropped "delve" and "tapestry". Trim on false-positive
+evidence (a word that has become common in HUMAN writing), never on fashion (a
+word models stopped using still costs nothing to keep and stays a tell when it
+appears). See MAINTENANCE.md §2 for the review procedure when a new model ships.
 """
+import re
 
 MECHANICAL = [
     (r"\b(i hope this helps|great question!|certainly!|feel free to reach out|"
@@ -158,6 +166,15 @@ TIER2 = [
 ]
 
 TIER3_WORDS = [
+    # "increasingly" and "consequences" join "significant" from The Economist's
+    # July 2026 study: the current-generation vocabulary is not "delve" and
+    # "tapestry" (which it found LLMs have largely dropped) but ordinary
+    # polysyllables offered in quantity. Density-gated, since each is a normal
+    # word. The study's other findings — rare words, scientific lingo,
+    # nominalisations — are deliberately NOT chased as a word list; they are
+    # measured as register rates instead (see LATINATE_SUFFIX below and
+    # checker.scan_lexical_register), which keeps working as the fashion moves.
+    r"\bincreasingly\b", r"\bconsequences?\b",
     r"\bsignificant(ly)?\b", r"\binnovat\w+\b", r"\beffective(ly)?\b",
     r"\bdynamic(s)?\b", r"\bcompelling\b", r"\bunprecedented\b",
     r"\bexceptional(ly)?\b", r"\bremarkabl\w+\b", r"\bsophisticated\b",
@@ -171,6 +188,70 @@ TIER3_PHRASES = [
     (r"\buser engagement\b", "user engagement"),
     (r"\bemerging (sector|space|category)\b", "emerging sector/space"),
 ]
+
+# --- Shared fragments for the "abstract noun as actor" rules ----------------
+# Institutional and collective nouns that happen to end in a nominalisation
+# suffix. Each names a group of people who really can want, ask and decide, so
+# they are excluded from the abstract-subject list below — "the organisation
+# waits for a child to approach it" is a real actor doing a real thing.
+_HUMAN_NOMINALISATIONS = (
+    r"organi[sz]ations?|administrations?|corporations?|foundations?|institutions?|"
+    r"associations?|federations?|coalitions?|commissions?|delegations?|"
+    r"congregations?|professions?|nations?|stations?|populations?|generations?|"
+    r"opposition|governments?|departments?|management|parliaments?|"
+    r"establishments?|universit(?:y|ies)|authorit(?:y|ies)|charit(?:y|ies)|"
+    r"communit(?:y|ies)|majorit(?:y|ies)|minorit(?:y|ies)|organisms?"
+)
+
+# An abstract or inanimate subject: a determiner (plus up to two adjectives) on
+# a listed abstraction or a nominalisation, or a bare field name at a clause
+# boundary ("Maths reaches only 37% of schools"). Deliberately disjoint from the
+# relation-noun list used by the "abstraction as agent" rule below, so the two
+# never double-flag the same sentence.
+_ABSTRACT_SUBJECT = (
+    r"(?:\b(?:the|this|that|its|their|our|a|an|every|each)\s+(?:\w+\s+){0,2}"
+    r"(?!(?:" + _HUMAN_NOMINALISATIONS + r")\b)"
+    r"(?:sector|industry|field|discipline|subject|curriculum|syllabus|system|"
+    r"programme|program|policy|policies|census|scheme|initiative|strategy|"
+    r"pipeline|pathway|landscape|literature|research|evidence|report|paper|"
+    # "market" and "economy" are absent on purpose: "the market decides" is
+    # conventional personification, exempted by the abstraction-as-agent rule
+    # below, and the two rules must not disagree.
+    r"essay|argument|framework|approach|model|data|"
+    r"\w+(?:tion|sion|ment|ity|ism))s?"
+    r"|(?:^|[.!?]\s+|,\s+(?:and|but|so|yet)\s+)"
+    r"(?:maths|mathematics|computing|science|physics|chemistry|biology|history|"
+    r"geography|engineering|education|literacy|numeracy|philosophy|economics))"
+)
+
+# Sentence-initial bare demonstrative continuing from the previous sentence
+# ("This means …", "It is the same problem"). Count-gated in the checker
+# (scan_pronoun_reference): one is ordinary English, a run of them is the LLM
+# cadence. The "It" arm requires a definite or wh- continuation, so dummy "it"
+# — "it is important that…", "it took three years", "it is not clear whether…"
+# — never matches. Compiled case-SENSITIVELY by the checker, hence the capitals.
+BARE_DEMONSTRATIVE_OPENER = (
+    r"(?:^|[.!?]\s+)(?:This|That)\s+"
+    r"(?:is|was|means|meant|makes|made|leaves|left|creates|created|explains|"
+    r"explained|matters|mattered|gives|gave|shows|showed)\b"
+    r"|(?:^|[.!?]\s+)It\s+(?:is|was)\s+(?:the|this|that|what|why|how|where)\b"
+)
+
+# A clause picked up mid-sentence by a bare pronoun. The checker counts the
+# candidate antecedents in front of it (ANTECEDENT_NP) and flags only when two
+# or more compete. The "it" arm excludes dummy/extraposed "it"; the
+# demonstrative arm excludes "is/was the|what|…", which belongs to the trailing
+# demonstrative rule, so the two never double-flag one sentence.
+COMPETING_ANTECEDENT = (
+    r"[,;]\s+(?:and|but|so|yet|while|though|although)?\s*"
+    r"(?:(?:this|that)\s+(?:(?:is|was)\s+(?!(?:the|what|where|why|how)\b)"
+    r"|(?:does|did|means|makes|works|matters|comes|leaves|gives|takes|explains|"
+    r"shows|carries|happens|follows|counts|remains|becomes|has|had)\b)"
+    r"|it\s+(?:is|was)\s+(?:the|this|that|what|why|how|where)\b"
+    r"|it\s+(?:does|did|means|makes|works|matters|comes|leaves|gives|takes|"
+    r"explains|shows|carries|happens|follows|counts|remains|becomes|has|had)\b)"
+)
+ANTECEDENT_NP = r"\b(?:the|a|an|this|that|its|their|his|her|our|every|each|one)\s+[a-z]\w+"
 
 STRUCTURAL = [
     (r"\bit'?s not( just)?\b[^.?!]{0,70}\bit'?s\b", "antithesis (\"it's not X — it's Y\")"),
@@ -377,6 +458,59 @@ STRUCTURAL = [
      r"tells (?:you|us)|decides?|dictates?) "
      r"(?:what|how|whether|which|where|when|who) to \w+",
      "abstraction as agent (\"the difference decides\")"),
+    # An abstract subject — a field, a sector, a document, a policy, a
+    # nominalisation — in the agent slot of a verb that needs a mind: "The
+    # sector asks the child to find it." It hides who is actually doing the
+    # thing, and in a paper meant to lead to a decision the vagueness changes
+    # what the sentence claims. → Name the actor: "Almost every organisation in
+    # this space waits for a child, a parent or a teacher to approach it first."
+    # Conventional metonymy with verbs of stating or showing is NOT a tell and
+    # is absent from the verb list by design — the study shows, the data
+    # suggest, the paper argues, the report recommends. The line is the verb,
+    # not the subject: documents may state, they may not walk. "asks whether/if/
+    # what/how/why" is the stating sense and is excluded too.
+    (_ABSTRACT_SUBJECT + r"\s+"
+     r"(?:wants?|wanted|asks?(?!\s+(?:whether|if|what|how|why|which|about)\b)|"
+     r"asked(?!\s+(?:whether|if|what|how|why|which|about)\b)|"
+     r"refuses?|refused|insists?|insisted|decides?|decided|chooses?|chose|"
+     r"hopes?|hoped|cares?|cared|believes?|believed|knows?|knew|"
+     r"prefers?|preferred|demands?|demanded|intends?|intended|wishes|wished)\b",
+     "abstract subject, volitional verb (\"the sector asks\")"),
+    # A clause summed up by a bare demonstrative — "…, and that is the
+    # constraint." The referent is the whole preceding clause, so the reader has
+    # to reverse-parse to find it, and the tail adds nothing the clause did not
+    # already say. → Put the naming first: "The constraint is that most schools
+    # never enter a single pupil." "the point" is carved out so the sentence-
+    # final "… is the point" pointer (P2, below) stays its single owner.
+    (r"[,;]\s+(?:and\s+|but\s+|so\s+)?(?:that|this|it)(?:'s|’s|\s+(?:is|was))\s+"
+     r"(?:the(?!\s+point\b)|what|where|why|how)\b[^.!?]{0,40}[.!?]",
+     "trailing demonstrative summary (\"…, and that is the constraint\")"),
+    # Definition-last inversion: a heavy indefinite noun phrase in the subject
+    # slot, and only the predicate reveals what is being talked about — "A label
+    # with no provision attached is the failure to avoid." The reader holds a
+    # description in mind before learning what it names, and the instruction
+    # arrives last. It is the house style of the aphorism, which asserts by
+    # cadence rather than by argument. → "It is important not to label children
+    # where there is no provision attached."
+    # Guards: the subject must be indefinite (a/an) AND carry a relative clause
+    # or participial/prepositional modifier; and the predicate must be a
+    # definite discourse noun ("is the failure to avoid", "is the real
+    # question") or a wh-clause. Genuine glossary definitions predicate an
+    # INDEFINITE noun phrase — "A maths circle is a weekly out-of-class club" —
+    # so they never match; the curated predicate list keeps ordinary sentences
+    # of the same shape out ("An engineer who works nights is the exception");
+    # and the preferred copula-first fix opens on a short definite subject
+    # ("The constraint is that most schools never enter a single pupil"), which
+    # this rule does not touch by construction.
+    (r"(?:^|[.!?]\s+)(?-i:An?)\s+\w+\s+(?:\w+\s+){0,4}?"
+     r"(?:with|without|that|which|who|whose|(?-i:[a-z]+(?:ing|ed)))\s+"
+     r"(?:\w+\s+){1,6}?(?:is|are|was|were)\s+"
+     r"(?:what\b|the\s+(?:\w+\s+){0,2}"
+     r"(?:failures?|questions?|problems?|issues?|points?|risks?|dangers?|"
+     r"mistakes?|traps?|constraints?|answers?|lessons?|difficult(?:y|ies)|"
+     r"worr(?:y|ies)|concerns?|priorit(?:y|ies)|tests?|things?|reasons?|"
+     r"catch|tell)\b)",
+     "definition-last inversion (\"A label … is the failure to avoid\")"),
     # --- Advisory (P2) shapes: softer/higher-FP; see checker.STRUCTURAL_P2. ---
     # Bare "dissolve" (verb overuse) — advisory. Guards: literal dissolving
     # ("dissolved in/into water") is excluded, and the abstract-object form is
@@ -528,7 +662,83 @@ STRUCTURAL = [
     # and to keep …") — a nominalized triad with nothing concrete in it.
     (r"\bto \w+\b[^,.?!]{2,60}, to \w+\b[^,.?!]{2,60},?\s*(?:and )?to \w+",
      "abstract infinitive triad (\"the ability to A, to B, to C\")"),
+    # The physical half of the abstract-subject rule above: an abstraction doing
+    # something that needs a body — "Maths reaches only around 37% of schools",
+    # "The census died with the policy". Advisory rather than P1, because
+    # institutional metonymy with a physical verb is often idiomatic, whereas
+    # nothing without a mind can want or refuse. → Name the actor and the
+    # number: "In 2024–25 the Senior Mathematical Challenge was sat by 96,202
+    # pupils in 2,127 schools, about 37% of UK secondaries."
+    # "touches on/upon" belongs to the indicate/address soft-verb rule and
+    # "builds on/upon" is the ordinary idiom, so both are excluded. "has" is
+    # deliberately absent — far too common to flag ("Computing has no ladder"
+    # has to be caught by a reader, not a regex).
+    # "reach" also carries a family of ordinary idioms with an abstract subject
+    # — "the system reached capacity", "the negotiation reached agreement" — so
+    # those objects are excluded.
+    (_ABSTRACT_SUBJECT + r"\s+"
+     r"(?:reach(?:es|ed)?(?!\s+(?:a |an |the |its |their )?"
+     r"(?:capacity|agreement|consensus|conclusions?|decisions?|settlements?|"
+     r"peaks?|records?|milestones?|thresholds?|limits?|totals?|verdicts?|"
+     r"deals?|maturity|end)\b)|"
+     r"touch(?:es|ed)?(?!\s+(?:on|upon)\b)|hands|handed|"
+     r"builds?(?!\s+(?:on|upon)\b)|built(?!\s+(?:on|upon)\b)|chases?|chased|"
+     r"walks?|walked|waits?|waited|owns?|owned|dies|died|grabs?|grabbed|"
+     r"listens?|listened|watch(?:es|ed)|pushes?|pushed|pulls?|pulled|"
+     r"knocks?|knocked|climbs?|climbed)\b",
+     "abstract subject, physical verb (\"maths reaches 37% of schools\")"),
+    # Non-restrictive ", which" whose antecedent is the whole preceding clause
+    # rather than a noun — "The programme was closed in 2010, which is what
+    # makes this hard to measure." → Subordinate it and name the cause:
+    # "Because the programme closed in 2010, nobody has collected the
+    # participation data since." Advisory: the shape is ordinary English when
+    # the antecedent really is the nearest noun.
+    (r",\s+which\s+(?:is\s+(?:what|why|where|how)\b|means\b|meant\b|"
+     r"makes\s+(?:it|this|that|the)\b|explains\s+why\b|is\s+the\s+\w+)",
+     "clausal \", which\" reference"),
+    # Pseudo-cleft — "What this system lacks is not ambition but a route." The
+    # cousin of definition-last inversion: the description comes first and the
+    # naming last. Advisory, because the pseudo-cleft is sometimes the clearest
+    # way to put a contrast ("What is missing is a route from one stage to the
+    # next"). Questions are excluded by the lookahead (the clause must close on
+    # . or !), and "is this / is the following" is left to the cataphoric
+    # pointer rule so the two never double-flag.
+    (r"(?:^|[.!?]\s+)(?-i:What)\s+(?:\w+\s+){1,8}?(?:is|was|are|were)\s+"
+     r"(?!(?:this|the following)\b)(?=[^.!?]*[.!])",
+     "pseudo-cleft (\"What X needs is Y\")"),
 ]
+
+# The three constructions cluster: a single sentence often carries two at once
+# ("A label with no provision attached is the failure to avoid… it is worth
+# something only when something waits at the other end of it" is inversion
+# followed immediately by a bare-pronoun clause). Scoring per sentence catches
+# the worst passages more reliably than three independent counters, so
+# checker.scan_sentence_clusters raises any sentence carrying two distinct
+# families to P1 — including the antithesis shapes, which are left at their
+# existing severity on their own.
+SENTENCE_CLUSTER_FAMILIES = {
+    "abstract subject, volitional verb (\"the sector asks\")": "abstract-noun-as-actor",
+    "abstract subject, physical verb (\"maths reaches 37% of schools\")": "abstract-noun-as-actor",
+    "abstraction as agent (\"the difference decides\")": "abstract-noun-as-actor",
+    "trailing demonstrative summary (\"…, and that is the constraint\")": "bare-pronoun-reference",
+    "clausal \", which\" reference": "bare-pronoun-reference",
+    "definition-last inversion (\"A label … is the failure to avoid\")": "definition-last",
+    "pseudo-cleft (\"What X needs is Y\")": "definition-last",
+    "antithesis (\"it's not X — it's Y\")": "definition-last",
+    "antithesis (\"this isn't about X, it's about Y\")": "definition-last",
+    "antithesis (\"isn't just X — it's Y\")": "definition-last",
+}
+
+# Latinate / nominalised word endings — "expansion" for "expand". Orwell's
+# "pretentious diction": dressing up simple statements with grander words,
+# and the habit The Economist's July 2026 study found LLMs share ("more Latinate
+# suffixes crop up in their writing than in human texts"). Measured as a rate,
+# not a word list, because the specific vocabulary keeps moving — the same
+# measure catches "methodology" and "reindustrialisation" without naming them.
+# The 4-character stem floor keeps short native words out (nation, moment).
+LATINATE_SUFFIX = re.compile(
+    r"\w{4,}(?:tion|sion|ment|ity|ities|ance|ence|ism|isation|ization|ivity|ality)s?$",
+    re.I)
 
 US_SPELLINGS = [
     r"\borganiz", r"\bcolor\b", r"\bcolors\b", r"\bbehavior", r"\bfavor\b",
