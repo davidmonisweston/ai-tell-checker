@@ -341,6 +341,63 @@ class TestMeets(unittest.TestCase):
             self.assertFalse(has_label(text, "meets"), text)
 
 
+class TestAbstractionsMeet(unittest.TestCase):
+    def test_two_abstractions_meeting_flags_p2(self):
+        for text in ("The question is whether a child's talents meet the "
+                     "opportunity to develop them.",
+                     "The policy met the reality of school budgets.",
+                     "Her ambition meets the limits of the timetable.",
+                     "The idea meets the world as it is, not as we wish it were.",
+                     "Their aspirations met the circumstances they were born into.",
+                     "Skills meet the opportunity to use them, or they decay.",
+                     "The theory meets a harder reality in the classroom."):
+            _, findings = run(text)
+            hit = [f for f in findings if "abstractions" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P2", text)
+
+    def test_ordinary_and_idiomatic_senses_not_flagged(self):
+        for text in ("Where art meets science, things get interesting.",
+                     "When theory meets reality, the theory usually loses.",
+                     "The design meets the criteria set out in the brief.",
+                     "The plan meets the aspirations of the trust.",
+                     "The course meets the skills gap employers keep naming.",
+                     "Supply meets rising demand in the second quarter.",
+                     "She meets her supervisor on Thursday.",
+                     "Two roads meet at the bridge."):
+            self.assertFalse(has_label(text, "abstractions"), text)
+
+
+class TestMeetOveruse(unittest.TestCase):
+    def test_three_figurative_uses_flag_p2(self):
+        text = ("The reform meets a wall of process at every turn. Ambition "
+                "meets delivery somewhere in the middle. And the argument "
+                "meets its match in the funding formula.")
+        _, findings = run(text)
+        hit = [f for f in findings if "figurative \"meet\"" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2", text)
+        self.assertIn("×3", hit[0].detail)
+
+    def test_two_uses_below_threshold(self):
+        text = ("The reform meets a wall of process at every turn. Ambition "
+                "meets delivery somewhere in the middle.")
+        self.assertFalse(has_label(text, "figurative \"meet\""), text)
+
+    def test_quoted_examples_do_not_count(self):
+        # A piece about the tell quotes it in fragments far too short for the
+        # general 20-character escape hatch; none of them is the writer's habit.
+        text = ('The verb to watch is "meets": "meets its match", "where '
+                'ambition meets delivery", "meets a wall of process".')
+        self.assertFalse(has_label(text, "figurative \"meet\""), text)
+
+    def test_literal_senses_do_not_count(self):
+        text = ("The committee meets on Tuesdays. She met her supervisor "
+                "afterwards, and the team meets Reading at home on Saturday. "
+                "The design meets the criteria, the bid met every requirement, "
+                "and the deadline was met. Supply meets rising demand. "
+                "They met with the head, then met again in the evening.")
+        self.assertFalse(has_label(text, "figurative \"meet\""), text)
+
+
 class TestCarries(unittest.TestCase):
     def test_shows_reveals_sense_flags_p2(self):
         for text in ("So sport carries more than one lesson.",

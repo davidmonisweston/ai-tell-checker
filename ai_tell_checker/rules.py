@@ -574,6 +574,34 @@ STRUCTURAL = [
      r"(?=\s*[,.;:]|\s+(?:at|in|on|for|as|from|when|before|during|through|again|"
      r"early|later|only)\b)",
      "\"meets\" (for \"encounters/tries\")"),
+    # Two abstractions "meeting" each other — "whether a child's talents meet
+    # the opportunity to develop them", "the policy met the reality of school
+    # budgets". Same family as the abstract-subject rules: nothing without a
+    # body is in a position to meet anything, and the sentence names no one who
+    # does the meeting. → Say what happens between them: "whether a child ever
+    # gets the chance to develop their talents". Advisory (P2).
+    #
+    # Three guards keep the ordinary senses out. Both sides must come from the
+    # abstraction lists; the object must carry a determiner, so the bare-noun
+    # intersection idiom is safe ("where art meets science", "when theory meets
+    # reality"); and the object must close its noun phrase — clause end, a
+    # preposition, "to", or a relative — so "meets the skills gap" and "meets
+    # the reality-check deadline" never match. The satisfy sense is out by
+    # construction, since none of its objects (criteria, standard, deadline,
+    # requirement, demand, need, expectations, target, threshold) appear on the
+    # object list: "the design meets the criteria", "supply meets rising demand"
+    # and "the plan meets the aspirations of the trust" are all left alone.
+    (r"\b(?:talents?|abilit(?:y|ies)|aptitudes?|potential|ambitions?|"
+     r"aspirations?|curiosity|efforts?|enthusiasm|capabilit(?:y|ies)|skills?|"
+     r"ideas?|theor(?:y|ies)|principles?|polic(?:y|ies)|ideals?|hopes?|vision|"
+     r"rhetoric|opportunit(?:y|ies)|realit(?:y|ies)|circumstances?|"
+     r"possibilit(?:y|ies))\s+(?:\w+ly\s+)?(?:meets?|met)\s+"
+     r"(?:the|a|an|its|their|his|her|our|this|that)\s+(?:\w+\s+){0,2}"
+     r"(?:opportunit(?:y|ies)|chances?|realit(?:y|ies)|circumstances?|"
+     r"possibilit(?:y|ies)|world|limits|talents?|curiosity|enthusiasm)"
+     r"(?=\s*[,.;:]|\s+(?:of|in|for|to|that|which|who|when|where|as|with|and|"
+     r"but|it|they|at|on|by|from)\b|\s*$)",
+     "abstractions \"meet\" (\"talents meet the opportunity\")"),
     # "carries" standing in for "shows/demonstrates/reveals" — an abstract
     # lesson or meaning as the object ("so sport carries more than one lesson").
     # Advisory. Only the listed abstract objects fire, so every literal and
@@ -720,6 +748,7 @@ SENTENCE_CLUSTER_FAMILIES = {
     "abstract subject, volitional verb (\"the sector asks\")": "abstract-noun-as-actor",
     "abstract subject, physical verb (\"maths reaches 37% of schools\")": "abstract-noun-as-actor",
     "abstraction as agent (\"the difference decides\")": "abstract-noun-as-actor",
+    "abstractions \"meet\" (\"talents meet the opportunity\")": "abstract-noun-as-actor",
     "trailing demonstrative summary (\"…, and that is the constraint\")": "bare-pronoun-reference",
     "clausal \", which\" reference": "bare-pronoun-reference",
     "definition-last inversion (\"A label … is the failure to avoid\")": "definition-last",

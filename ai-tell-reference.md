@@ -470,6 +470,31 @@ just stating the content. Any one is often legitimate, so they are advisory
   criteria", "meets rising demand", "meets the deadline", "meets her supervisor",
   "the committee meets during term" and "meets Reading at home" are all left
   alone.)
+- **Two abstractions "meeting":** the same verb used for the *encounter between
+  two concepts*, neither of which has a body — "whether a child's talents
+  **meet** the opportunity to develop them", "the policy **met** the reality of
+  school budgets", "her ambition **meets** the limits of the timetable". A
+  member of the abstract-noun-as-actor family, and it clusters with the rest of
+  it. → Put a person back in the sentence and say what happens: "whether a child
+  ever gets the chance to develop their talents". (Both nouns have to come from
+  the abstraction lists and the object has to carry a determiner and close its
+  noun phrase, which is what leaves the ordinary senses alone: the bare-noun
+  idiom "where art meets science" and "when theory meets reality", the satisfy
+  sense "the design meets the criteria", "the plan meets the aspirations of the
+  trust", "supply meets rising demand", and compounds like "meets the skills
+  gap".)
+- **Figurative "meet" in bulk:** beyond those two shapes, LLM prose reaches for
+  "meet" as an all-purpose verb of contact — "meets a wall of process", "where
+  ambition meets delivery", "meets its match". Any one is defensible, so this is
+  counted rather than flagged per instance: three or more figurative uses in a
+  piece raise one advisory finding with the total, on the same logic as the
+  point-to/touches-on gate. → Vary them, or say what actually happened at each
+  one. (The literal senses are subtracted before counting: a person or an
+  appointment, a scheduled body, a place, a fixture, and the satisfy sense
+  including its passive — "the criteria were met". Quotations are subtracted
+  too, at any length rather than the 20-character floor the general escape hatch
+  uses, so a piece *about* the tell — this appendix included — doesn't count
+  its own examples as the author's habit.)
 - **"carries":** the verb used for *showing* — "so sport **carries** more than
   one lesson", "the phrase **carries** echoes of an older argument". → "shows",
   "demonstrates", "reveals", "teaches", or name the lesson directly. (Only the

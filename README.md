@@ -75,7 +75,12 @@ consumes this one but is not required to use it.
   support sense), "meets" for "encounters/tries" ("meets running, jumping and
   throwing at school") and "carries" for "shows/reveals" ("carries more than one
   lesson"), both guarded against their literal and idiomatic senses ("meets the
-  criteria", "carries the ball"), abstract subjects on physical verbs ("maths
+  criteria", "carries the ball"), two abstractions "meeting" each other
+  ("whether a child's talents meet the opportunity to develop them" — the
+  bare-noun idiom "where art meets science" and the satisfy sense are left
+  alone), figurative "meet" in bulk (counted rather than flagged per instance,
+  at three or more uses, with the literal senses subtracted first),
+  abstract subjects on physical verbs ("maths
   reaches 37% of schools", "the census died with the policy" — "reached
   capacity"-style idioms excluded), bare-pronoun reference (a clausal ", which
   is what makes this hard", a bare pronoun with two or more competing

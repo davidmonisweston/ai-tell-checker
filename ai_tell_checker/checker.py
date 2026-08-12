@@ -109,6 +109,7 @@ STRUCTURAL_P2 = {
     "imputed-intent overclaim",
     "\"rests on\" (LLM-ism for \"is based on\")",
     "\"meets\" (for \"encounters/tries\")",
+    "abstractions \"meet\" (\"talents meet the opportunity\")",
     "\"carries\" (for \"shows/reveals\")",
     "meta-navigation pointer",
     "forward-announcing the argument (\"Three claims here\")",
@@ -150,6 +151,47 @@ SOFT_VERBS = [
     (r"\btouch(?:es|ed|ing)?\s+(?:on|upon)\b", "touch(es) on"),
     (r"\btouch(?:es|ed|ing)?\s+the\b", "touch(es) the"),
 ]
+
+MEET_MIN = 3                      # figurative "meet" uses before the overuse gate fires
+
+# "meet" is the same kind of habit as the soft verbs above — one use is
+# ordinary, a piece that reaches for it three times is leaning on it — but the
+# per-instance rules in rules.STRUCTURAL only catch two of its shapes (an
+# activity as the object, two abstractions meeting). This gate counts the rest:
+# every "meet/meets/met" that isn't one of the plainly literal senses below.
+_MEET_VERB = re.compile(r"\b(?:meets?|met)\b", re.I)
+# Passive and modal satisfy-sense ("the criteria were met", "targets get met"),
+# read from the words immediately before the verb.
+_MEET_LITERAL_BEFORE = re.compile(
+    r"\b(?:is|are|was|were|be|been|being|get|gets|got)\s+(?:\w+ly\s+)?$", re.I)
+# The literal senses, read from the words immediately after the verb: a person
+# or an appointment ("meets her supervisor", "met with the head"), a scheduled
+# body or a place ("the committee meets on Tuesdays", "meet at the bridge"), a
+# named person or club ("meets Reading at home" — (?-i: …) survives the re.I),
+# and the satisfy sense ("meets the criteria", "met every requirement",
+# "supply meets rising demand").
+_MEET_LITERAL_AFTER = re.compile(
+    r"\s+(?:with|him|her|them|us|me|you|again|here|there|face|"
+    r"at|in|on|near|outside|over|during|before|after|throughout|"
+    r"weekly|monthly|daily|termly|annually|regularly|twice|once|"
+    r"today|tomorrow|tonight|next|last)\b"
+    r"|\s+(?:a|an|the|its|their|his|her|our|your|my|every|each|all|any|no|"
+    r"this|that|rising|growing|new|strict|minimum|basic|current)\s+"
+    r"(?:\w+\s+){0,2}?"
+    r"(?:criteri\w+|standards?|requirements?|conditions?|thresholds?|targets?|"
+    r"deadlines?|demands?|needs?|obligations?|expectations?|specifications?|"
+    r"bar|brief|quotas?|benchmarks?|commitments?|costs?|bills?|payments?|"
+    r"definitions?|tests?|rules?|regulations?|laws?|dut(?:y|ies)|"
+    r"supervisors?|teachers?|colleagues?|friends?|ministers?|clients?|"
+    r"parents?|students?|pupils?|staff|team|doctor|nurse|head)\b"
+    r"|\s+(?-i:[A-Z][a-z]+)\b", re.I)
+# Quoted spans of any length, dropped from the count before it is taken. The
+# general escape hatch only strips quotations of 20 characters or more, which
+# is right for the per-instance rules but wrong for a gate that counts one verb:
+# a piece discussing the tell quotes it in fragments too short to strip ("meets
+# its match"), and those are not the writer's own habit. Errs towards silence,
+# which is the correct direction for an advisory count.
+_QUOTED_ANY = re.compile(r'"[^"]*?"|“[^”]*?”|‘[^’]*?’')
 
 
 @dataclass
@@ -524,6 +566,24 @@ def scan_soft_verbs(text: str) -> list:
     return []
 
 
+def scan_meet_overuse(text: str) -> list:
+    """Advisory (P2) flag when a piece leans on figurative "meet" — "meets the
+    opportunity", "where ambition meets delivery", "meets a wall of process".
+    Repetition-gated at MEET_MIN, since any one of them is defensible; the
+    literal senses (a person, a place, a schedule, the satisfy sense) are
+    subtracted first, so a text about actual meetings doesn't trip it, and so
+    are quotations of any length, so a piece about the tell doesn't trip it
+    either."""
+    flat = _QUOTED_ANY.sub(" ", _flatten(text))
+    hits = [m for m in _MEET_VERB.finditer(flat)
+            if not _MEET_LITERAL_BEFORE.search(flat[:m.start()])
+            and not _MEET_LITERAL_AFTER.match(flat[m.end():])]
+    if len(hits) < MEET_MIN:
+        return []
+    return [Finding("P2", "structural", "figurative \"meet\" overuse",
+                    f"×{len(hits)} (threshold {MEET_MIN}) — first: {_snippet(flat, hits[0])}")]
+
+
 # Sweeping-absolute universals asserted as load-bearing claims. Advisory only
 # (P2) — a prompt to the writer to check, never a hard fail. Discharged when the
 # sentence actually backs the universal: an author-year citation, an explicit
@@ -708,6 +768,7 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_anaphora(scan_text)
         findings += scan_abstraction_stacking(scan_text)
         findings += scan_soft_verbs(scan_text)
+        findings += scan_meet_overuse(scan_text)
         findings += scan_pronoun_reference(scan_text)
         findings += scan_absolutes(scan_text)
         findings += scan_stylometrics(m)
