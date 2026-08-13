@@ -1,6 +1,6 @@
-"""Core detection engine. Stdlib only — no LLM in the loop.
+"""Core prose-linting engine. Stdlib only — no LLM in the loop.
 
-`run(text, profile=None, quick=False)` is the main entry point: it strips
+`run(text, profile=None, quick=False)` is the main entry point: it masks
 code/quoted spans (escape hatch), computes stylometric metrics, scans the
 default ruleset (or a Profile-adjusted version of it), and returns
 (metrics_dict, [Finding, ...]) with each finding tagged P0/P1/P2.
@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from . import rules
+from .identifiers import rule_id_for
 
 # Generic default hedge/booster words, used only when no Profile supplies its own.
 DEFAULT_HEDGES = ["may ", "might ", "could ", "would ", "often", "typically",
@@ -36,7 +37,7 @@ TTR_MIN_WORDS = 200
 # wide margin the AI side of that sample, because it is a SINGLE human text and
 # register varies hugely by genre — a policy paper is Latinate for honest
 # reasons. All of these are advisory (P2), and an author-calibrated
-# voice_calibration.Profile should override them with the writer's own corpus
+# A profile-compatible object should override them with the writer's own corpus
 # values, which is what that package exists for.
 SENT_CV_MIN = 0.35                # sd/mean of sentence length (human sample 0.61)
 SENT_VARIATION_MIN_SENTS = 10     # floor before rhythm checks mean anything
@@ -49,6 +50,7 @@ QUOTE_MIN_WORDS = 400             # "they do not quote experts" — long pieces 
 LONG_WORD_PCT_MAX = 0.22          # words of 8+ letters (human sample 0.164)
 LATINATE_PCT_MAX = 0.055          # Latinate/nominalised endings (human sample 0.031)
 EMDASH_PER1K_DEFAULT_MAX = 1.0    # cap on CLOSED em-dashes (word—word); total gets 2×
+EMDASH_MIN_WORDS = 200            # punctuation rates are noise on short passages
 ANAPHORA_RUN_MIN = 3              # consecutive sentences opening on the same word
 ABSTRACTION_PROXY_MIN = 2        # distinct abstraction-stacking proxies in one sentence
 
@@ -68,9 +70,9 @@ _ABSTRACTION_PROXIES = [
      "\"X rather than Y\" contrast"),
 ]
 
-# Zero-width / bidi codepoints. Legitimate prose never contains these; their
-# presence is a detector-bypass or copy-paste fingerprint. A leading BOM is
-# exempted (editor artifact), as is ZWJ inside an emoji sequence.
+# Zero-width / bidi codepoints can be obfuscation or copy-paste residue in the
+# English prose this linter targets. A leading BOM is exempted (editor artifact),
+# as is ZWJ inside an emoji sequence.
 HIDDEN_UNICODE = {
     "\u200b": "zero-width space",
     "\u200c": "zero-width non-joiner",
@@ -109,7 +111,7 @@ STRUCTURAL_P2 = {
     "imputed-intent overclaim",
     "\"rests on\" (LLM-ism for \"is based on\")",
     "\"meets\" (for \"encounters/tries\")",
-    "abstractions \"meet\" (\"talents meet the opportunity\")",
+    "abstractions \"meet\" (\"ambition meets reality\")",
     "\"carries\" (for \"shows/reveals\")",
     "meta-navigation pointer",
     "forward-announcing the argument (\"Three claims here\")",
@@ -120,9 +122,11 @@ STRUCTURAL_P2 = {
     "vague-metaphor \"the shape of\"",
     "concession framing",
     "abstract infinitive triad (\"the ability to A, to B, to C\")",
-    "abstract subject, physical verb (\"maths reaches 37% of schools\")",
+    "abstract subject, physical verb (\"strategy reaches 37% of branches\")",
     "clausal \", which\" reference",
     "pseudo-cleft (\"What X needs is Y\")",
+    "cross-sentence antithesis restatement",
+    "draft-process self-reference",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -186,7 +190,7 @@ _MEET_LITERAL_AFTER = re.compile(
     r"parents?|students?|pupils?|staff|team|doctor|nurse|head)\b"
     r"|\s+(?-i:[A-Z][a-z]+)\b", re.I)
 # Quoted spans of any length, dropped from the count before it is taken. The
-# general escape hatch only strips quotations of 20 characters or more, which
+# general escape hatch only masks quotations of 20 characters or more, which
 # is right for the per-instance rules but wrong for a gate that counts one verb:
 # a piece discussing the tell quotes it in fragments too short to strip ("meets
 # its match"), and those are not the writer's own habit. Errs towards silence,
@@ -201,18 +205,131 @@ class Finding:
     label: str
     detail: str       # snippet or occurrence count, human-readable
 
+    @property
+    def rule_id(self) -> str:
+        """Stable machine identifier; use this instead of parsing `label`."""
+        return rule_id_for(self.category, self.label)
+
+    def as_dict(self) -> dict:
+        return dict(rule_id=self.rule_id, severity=self.severity,
+                    category=self.category, label=self.label, detail=self.detail)
+
+
+def _mask(chars: list, start: int, end: int) -> None:
+    """Blank a half-open span while preserving offsets and line boundaries."""
+    for i in range(start, end):
+        if chars[i] not in "\r\n":
+            chars[i] = " "
+
 
 def strip_escaped(text: str) -> str:
-    """Remove fenced code, inline code, blockquotes, and long verbatim quotes
-    before tell-scanning — the 'self-reference escape hatch': a document that
-    quotes bad writing as an example, or a report that quotes a source
-    verbatim, should not be flagged for it."""
-    t = re.sub(r"```.*?```", "", text, flags=re.S)
-    t = re.sub(r"`[^`\n]+`", "", t)
-    t = "\n".join(line for line in t.split("\n") if not line.lstrip().startswith(">"))
-    t = re.sub(r'"[^"\n]{20,}?"', "", t)
-    t = re.sub(r"“[^”\n]{20,}?”", "", t)
-    return t
+    """Mask quoted/source spans before linting, preserving length and newlines.
+
+    Markdown is handled as paired spans rather than by deleting regex matches.
+    This prevents text on either side of a quote or code block being glued into
+    a sentence that the author never wrote. Straight quotes are paired first
+    and only then length-gated, so several short inline examples cannot cause a
+    closing quote to be mistaken for the next example's opening quote.
+
+    Handled spans: backtick/tilde fenced code, inline backtick code, blockquote
+    lines, and balanced straight or typographic double quotations containing at
+    least 20 characters. Unclosed constructs are left visible except for an
+    unclosed fenced code block, which Markdown itself treats as running to EOF.
+    """
+    chars = list(text)
+    n = len(text)
+
+    # Blockquote lines are source material, including nested blockquotes with
+    # up to three leading spaces. Mask the whole line but retain its newline.
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        if re.match(r" {0,3}>", line):
+            _mask(chars, offset, offset + len(line))
+        offset += len(line)
+
+    # Fenced blocks. A closing fence uses the same marker and at least as many
+    # characters as its opener, with only whitespace following it.
+    lines = list(re.finditer(r".*?(?:\r\n|\n|\r|$)", text))
+    i = 0
+    while i < len(lines):
+        line_m = lines[i]
+        line = line_m.group(0)
+        opener = re.match(r" {0,3}(`{3,}|~{3,})", line)
+        if not opener or all(c == " " for c in chars[line_m.start():line_m.end()] if c not in "\r\n"):
+            i += 1
+            continue
+        marker = opener.group(1)[0]
+        width = len(opener.group(1))
+        end = n
+        j = i + 1
+        close_re = re.compile(rf" {{0,3}}{re.escape(marker)}{{{width},}}[ \t]*(?:\r\n|\n|\r|$)")
+        while j < len(lines):
+            if close_re.fullmatch(lines[j].group(0)):
+                end = lines[j].end()
+                j += 1
+                break
+            j += 1
+        _mask(chars, line_m.start(), end)
+        i = j
+
+    # Inline code spans. Delimiter runs must match exactly; fenced and quoted
+    # source already masked above is ignored.
+    i = 0
+    while i < n:
+        if chars[i] != "`":
+            i += 1
+            continue
+        width = 1
+        while i + width < n and chars[i + width] == "`":
+            width += 1
+        j = i + width
+        closing = None
+        while j < n:
+            if chars[j] != "`":
+                j += 1
+                continue
+            run_width = 1
+            while j + run_width < n and chars[j + run_width] == "`":
+                run_width += 1
+            if run_width == width:
+                closing = j
+                break
+            j += run_width
+        if closing is None:
+            i += width
+            continue
+        _mask(chars, i, closing + width)
+        i = closing + width
+
+    def pair_and_mask(open_char: str, close_char: str) -> None:
+        positions = []
+        for pos, ch in enumerate(text):
+            if ch not in (open_char, close_char) or chars[pos] == " ":
+                continue
+            if pos and text[pos - 1] == "\\":
+                continue
+            positions.append(pos)
+
+        if open_char == close_char:
+            pairs = zip(positions[0::2], positions[1::2])
+        else:
+            pairs_list = []
+            opened = None
+            for pos in positions:
+                if text[pos] == open_char and opened is None:
+                    opened = pos
+                elif text[pos] == close_char and opened is not None:
+                    pairs_list.append((opened, pos))
+                    opened = None
+            pairs = pairs_list
+
+        for start, end in pairs:
+            if end - start - 1 >= 20:
+                _mask(chars, start, end + 1)
+
+    pair_and_mask('"', '"')
+    pair_and_mask("“", "”")
+    return "".join(chars)
 
 
 def clean(text: str) -> str:
@@ -243,17 +360,18 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
     words = re.findall(r"[A-Za-z][A-Za-z'\-]*", t)
     sents = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", t.replace("\n", " "))
              if len(s.split()) > 1]
-    sl = [len(s.split()) for s in sents] or [0]
-    nw = max(1, len(words))
-    ns = max(1, len(sents))
-    per1k = lambda c: round(1000 * c / nw, 1)
+    sl = [len(s.split()) for s in sents]
+    nw = len(words)
+    ns = len(sents)
+    per1k = lambda c: round(1000 * c / max(1, nw), 1)
     tl = t.lower()
     cnt = lambda ws: sum(tl.count(w) for w in ws)
     syll = sum(_syllables(w) for w in words)
-    flesch = 206.835 - 1.015 * (nw / ns) - 84.6 * (syll / nw)
+    flesch = (206.835 - 1.015 * (nw / ns) - 84.6 * (syll / nw)
+              if nw and ns else 0.0)
     hed, boo = cnt(hedges), cnt(boosters)
-    ttr = round(len(set(w.lower() for w in words)) / nw, 3)
-    sent_mean = statistics.mean(sl)
+    ttr = round(len(set(w.lower() for w in words)) / nw, 3) if nw else 0.0
+    sent_mean = statistics.mean(sl) if sl else 0.0
     sent_sd = statistics.pstdev(sl) if len(sl) > 1 else 0.0
     long_words = sum(len(w) >= 8 for w in words)
     latinate = sum(bool(rules.LATINATE_SUFFIX.match(w)) for w in words)
@@ -266,17 +384,18 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
         # Coefficient of variation: sentence-length variation independent of
         # mean length, so a long-sentence writer isn't penalised for being one.
         sent_cv=(sent_sd / sent_mean if sent_mean else 0.0),
-        sent_max=max(sl),
-        pct_short=sum(x < 12 for x in sl) / ns,
-        pct_long=sum(x > 30 for x in sl) / ns,
+        sent_max=max(sl, default=0),
+        pct_short=sum(x < 12 for x in sl) / ns if ns else 0.0,
+        pct_long=sum(x > 30 for x in sl) / ns if ns else 0.0,
         emdash_per1k=per1k(t.count("—")), endash_per1k=per1k(t.count("–")),
         emdash_closed_per1k=per1k(len(re.findall(r"\w—\w", t))),
         comma_and=t.count(", and "), comma_per1k=per1k(t.count(",")),
-        long_word_pct=long_words / nw, latinate_pct=latinate / nw,
+        long_word_pct=long_words / nw if nw else 0.0,
+        latinate_pct=latinate / nw if nw else 0.0,
         semicolon_per1k=per1k(t.count(";")), paren_per1k=per1k(t.count("(")),
-        flesch=flesch, hedge_booster=(hed / boo if boo else float("inf")),
+        flesch=flesch, hedge_booster=(hed / boo if boo else (float("inf") if hed else 0.0)),
         hedges=hed, boosters=boo, ttr=ttr,
-        para_len_mean=statistics.mean(para_lens),
+        para_len_mean=statistics.mean(para_lens) if para_lens else 0.0,
         para_len_sd=statistics.pstdev(para_lens) if len(para_lens) > 1 else 0.0,
     )
 
@@ -326,12 +445,9 @@ def scan_hidden_unicode(text: str) -> list:
 # flag (slopless's concrete-evidence suppression, its single best FP guard).
 _CONCRETE_EVIDENCE = re.compile(r"\d|https?://|\bet al\b|\([A-Z][^)]{1,60}\)|`")
 
-# Labels — MECHANICAL or STRUCTURAL — whose match is suppressed when concrete
-# evidence shares the sentence. Applied in both scan_mechanical and
-# scan_structural via has_concrete_evidence / _sentence_around.
+# STRUCTURAL labels whose match is suppressed when concrete evidence shares the
+# sentence. Credibility rules apply the same guard in scan_credibility.
 _SUPPRESSIBLE = {
-    "vague attribution (no source in-sentence)",
-    "speculative gap-filler",
     "evidence-strength claim (show, don't tell)",
     "imputed-intent overclaim",
 }
@@ -355,14 +471,22 @@ def scan_mechanical(text: str) -> list:
     out = []
     flat = _flatten(text)
     for pat, label in rules.MECHANICAL:
-        if label in _SUPPRESSIBLE:
-            mo = next((m for m in re.finditer(pat, flat, re.I | re.S)
-                       if not has_concrete_evidence(_sentence_around(flat, m.start(), m.end()))),
-                      None)
-        else:
-            mo = re.search(pat, flat, re.I | re.S)
+        mo = re.search(pat, flat, re.I | re.S)
         if mo:
             out.append(Finding("P0", "mechanical", label, _snippet(flat, mo)))
+    return out
+
+
+def scan_credibility(text: str) -> list:
+    """Find unsupported claims without mislabelling them as machine residue."""
+    out = []
+    flat = _flatten(text)
+    for pat, label in rules.CREDIBILITY:
+        mo = next((m for m in re.finditer(pat, flat, re.I | re.S)
+                   if not has_concrete_evidence(
+                       _sentence_around(flat, m.start(), m.end()))), None)
+        if mo:
+            out.append(Finding("P1", "credibility", label, _snippet(flat, mo)))
     return out
 
 
@@ -528,7 +652,7 @@ def scan_sentence_clusters(text: str) -> list:
     (abstract-noun-as-actor, bare-pronoun reference, definition-last inversion).
 
     They travel together — inversion followed immediately by a bare-pronoun
-    clause is the signature passage — and a sentence carrying two distinct
+    clause is a common cluster — and a sentence carrying two distinct
     families is a stronger signal than either alone, so it is raised to P1 even
     where the individual rules are advisory."""
     fam_pats = [(re.compile(pat, re.I | re.S), rules.SENTENCE_CLUSTER_FAMILIES[label])
@@ -656,7 +780,7 @@ def scan_punctuation_scarcity(m: dict, raw_text: str) -> list:
 
     Cluster-gated at PUNCT_SCARCITY_SIGNAL_MIN, because any one of these is a
     legitimate style — plenty of good writers never reach for a semicolon. The
-    quote count runs on the RAW text, since strip_escaped removes long quoted
+    quote count runs on the RAW text, since strip_escaped masks long quoted
     spans before anything else sees them."""
     if m["words"] < REGISTER_MIN_WORDS:
         return []
@@ -716,7 +840,7 @@ def scan_spelling(text: str, patterns=None) -> list:
 def run(text: str, profile=None, quick: bool = False):
     """Returns (metrics: dict, findings: list[Finding]).
 
-    profile: optional voice_calibration.Profile — supplies register ranges,
+    profile: optional profile-compatible object — supplies register ranges,
     hedge/booster words, em-dash cap, and tier1 allow/soft overrides. Without
     one, only the generic mechanical/structural/tier checks run (no register
     range checks, since those are author-specific by construction).
@@ -728,6 +852,7 @@ def run(text: str, profile=None, quick: bool = False):
 
     findings = scan_hidden_unicode(text)   # raw text: these chars hide anywhere
     findings += scan_mechanical(scan_text)
+    findings += scan_credibility(scan_text)
     allow = profile.tier1_allow if profile else None
     soft = profile.tier1_soft if profile else None
     soft_rate = profile.soft_rate_per1k_max if profile else 0.6
@@ -735,31 +860,16 @@ def run(text: str, profile=None, quick: bool = False):
     findings += scan_structural(scan_text, m["words"])
     findings += scan_sentence_clusters(scan_text)   # P1: runs in quick mode too
 
-    # Closed em-dashes (word—word) are the AI signature; spaced ones are a normal
-    # human habit. P1 gates on the closed rate; the total rate only warns at 2×.
-    #
-    # Recalibration note (The Economist, July 2026): raw em-dash rate is no
-    # longer a general AI tell. Of the four models they measured, only Claude
-    # now uses more em-dashes than human writers, and ChatGPT uses markedly
-    # fewer than any other writer in the study — the habit was trained out.
-    #
-    # Worse for this rule: ~1,100 words of that study's own (human, edited)
-    # prose scores 7.2 closed em-dashes/1k, seven times the cap below, and only
-    # one of its eight dashes is a quoted bot. The tight-set gate is a narrower
-    # claim than raw frequency, but it is NOT immune — unspaced em-dashes are
-    # ordinary British newspaper style. Treat a P1 here as weak evidence at
-    # best, and set profile.emdash_per1k_max from the author's own corpus if
-    # they write that way. (The sample is confounded — the article is partly
-    # about em-dashes and shows them off — so the default is left unchanged
-    # rather than recalibrated on one text.) Open review item: MAINTENANCE.md §1,
-    # which records what evidence would settle it — chiefly a re-measurement
-    # after the next Claude release, since this is now largely a Claude detector.
+    # Em-dash frequency is model-, genre-, and house-style-dependent. It is an
+    # advisory cadence observation only, never an authorship verdict or failing
+    # gate. Do not calculate a rate on short passages, where one mark creates an
+    # absurd per-1k result. A Profile may still supply an author-specific cap.
     emdash_max = profile.emdash_per1k_max if profile else EMDASH_PER1K_DEFAULT_MAX
-    if m["emdash_closed_per1k"] > emdash_max:
-        findings.append(Finding("P1", "structural", "em-dash over-use (closed, word—word)",
+    if m["words"] >= EMDASH_MIN_WORDS and m["emdash_closed_per1k"] > emdash_max:
+        findings.append(Finding("P2", "structural", "em-dash frequency (closed, word—word)",
                                  f"{m['emdash_closed_per1k']}/1k (cap {emdash_max}/1k)"))
-    elif m["emdash_per1k"] > 2 * emdash_max:
-        findings.append(Finding("P2", "structural", "em-dash over-use (total)",
+    elif m["words"] >= EMDASH_MIN_WORDS and m["emdash_per1k"] > 2 * emdash_max:
+        findings.append(Finding("P2", "structural", "em-dash frequency (total)",
                                  f"{m['emdash_per1k']}/1k (cap {2 * emdash_max}/1k)"))
 
     if not quick:
@@ -773,7 +883,7 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_absolutes(scan_text)
         findings += scan_stylometrics(m)
         findings += scan_sentence_rhythm(m)
-        findings += scan_punctuation_scarcity(m, text)   # raw text: quotes are stripped early
+        findings += scan_punctuation_scarcity(m, text)   # raw text: quotes are masked in scan_text
         findings += scan_lexical_register(m)
         # LLM habit: appending a second independent clause with ", and …" so
         # relentlessly that most sentences carry one. Not wrong, just a cadence;
@@ -796,5 +906,11 @@ def run(text: str, profile=None, quick: bool = False):
             mo = re.search(pat, flat_scan_text, re.I | re.S)
             if mo:
                 findings.append(Finding("P1", "profile-hard-tell", label, _snippet(flat_scan_text, mo)))
+
+    # Public contract: quick mode returns gate-level findings only. Some shared
+    # scanners calculate mixed severities, so enforce the contract once at the
+    # boundary rather than allowing implementation order to leak into the API.
+    if quick:
+        findings = [f for f in findings if f.severity in ("P0", "P1")]
 
     return m, findings

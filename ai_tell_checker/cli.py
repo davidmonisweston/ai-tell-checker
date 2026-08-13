@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""CLI for the generic checker (no author profile — use voice_calibration.validate
-for a profile-aware, register-checked run).
+"""CLI for the generic checker.
+
+Use the library interface when supplying an author-specific profile.
 
 Usage:
     python3 -m ai_tell_checker <draft.txt> [--quick] [--json]
@@ -11,13 +12,14 @@ import argparse
 import json
 import sys
 
+from . import __version__
 from .checker import run
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Scan a draft for AI-writing tells.")
+    ap = argparse.ArgumentParser(description="Lint a draft for formulaic prose and production residue.")
     ap.add_argument("file")
-    ap.add_argument("--quick", action="store_true", help="P0+P1 checks only (skip tier-3/stylometric)")
+    ap.add_argument("--quick", action="store_true", help="return P0+P1 findings only")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     args = ap.parse_args(argv)
 
@@ -29,14 +31,18 @@ def main(argv=None):
 
     if args.json:
         print(json.dumps(dict(
+            schema_version=1,
+            checker_version=__version__,
             metrics=m,
-            findings=[dict(severity=f.severity, category=f.category, label=f.label, detail=f.detail)
-                      for f in findings],
+            summary=dict(P0=len(p0), P1=len(p1), P2=len(p2),
+                         gate_passed=not bool(p0 or p1)),
+            findings=[f.as_dict() for f in findings],
         ), indent=2, default=str))
     else:
-        print(f"AI-tell scan — {m['words']} words, {m['sentences']} sentences, TTR {m['ttr']:.2f}\n")
-        for tier, items in (("P0 (credibility killers)", p0), ("P1 (obvious AI smell)", p1),
-                             ("P2 (stylistic polish)", p2)):
+        print(f"Prose lint — {m['words']} words, {m['sentences']} sentences, TTR {m['ttr']:.2f}\n")
+        for tier, items in (("P0 (production residue)", p0),
+                            ("P1 (substantive/high-signal issues)", p1),
+                            ("P2 (advisory polish)", p2)):
             if not items:
                 continue
             print(f"  {tier}:")

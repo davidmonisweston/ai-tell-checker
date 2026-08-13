@@ -1,28 +1,34 @@
 # ai-tell-checker
 
-A deterministic, stdlib-only detector for AI writing tells. No LLM in the loop, no
-third-party dependencies — every number is computed in Python so results are
-reproducible and auditable.
+A deterministic, stdlib-only linter for formulaic, unsupported, and
+machine-residue patterns in prose. No LLM is in the loop and there are no
+third-party dependencies, so every finding is reproducible and auditable.
 
-**Designed to be extracted into its own repository.** This directory has no
-dependency on anything else in the parent project; it can be copied out wholesale,
-`pip install -e .`'d, and published on its own. It ships a generic default ruleset
-(no author-specific calibration) — for corpus-calibrated register checking against
-a specific writer's voice, see the sibling `tools/voice_calibration` package, which
-consumes this one but is not required to use it.
+This tool reviews writing; it does **not** determine whether a person or a model
+wrote it. Human prose can match these patterns, and well-directed or edited model
+output may not. Findings are revision prompts, not evidence of authorship.
+
+The package is self-contained and ships a generic default ruleset with no
+author-specific calibration. It can be installed directly with
+`pip install -e .`.
 
 ## What it catches
 
-- **Mechanical (P0):** chatbot artifacts ("I hope this helps!"), sycophancy
+- **Mechanical (P0):** production residue such as chatbot artifacts ("I hope
+  this helps!"), sycophancy
   ("You're absolutely right"), cutoff disclaimers, chat-tool citation-markup
   leaks, AI-tool URL tracking params and attribution leaks ("Co-Authored-By:
   Claude"), unfilled placeholders, hidden zero-width/bidi unicode
-  (detector-bypass fingerprints), unsourced vague attributions and speculative
-  gap-fillers — suppressed when a digit, URL, citation, or code shares the
-  sentence — and reasoning-chain artifacts. Near-zero false-positive rate.
+  (obfuscation or copy/paste residue), and reasoning-chain artifacts. These
+  indicate an unfinished or contaminated draft, not the authorship of the rest.
+- **Credibility (P1):** unsourced vague attribution and speculative gap-fillers,
+  suppressed when a digit, URL, citation, or code shares the sentence. These are
+  substantive evidence problems and are deliberately not labelled machine
+  fingerprints.
 - **Tiered vocabulary (P1/P2):** Tier-1 words flagged on sight (delve, leverage,
-  robust, seamless, utilize, …, plus the Claude-signature "load-bearing"
-  metaphor, with a construction-noun carve-out); Tier-2 words flagged only when
+  robust, seamless, utilize, …; `high-leverage` is exempted as an established
+  adjective; plus the historically Claude-associated
+  "load-bearing" metaphor, with a construction-noun carve-out); Tier-2 words flagged only when
   2+ appear in the same paragraph (harness, foster, empower, crucial,
   ecosystem, substrate, "binding constraint", …); Tier-3 words and boilerplate
   phrases flagged only by density.
@@ -42,7 +48,7 @@ consumes this one but is not required to use it.
   "hardening" left alone), abstraction-as-agent ("the difference decides what to
   do" — a relation in the agent slot of a verb that needs a mind; human,
   institutional and causal subjects left alone), abstract subjects on volitional
-  verbs ("the sector asks the child to find it" — verbs of stating and showing
+  verbs ("the report wants the reader to infer it" — verbs of stating and showing
   are exempt, and so are institutional subjects), clauses summed up by a
   trailing demonstrative ("…, and that is the constraint" → "The constraint is
   that …"), definition-last inversion ("A label with no provision attached is
@@ -50,9 +56,10 @@ consumes this one but is not required to use it.
   (scored per sentence, raised to P1), negative-listing runs ("Not a X. Not a Y."), aphorism
   formulas ("the lifeblood of"), list-label periods, title-case headings, emoji
   in headings, rule-of-three triad density, generic future-narrative closers,
-  social endorsement closers, em-dash over-use (closed word—word dashes gate at
-  P1; spaced ones only warn at 2× the cap — but see the recalibration note
-  below: raw em-dash rate is no longer a general tell).
+  social endorsement closers, cross-sentence antithesis restatements,
+  draft-process self-reference, and em-dash frequency. Em-dashes are advisory P2
+  only and are not measured below 200 words; punctuation is strongly dependent
+  on model version, genre, region, and house style.
 - **Stylometric (P2):** type-token ratio (vocabulary diversity), paragraph-length
   uniformity, sentence-length uniformity (coefficient of variation, plus a
   "no short sentences" check), punctuation *scarcity* (the one signal that runs
@@ -72,16 +79,16 @@ consumes this one but is not required to use it.
   one per paragraph is the tell), comma-"and" overuse (a second independent clause appended in
   most sentences), and advisory claim-shapes surfaced for review — bare
   "dissolve", "rests on" (LLM-ism for "is based on", guarded against the literal
-  support sense), "meets" for "encounters/tries" ("meets running, jumping and
-  throwing at school") and "carries" for "shows/reveals" ("carries more than one
+  support sense), "meets" for "encounters/tries" ("meets budgeting and
+  forecasting at work") and "carries" for "shows/reveals" ("carries more than one
   lesson"), both guarded against their literal and idiomatic senses ("meets the
   criteria", "carries the ball"), two abstractions "meeting" each other
-  ("whether a child's talents meet the opportunity to develop them" — the
+  ("whether ambition meets the reality of limited time" — the
   bare-noun idiom "where art meets science" and the satisfy sense are left
   alone), figurative "meet" in bulk (counted rather than flagged per instance,
   at three or more uses, with the literal senses subtracted first),
-  abstract subjects on physical verbs ("maths
-  reaches 37% of schools", "the census died with the policy" — "reached
+  abstract subjects on physical verbs ("the strategy
+  reaches 37% of branches", "the survey died with the programme" — "reached
   capacity"-style idioms excluded), bare-pronoun reference (a clausal ", which
   is what makes this hard", a bare pronoun with two or more competing
   antecedents, and sentence-initial "This means …" openers, count-gated at 3
@@ -92,30 +99,49 @@ consumes this one but is not required to use it.
   in-sentence citation), and sweeping-absolute hyperbole ("every way", "nothing
   about", declarative "always/never" — discharged by a citation, ● marker, or an
   enumerated list).
-- **Escape hatch:** fenced code, inline code, blockquotes, and long double-quoted
-  spans are stripped before scanning, so quoted material and code aren't flagged.
-  Two known limits, both tracked in `MAINTENANCE.md`: a quoted span must sit on
-  one line (a quotation long enough to word-wrap is not stripped), and the
-  20-character floor leaves short quoted fragments in place. Where that matters
-  a rule handles its own quotes — the figurative-"meet" gate subtracts
-  quotations at any length, since a piece *about* a tell quotes it in fragments
-  too short for the general hatch.
+- **Escape hatch:** backtick and tilde fenced code, inline code, blockquotes, and
+  balanced long double-quoted spans are masked before scanning. Masking preserves
+  offsets and newlines, handles wrapped quotations, and cannot glue unrelated
+  prose together. The 20-character quotation floor remains deliberate; where a
+  count-gated rule needs more protection, it can exclude shorter quotations too.
 
 Rules decay: models change with every release, and a lexicon calibrated against
-2024 output can be wrong by 2026. Standing review items — the em-dash rule, the
-vocabulary lists, and the thinness of our calibration data — are tracked in
+2024 output can be wrong by 2026. Maintenance history and standing review items
+— including the em-dash rule, the vocabulary lists, and the thinness of our calibration data — are tracked in
 [MAINTENANCE.md](MAINTENANCE.md), with what would change our mind on each.
 
 ## Usage
 
 ```bash
 python3 -m ai_tell_checker draft.md            # full scan
-python3 -m ai_tell_checker draft.md --quick    # P0+P1 only, skips tier-3/stylometric
+python3 -m ai_tell_checker draft.md --quick    # return P0+P1 findings only
 python3 -m ai_tell_checker draft.md --json     # machine-readable
+python3 -m ai_tell_checker.evaluate edits.jsonl # evaluate human before/after edits
 python3 -m unittest discover tests             # rule regression tests (positive/negative examples)
 ```
 
 Exit code 0 if no P0/P1 findings; 1 otherwise. P2-only findings don't fail the gate.
+JSON findings include stable `rule_id` values; integrations should use those
+rather than parsing human-readable labels.
+
+For work before generation, use the ready-to-paste
+[up-front writing specification](prompts/upfront-writing-spec.md), optionally
+followed by the [editorial overlay](prompts/editorial-overlay.md).
+For corpus construction and evaluation, use the
+[extraction prompt](prompts/extract-human-edits.md)
+and [human-edit corpus guide](docs/human-edit-corpus.md).
+
+## Agent instructions
+
+The root [AGENTS.md](AGENTS.md) gives Codex its repository instructions, and
+[CLAUDE.md](CLAUDE.md) does the same for Claude Code. Both point to the shared
+[agent workflow](docs/agent-workflow.md), which covers rule maintenance,
+meaning-preserving prose review, corpus handling, and verification. Keeping the
+substantive guidance in one file prevents the two agent workflows from drifting.
+
+Those files apply to agents working inside this checkout. A different project
+that invokes the installed checker should carry its own agent instructions with
+that project's factual boundaries, voice requirements, and scan command.
 
 ## Library use
 
@@ -124,9 +150,9 @@ from ai_tell_checker import run
 metrics, findings = run(open("draft.md").read())
 ```
 
-Pass a `profile` (see `voice_calibration.Profile`) to add register-range checks and
-reclassify any default tell as `allow` (never flag) or `soft` (rate-gated) for a
-verified author usage pattern.
+Pass a profile-compatible object to add register-range checks and reclassify a
+default tell as `allow` (never flag) or `soft` (rate-gated) for a verified author
+usage pattern.
 
 ## Prior art and acknowledgements
 
@@ -172,23 +198,21 @@ this ruleset draws on, and it supplies:
   against ~1,100 words of the study's own human prose (CV 0.61, 20% short
   sentences, 48.9 commas/1k, 11.6 parens/1k, 16.4% long words, 3.1% Latinate),
   with wide margins on the AI side of it. That is a single human sample, so all
-  four are advisory and a `voice_calibration.Profile` should override them with
+  four are advisory and an author profile should override them with
   the author's own corpus values.
 - **A vocabulary refresh** — the study finds LLMs have largely dropped "delve"
-  and "tapestry" (those Tier-1 gates stay, being near-zero-false-positive, but
+  and "tapestry" (those Tier-1 gates stay as historical revision prompts, but
   they are now low-recall) in favour of ordinary polysyllables offered in
   quantity: "significant", "increasingly", "consequences", plus rare words and
   scientific lingo. Rather than chase the moving word list, the register rates
   above measure the habit itself.
 - **An em-dash recalibration** — raw em-dash rate is no longer a general AI
-  tell. Only Claude now exceeds human writers; ChatGPT uses markedly fewer than
-  anyone in the study. Our P1 gate counts *tight-set* dashes (word—word), a
-  narrower claim than frequency, but it is not immune: the study's own human
-  prose scores 7.2 closed em-dashes/1k against our cap of 1.0, since unspaced
-  dashes are ordinary British newspaper style. Treat a P1 there as weak
-  evidence and calibrate `emdash_per1k_max` if you write that way. The default
-  is left unchanged — one confounded sample (the article is partly *about*
-  em-dashes) is not grounds to move a gate.
+  tell. Only Claude exceeded human writers in that comparison, while ChatGPT
+  used markedly fewer dashes. The study's own human prose also scores 7.2
+  closed em-dashes/1k, because unspaced dashes are ordinary British newspaper
+  style. Consequently, this linter now reports dash frequency only as P2, only
+  on passages of 200+ words, and never uses it to fail a draft. A profile can
+  still calibrate the advisory threshold to an author or publication.
 - **Confirmation** of the antithesis ("not X but Y"), "not only… but also" and
   rule-of-three rules. Usefully, the study's rule-of-three chart puts *The
   Economist itself* second-highest of all corpora measured — which is why that

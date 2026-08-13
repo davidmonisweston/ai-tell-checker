@@ -8,7 +8,12 @@ Run: python3 -m unittest discover tests
 """
 import unittest
 
-from ai_tell_checker.checker import run, scan_hidden_unicode, has_concrete_evidence
+from ai_tell_checker.checker import (
+    has_concrete_evidence,
+    run,
+    scan_hidden_unicode,
+    strip_escaped,
+)
 
 
 def labels(text, quick=False):
@@ -225,6 +230,11 @@ class TestSelfQualifyingHonest(unittest.TestCase):
         self.assertFalse(has_label("He gave an honest account of the meeting.",
                                    "announced candor"))
 
+    def test_worth_being_honest_is_announced_candor(self):
+        self.assertTrue(has_label(
+            "Worth being honest about this risk.",
+            "announced candor"))
+
 
 class TestTravelsWithIt(unittest.TestCase):
     def test_flags_p2(self):
@@ -314,14 +324,13 @@ class TestRestsOn(unittest.TestCase):
 
 class TestMeets(unittest.TestCase):
     def test_encounter_metaphor_flags_p2(self):
-        for text in ("Almost every child in the country meets running, jumping "
-                     "and throwing at school.",
+        for text in ("An analyst meets budgeting, forecasting and reporting at work.",
                      "She meets swimming, cycling and rowing in the same term.",
-                     "Children first meet reading at four.",
-                     "Most pupils meet algebra before they meet ambiguity, and it shows.",
+                     "New hires first meet reporting at work.",
+                     "Most readers meet uncertainty early, and it shows.",
                      "Every reader meets the idea for the first time here.",
-                     "Pupils meet failure early, and learn from it.",
-                     "The course is where students meet complexity at last."):
+                     "Analysts meet failure early, and learn from it.",
+                     "The course is where readers meet complexity at last."):
             _, findings = run(text)
             hit = [f for f in findings if "meets" in f.label]
             self.assertTrue(hit and hit[0].severity == "P2", text)
@@ -343,9 +352,8 @@ class TestMeets(unittest.TestCase):
 
 class TestAbstractionsMeet(unittest.TestCase):
     def test_two_abstractions_meeting_flags_p2(self):
-        for text in ("The question is whether a child's talents meet the "
-                     "opportunity to develop them.",
-                     "The policy met the reality of school budgets.",
+        for text in ("The question is whether ambition meets the reality of limited time.",
+                     "The policy met the reality of a small budget.",
                      "Her ambition meets the limits of the timetable.",
                      "The idea meets the world as it is, not as we wish it were.",
                      "Their aspirations met the circumstances they were born into.",
@@ -447,7 +455,7 @@ class TestImputedIntent(unittest.TestCase):
             "A tool engineered to trigger them, per Kahneman 2011.", "imputed-intent"))
 
     def test_suppressed_in_quotation(self):
-        # long quoted spans are stripped by the escape hatch before scanning
+        # long quoted spans are masked by the escape hatch before scanning
         self.assertFalse(has_label(
             'The regulator wrote "a system engineered to exploit inattentive users".',
             "imputed-intent"))
@@ -459,7 +467,9 @@ class TestMechanicalAdditions(unittest.TestCase):
                                   "sycophantic"))
 
     def test_attribution_leak(self):
-        self.assertTrue(has_label("Fixes bug.\nCo-Authored-By: Claude", "attribution leak"))
+        findings = run("Fixes bug.\nCo-Authored-By: Claude")[1]
+        hit = next(f for f in findings if "attribution leak" in f.label)
+        self.assertEqual((hit.severity, hit.category), ("P0", "mechanical"))
         self.assertTrue(has_label("Report 🤖 Generated with Claude Code", "attribution leak"))
 
     def test_plain_credit_not_flagged(self):
@@ -468,8 +478,9 @@ class TestMechanicalAdditions(unittest.TestCase):
 
 class TestConcreteEvidenceSuppression(unittest.TestCase):
     def test_vague_attribution_flags_bare(self):
-        self.assertTrue(has_label("Studies show the approach works well.",
-                                  "vague attribution"))
+        findings = run("Studies show the approach works well.")[1]
+        hit = next(f for f in findings if "vague attribution" in f.label)
+        self.assertEqual((hit.severity, hit.category), ("P1", "credibility"))
 
     def test_suppressed_by_citation(self):
         self.assertFalse(has_label("Studies show the approach works (Smith, 2020).",
@@ -480,8 +491,9 @@ class TestConcreteEvidenceSuppression(unittest.TestCase):
                                    "vague attribution"))
 
     def test_gap_filler_flags_bare(self):
-        self.assertTrue(has_label("She maintains a low profile these days.",
-                                  "speculative gap-filler"))
+        findings = run("She maintains a low profile these days.")[1]
+        hit = next(f for f in findings if f.label == "speculative gap-filler")
+        self.assertEqual((hit.severity, hit.category), ("P1", "credibility"))
 
     def test_gap_filler_suppressed_by_url(self):
         self.assertFalse(has_label(
@@ -537,6 +549,35 @@ class TestStructuralAdditions(unittest.TestCase):
         self.assertTrue(has_label(
             "Async isn't just a nice-to-have anymore — it's a requirement.",
             "antithesis"))
+
+    def test_cross_sentence_antithesis_restatement_is_advisory(self):
+        text = ("The approved plan is not a different plan from the practical one. "
+                "It is the practical one, adjusted after review.")
+        hit = next(f for f in run(text)[1]
+                   if f.label == "cross-sentence antithesis restatement")
+        self.assertEqual(hit.severity, "P2")
+
+    def test_distinct_cross_sentence_contrast_is_not_restatement(self):
+        self.assertFalse(has_label(
+            "The winner is not a student. It is a teacher.",
+            "cross-sentence antithesis restatement"))
+
+    def test_draft_process_self_reference_is_advisory(self):
+        for text in ("The previous draft over-claimed demand.",
+                     "References carried over from draft.",
+                     "This explains what changed since the last version."):
+            hit = next(f for f in run(text)[1]
+                       if f.label == "draft-process self-reference")
+            self.assertEqual(hit.severity, "P2", text)
+
+    def test_substantive_reference_to_previous_paper_is_clean(self):
+        self.assertFalse(has_label(
+            "The previous paper found a six-point difference.",
+            "draft-process self-reference"))
+
+    def test_high_leverage_adjective_is_not_tier1(self):
+        self.assertFalse(has_label("That is a high-leverage tactic.", "leverage"))
+        self.assertTrue(has_label("We leverage the existing network.", "leverage"))
 
     def test_isnt_just_without_reveal_not_flagged(self):
         self.assertFalse(has_label("It isn't just the rain that ruined the trip.",
@@ -714,9 +755,9 @@ class TestDiscoursePointers(unittest.TestCase):
 
 class TestReverseCleft(unittest.TestCase):
     def test_flags_gerund_cleft_p1(self):
-        para = ("A great deal of what is sold as AI skill will not last. "
-                "Conceding that openly is what earns credibility for the part "
-                "that does last.")
+        para = ("Many fashionable techniques will age quickly. "
+                "Acknowledging that openly is what earns confidence in the "
+                "remaining advice.")
         _, findings = run(para)
         self.assertTrue(any("reverse cleft" in f.label and f.severity == "P1"
                             for f in findings))
@@ -740,8 +781,8 @@ class TestReverseCleft(unittest.TestCase):
 
 class TestArgumentMetaCommentary(unittest.TestCase):
     def test_concession_gerund_pointer_p1(self):
-        text = ("A great deal of what is sold as AI skill will not last, and "
-                "granting that is where the argument has to begin.")
+        text = ("Many fashionable methods will age quickly, and acknowledging "
+                "that is where the discussion must begin.")
         _, findings = run(text)
         self.assertTrue(any("concession-gerund pointer" in f.label and f.severity == "P1"
                             for f in findings))
@@ -819,10 +860,10 @@ class TestCommaAndOveruse(unittest.TestCase):
 
 class TestSoftVerbOveruse(unittest.TestCase):
     def test_overuse_flags_p2(self):
-        text = ("The validated tests of AI literacy point the same way: 60% to 65% "
-                "of the questions cover how the technology works. Almost none of that "
-                "content touches the behaviours that decide whether AI use helps or "
-                "harms. Everything points to the same conclusion.")
+        text = ("The quarterly reports point the same way: 60% to 65% of orders "
+                "arrive within two days. Almost none of the analysis touches the "
+                "cause of the remaining delays. Everything points to the same "
+                "conclusion.")
         _, findings = run(text)
         soft = [f for f in findings if "indicate/address metaphor" in f.label]
         self.assertTrue(soft and soft[0].severity == "P2")
@@ -865,19 +906,23 @@ class TestSubstrateAndConcession(unittest.TestCase):
 
 
 class TestEmDashGating(unittest.TestCase):
-    BASE = "Here are some ordinary filler words to pad the draft out. " * 3
+    BASE = "Here are some ordinary filler words to pad the draft out. " * 20
 
-    def test_closed_emdash_p1(self):
+    def test_closed_emdash_is_advisory(self):
         text = self.BASE + "It works—mostly—and the team—wisely—shipped it."
         _, findings = run(text)
-        self.assertTrue(any("closed" in f.label and f.severity == "P1" for f in findings))
+        self.assertTrue(any("closed" in f.label and f.severity == "P2" for f in findings))
 
     def test_spaced_emdash_only_p2(self):
         text = self.BASE + "It works — mostly — and the team — wisely — shipped it."
         _, findings = run(text)
         self.assertFalse(any("closed" in f.label for f in findings))
-        self.assertTrue(any("em-dash over-use (total)" in f.label and f.severity == "P2"
+        self.assertTrue(any("em-dash frequency (total)" in f.label and f.severity == "P2"
                             for f in findings))
+
+    def test_short_passage_is_not_rate_gated(self):
+        _, findings = run("A careful writer uses one closed—dash in a short paragraph.")
+        self.assertFalse(any("em-dash" in f.label for f in findings))
 
     def test_few_emdashes_pass(self):
         text = ("word " * 999) + "one em-dash — spaced."
@@ -907,32 +952,32 @@ class TestAbstractSubject(unittest.TestCase):
     idiomatic."""
 
     def test_volitional_flags_p1(self):
-        for text in ("The sector asks the child to find it.",
-                     "The policy wants schools to enter more pupils.",
-                     "The curriculum refuses to say what comes next.",
-                     "The strategy decided against a national scheme.",
-                     "The intervention knows nothing about the pupils it selects."):
+        for text in ("The report wants the reader to infer it.",
+                     "The policy wants customers to renew.",
+                     "The framework refuses to specify the next step.",
+                     "The strategy decided against a regional launch.",
+                     "The intervention knows nothing about the accounts it selects."):
             _, findings = run(text)
             hit = [f for f in findings if "volitional verb" in f.label]
             self.assertTrue(hit and hit[0].severity == "P1", text)
 
     def test_physical_flags_p2(self):
-        for text in ("Maths reaches only around 37% of schools.",
-                     "The census died with the policy.",
-                     "The programme waits for a parent to make the first move.",
-                     "Computing walks away from the problem entirely."):
+        for text in ("The strategy reaches only around 37% of branches.",
+                     "The initiative died with the programme.",
+                     "The programme waits for a customer to make the first move.",
+                     "Economics walks away from the problem entirely."):
             _, findings = run(text)
             hit = [f for f in findings if "physical verb" in f.label]
             self.assertTrue(hit and hit[0].severity == "P2", text)
 
     def test_stating_verbs_exempt(self):
         # conventional metonymy: documents may state, they may not walk
-        for text in ("The study shows a fall in entries.",
+        for text in ("The study shows a fall in orders.",
                      "The data suggest otherwise.",
                      "The paper argues for a different route.",
-                     "The report recommends a national scheme.",
-                     "The evidence points to a fall in entries.",
-                     "The report notes that entries fell.",
+                     "The report recommends a regional launch.",
+                     "The evidence points to a fall in orders.",
+                     "The report notes that orders fell.",
                      "The census asked about household income.",
                      "The committee asks whether the scheme still works."):
             self.assertFalse(has_label(text, "abstract subject"), text)
@@ -942,16 +987,16 @@ class TestAbstractSubject(unittest.TestCase):
         for text in ("The organisation decided to close its London office.",
                      "The association wants a meeting before the deadline.",
                      "The university refuses to release the figures.",
-                     "The government wants schools to enter more pupils.",
+                     "The government wants residents to register online.",
                      "The department decided to close the census.",
                      "The population wants lower taxes.",
                      "The charity waits for donations each December.",
                      # conventional personification, exempted by the sibling
                      # abstraction-as-agent rule — the two must agree
-                     "The market decides which schools survive.",
+                     "The market decides which firms survive.",
                      "The economy wants growth.",
-                     "Almost every organisation in this space waits for a child, "
-                     "a parent or a teacher to approach it first."):
+                     "Most organisations in this market wait for a customer to "
+                     "contact them first."):
             self.assertFalse(has_label(text, "abstract subject"), text)
 
     def test_ordinary_idioms_exempt(self):
@@ -964,9 +1009,8 @@ class TestAbstractSubject(unittest.TestCase):
 
     def test_named_rewrite_is_clean(self):
         self.assertEqual(
-            [f for f in run("In 2024-25 the Senior Mathematical Challenge was sat by "
-                            "96,202 pupils in 2,127 schools, about 37% of UK "
-                            "secondaries.")[1] if f.severity in ("P0", "P1")], [])
+            [f for f in run("Last year, 74 of 200 branches adopted the strategy, "
+                            "or 37%.")[1] if f.severity in ("P0", "P1")], [])
 
 
 class TestBarePronounReference(unittest.TestCase):
@@ -1212,6 +1256,41 @@ class TestRegressions(unittest.TestCase):
     def test_escape_hatch_still_strips_quotes(self):
         quoted = 'The report said "we leverage robust seamless synergy every day" verbatim.'
         self.assertFalse(has_label(quoted, "leverage"))
+
+    def test_wrapped_quote_is_masked(self):
+        quoted = 'The report said "we leverage robust\nseamless synergy every day" verbatim.'
+        self.assertFalse(has_label(quoted, "leverage"))
+
+    def test_short_quote_pairing_does_not_mask_between_examples(self):
+        text = 'The guide mentions "delve" and "robust". We leverage the result.'
+        self.assertTrue(has_label(text, "leverage"))
+
+    def test_tilde_fence_is_masked(self):
+        text = "Before.\n~~~text\nWe leverage robust systems.\n~~~\nAfter."
+        self.assertFalse(has_label(text, "leverage"))
+
+    def test_inline_code_requires_matching_delimiter_width(self):
+        text = "Before `inside `` leverage robust `` still inside` after."
+        self.assertFalse(has_label(text, "leverage"))
+
+    def test_escape_hatch_preserves_offsets_and_lines(self):
+        text = 'Before "a sufficiently long quoted passage here" after.\n> source line\nEnd.'
+        masked = strip_escaped(text)
+        self.assertEqual(len(masked), len(text))
+        self.assertEqual(masked.count("\n"), text.count("\n"))
+        self.assertEqual(masked.index("after"), text.index("after"))
+
+    def test_quick_mode_returns_no_advisories(self):
+        _, findings = run("What this system lacks is clarity.", quick=True)
+        self.assertTrue(all(f.severity in ("P0", "P1") for f in findings))
+        self.assertFalse(any("pseudo-cleft" in f.label for f in findings))
+
+    def test_empty_text_has_zero_metrics(self):
+        metrics, findings = run("")
+        self.assertEqual(metrics["words"], 0)
+        self.assertEqual(metrics["sentences"], 0)
+        self.assertEqual(metrics["paragraphs"], 0)
+        self.assertEqual(findings, [])
 
     def test_clean_text_passes(self):
         _, findings = run("The build failed twice on Tuesday. Sam fixed the flaky "

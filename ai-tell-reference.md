@@ -1,16 +1,18 @@
 # AI-Tell Reference
 
-A reference catalogue of the tells that give away AI-generated writing, with
-suggested fixes. It is a knowledge base, not a set of instructions: a custom GPT
-retrieves from it when spotting and fixing AI tells in a draft. The catalogue is
-adapted from a deterministic detector, so it is meant to be applied
-consistently — the same passage should earn the same flags every time.
+A reference catalogue of formulaic prose, unsupported claims, and production
+residue, with suggested fixes. It is a knowledge base, not a set of
+instructions: a writing assistant can retrieve from it when reviewing a draft.
+The catalogue is adapted from a deterministic linter, so the same passage
+should earn the same flags every time.
 
-The catalogue covers both the shared AI signature and the habits specific to
-each model family: the Claude-flavoured tells (over-hedging, "it's not X, it's
-Y" antithesis, tidy triads) and the ChatGPT-flavoured tells (see the dedicated
-ChatGPT section under P1). The categories overlap heavily in practice, and a
-strong draft passes every one regardless of which tool produced it.
+These patterns do not determine authorship. Human writing can contain them, and
+model-assisted writing can avoid them. They are prompts for revision, not proof
+that a particular person or model wrote the text.
+
+The catalogue includes habits observed in model output, including historical
+Claude- and ChatGPT-associated patterns. Model styles change across releases,
+so those labels describe provenance, not a reliable model fingerprint.
 
 > **Using this file.** Pair it with a short Instructions block in the GPT's
 > setup — a suggested block is at the end of this document under
@@ -23,8 +25,9 @@ strong draft passes every one regardless of which tool produced it.
 
 Each tell carries a severity, which governs whether a draft passes:
 
-- **P0 — Mechanical.** Machine fingerprints with a near-zero false-positive
-  rate. Any P0 means the draft fails.
+- **P0 — Mechanical.** Direct production residue or unfinished-draft artifacts.
+  Any P0 means the draft fails quality control, but says nothing conclusive
+  about the authorship of the surrounding prose.
 - **P1 — High-signal.** Over-used vocabulary and structural habits. Any P1 means
   the draft fails.
 - **P2 — Advisory.** Density and stylometric signals worth a second look, but not
@@ -34,32 +37,37 @@ A clean draft has zero P0 and zero P1 findings.
 
 ## Escape hatch — what is never a tell
 
-These spans are excluded before any scan, because a document that *quotes* bad
+These spans are masked before any scan, because a document that *quotes* bad
 writing as an example, or cites a source verbatim, should not be penalized for
 the quoted words. Only the author's own prose is judged.
 
-- fenced code blocks and inline `code`
+- backtick or tilde fenced code blocks and inline `code`
 - blockquotes (lines beginning with `>`)
-- any long verbatim quotation (roughly 20+ characters inside quote marks)
+- any balanced long verbatim quotation (roughly 20+ characters inside quote
+  marks), including quotations wrapped across lines
+
+Masking preserves offsets and newlines, so text on either side cannot be glued
+into a sentence the writer never wrote.
 
 ---
 
-## P0 — Mechanical tells (near-zero false-positive; always fail)
+## P0 — Mechanical residue (always fail quality control)
 
-Machine fingerprints. Each can be deleted or replaced without a judgment call.
+Production residue and unfinished-draft artifacts. Each can normally be deleted
+or replaced without a stylistic judgment call.
 
 - **Chatbot artifacts:** "I hope this helps", "Great question!", "Certainly!",
   "feel free to reach out", "let me know if you need anything else",
   "as an AI (language model)". → Delete outright.
-- **Sycophantic chatbot artifacts** (a Claude signature): "You're absolutely
+- **Sycophantic chatbot artifacts** (historically common in Claude output): "You're absolutely
   right", "That's an excellent point/question", "What a great question".
   → Delete outright.
 - **AI-tool attribution leaks:** "Co-Authored-By: Claude" (or ChatGPT, Copilot,
   Cursor, Gemini), "🤖 Generated with Claude Code" — commit-message or footer
   residue pasted into prose. → Delete.
 - **Hidden unicode:** zero-width spaces/joiners, word joiners, soft hyphens,
-  bidi controls, stray BOMs. Legitimate prose never contains these; they are
-  detector-bypass or copy-paste fingerprints. (A leading BOM and a joiner
+  bidi controls, stray BOMs. In English prose these are commonly obfuscation or
+  copy-paste residue. (A leading BOM and a joiner
   inside an emoji sequence are exempt.) → Strip the characters.
 - **Cutoff disclaimers:** "as of my last update/training", "I don't have access
   to real-time…", "while specific details are limited". → Delete, or replace
@@ -71,16 +79,6 @@ Machine fingerprints. Each can be deleted or replaced without a judgment call.
   `openai`, `claude`), `referrer=grok.com`. → Strip the parameter from the URL.
 - **Unfilled placeholders:** `[Your Name]`, `[Insert date]`, `[Add company]`,
   `[Describe…]`, `2026-XX-XX`, and the like. → Fill in, or flag as missing input.
-- **Vague attribution with no source:** "experts believe", "studies show",
-  "research suggests/indicates", "industry leaders agree" — *when nothing
-  concrete shares the sentence*. Concrete evidence — a number, a URL, "et al",
-  a parenthetical citation, or inline code — suppresses the flag. → Name the
-  source, or cut the claim. A missing source is never filled with an invented
-  one.
-- **Speculative gap-fillers** (writing around an unknown subject): "it is
-  believed that", "widely regarded/considered/believed", "maintains a low
-  profile", "prefers to stay out of the spotlight". Same concrete-evidence
-  suppression as above. → Replace with a sourced fact, or cut.
 - **Reasoning-chain artifacts:** "let's think step by step", "breaking this
   down", "to approach this systematically", "here's my thought process",
   "working through this logically". → Delete; the conclusion is stated directly.
@@ -88,6 +86,20 @@ Machine fingerprints. Each can be deleted or replaced without a judgment call.
 ---
 
 ## P1 — High-signal tells (fail the draft)
+
+### Credibility warnings
+
+These are evidence problems, not machine fingerprints:
+
+- **Vague attribution with no source:** "experts believe", "studies show",
+  "research suggests/indicates", "industry leaders agree" — *when nothing
+  concrete shares the sentence*. A number, URL, "et al", parenthetical citation,
+  or inline code suppresses the flag. → Name the source or cut the claim; never
+  invent the missing source.
+- **Speculative gap-fillers:** "it is believed that", "widely
+  regarded/considered/believed", "maintains a low profile", "prefers to stay out
+  of the spotlight". The same evidence suppression applies. → Replace with a
+  sourced fact or cut.
 
 ### Tier-1 vocabulary — a tell on sight
 Fine once in a blue moon, but wildly over-represented in LLM output. Each
@@ -102,7 +114,7 @@ interplay · in order to · due to the fact that · serves as · boasts ·
 genuinely / genuine (as an intensifier) · moreover · furthermore ·
 "not only … but also" · beacon · watershed moment · ever-evolving ·
 thought leader · stands as · **load-bearing** (as metaphor —
-"load-bearing assumption/claim/test"; a distinctly *Claude* tell. Literal
+"load-bearing assumption/claim/test"; historically associated with *Claude*. Literal
 construction uses — load-bearing wall/beam/column — are never flagged, and the
 unhyphenated "load bearing" is fine)
 
@@ -153,8 +165,8 @@ show · delve into → look at · a testament to → shows.*
   direction **is the cleanest answer** I have". The candour is performed, not
   shown. The full phrase is required, so a plain "the room was quiet" or "she
   gave the cleanest answer" is never flagged. → State the answer directly.
-- **Concession-gerund pointer:** "granting/conceding that **is where** the
-  argument has to begin", "admitting that is what matters" — a steelman gerund
+- **Concession-gerund pointer:** "acknowledging that **is where** the
+  review has to start", "admitting that is what matters" — a steelman gerund
   that points at the shape of the argument instead of making it.
 - **Meta-rhetorical narration:** a sentence about the argument's own persuasive
   effect rather than the argument — "Saying so plainly **earns the credibility
@@ -205,27 +217,27 @@ show · delve into → look at · a testament to → shows.*
   algorithm decides what to show" — are never flagged.)
 - **Abstract subject on a volitional verb:** a discipline, a document, a sector,
   a policy or a nominalisation in the subject slot of a verb that needs an
-  intention — "**The sector asks** the child to find it." It hides who is
+  intention — "**The report wants** the reader to infer it." It hides who is
   actually doing the thing, and in a paper meant to lead to a decision the
   vagueness is not stylistic: it changes what the sentence claims. → Name the
-  actor: "Almost every organisation in this space waits for a child, a parent or
-  a teacher to approach it first." (Conventional metonymy with verbs of stating
+  actor: "Most providers wait for a customer to contact them first."
+  (Conventional metonymy with verbs of stating
   or showing is fine and is never flagged — *the study shows, the data suggest,
   the paper argues, the report recommends, the evidence points to*. The line is
   the verb, not the subject: documents may state, they may not walk. Subjects
   that name groups of people — the organisation, the university, the government,
   the department, the population — are real actors and are excluded, as is the
   stating sense of "asks": "the census asked about income", "the committee asks
-  whether …". The physical half of this rule — "maths **reaches** 37% of
-  schools" — is advisory; see the P2 list.)
+  whether …". The physical half of this rule — "the strategy **reaches** 37% of
+  branches" — is advisory; see the P2 list.)
 - **Trailing demonstrative summary:** a clause, then a bare *it / this / that*
-  picking the whole clause back up — "Most schools never enter a single pupil,
+  picking the whole clause back up — "Most branches never submit a report,
   **and that is the constraint**." The reader has to reverse-parse to find the
   referent, and the tail says nothing the clause did not. It is also where LLM
   prose most often smuggles in a claim the writer never made, because the
   pronoun quietly enlarges to cover the whole preceding idea. → Name it first
-  and let the clause explain: "The constraint is that most schools never enter a
-  single pupil." (The sentence-final "… is the point" phrasing belongs to its
+  and let the clause explain: "The constraint is that most branches never
+  submit a report." (The sentence-final "… is the point" phrasing belongs to its
   own advisory rule and is not double-flagged here.)
 - **Definition-last inversion:** a heavy indefinite noun phrase in the subject
   slot, with only the predicate revealing what is being talked about — "**A
@@ -233,17 +245,17 @@ show · delve into → look at · a testament to → shows.*
   a description in mind before learning what it names. It is the house style of
   the aphorism, and an aphorism asserts by cadence rather than by argument; it
   also inverts the natural order of a recommendation, so the instruction arrives
-  last. → Instruction first: "It is important not to label children where there
-  is no provision attached." (Genuine definitions, where naming the thing last
-  is the point, predicate an *indefinite* phrase — "A maths circle is a weekly
-  out-of-class club" — and are never flagged; nor are ordinary sentences of the
+  last. → Instruction first: "Do not apply a label without supporting action."
+  (Genuine definitions, where naming the thing last is the point, predicate an
+  *indefinite* phrase — "A review board is a group that assesses proposals" —
+  and are never flagged; nor are ordinary sentences of the
   same shape, "An engineer who works nights is the exception". The pseudo-cleft
   cousin — "What this system lacks is …" — is advisory, and the antithesis
   cousin — "it's not X, it's Y" — has its own entry above at its own severity:
   it is often the clearest way to put a contrast, and the stock rewrite is
   usually worse.)
 - **Two of those three in one sentence:** they cluster — inversion followed
-  immediately by a bare-pronoun clause is the signature passage. Any sentence
+  immediately by a bare-pronoun clause is the common cluster. Any sentence
   carrying two distinct families is raised to P1 even where the individual
   shapes are advisory, because scoring per sentence catches the worst passages
   more reliably than three independent counters. → Rewrite the sentence, not the
@@ -255,8 +267,8 @@ show · delve into → look at · a testament to → shows.*
   underlying task well". A regex can flag the surface shapes, but whether an
   abstraction has a recoverable referent is a judgment call — read it and check
   that "the lasting value" and "the shape" point at something concrete. Usually the
-  whole clause is throat-clearing: "A great deal of what is sold as AI skill
-  will not last, and granting that is where the argument has to begin" says
+  whole clause is throat-clearing: "Many fashionable techniques will age
+  quickly, and acknowledging that is where the review has to start" says
   nothing the first clause didn't. → Cut it; state the point once.
 - **"Worth naming as" endorsement:** "it is worth naming as a real question",
   "worth framing as a tension" — announces that something deserves a label
@@ -296,27 +308,10 @@ show · delve into → look at · a testament to → shows.*
 - **Filler connectives:** "at the end of the day", "when it comes to", "that
   (being) said". → Cut, or a precise transition.
 - **"Plays a vital/key/crucial/pivotal/significant role"** → What it actually does.
-- **Em-dash over-use:** more than ~1 *closed* em-dash (word—word, no spaces)
-  per 1000 words is the P1 tell — the tight-set style is the AI signature.
-  Spaced em-dashes ( — ) are a normal human habit and only warrant a P2 note
-  past ~2 per 1000 words. → Some converted to commas, colons, or full stops.
-  *Recalibrated July 2026:* raw em-dash rate is no longer a general AI tell. Of
-  the four models *The Economist* measured, only Claude now uses more em-dashes
-  than human writers, and ChatGPT uses markedly fewer than any other writer in
-  their study — the habit was trained out between updates. This rule counts
-  *tight-set* dashes, a narrower claim than frequency, but it is not immune:
-  ~1,100 words of that study's own human prose scores **7.2 closed em-dashes per
-  1,000 words**, seven times the cap, and only one of its eight dashes is a
-  quoted bot. Unspaced em-dashes are ordinary British newspaper style. → Treat a
-  P1 here as weak evidence, check it by eye, and set a calibrated
-  `emdash_per1k_max` if you write that way. A clean em-dash score is now weak
-  evidence of *human* authorship too — it is no longer the signal it was in
-  2024. ("Humans rejoice—and start using dashes again.")
-
-### ChatGPT-signature tells — a tell on sight
-The habits most strongly associated with ChatGPT/GPT-family output. They overlap
-with the lists above, but ChatGPT reaches for them so relentlessly that their
-presence — especially two or more together — is a reliable signature.
+### Historically ChatGPT-associated patterns
+These habits were frequently observed in ChatGPT/GPT-family output. They overlap
+with the lists above, but model behavior changes between releases; their
+presence is a revision prompt, not a reliable model identifier.
 
 **Sentence-opener formulas** (a frame instead of the point):
 - "It is important to note/understand/consider that…"
@@ -349,8 +344,9 @@ significantly (as a sentence adverb).
 
 **Punctuation habits:**
 - **Em-dashes set tight** with no spaces (word—word) used repeatedly. Combined
-  with the >1-per-1k rate cap above, tight repeated em-dashes are a strong tell.
-  → Some converted to commas/colons/periods; any kept match the author's spacing.
+  use may be worth reviewing for cadence, but punctuation is model-, genre-, and
+  house-style-dependent. → Keep the dashes that improve the sentence; any kept
+  should match the author's spacing.
 - **Hyphenated compound adjectives everywhere**, including where they aren't
   needed ("state-of-the-art, results-driven, best-in-class"). → De-hyphenated or
   simplified.
@@ -385,6 +381,25 @@ words to break the cluster, favouring concrete verbs and nouns.
 ---
 
 ## P2 — Advisory tells (note, don't fail)
+
+### Corpus-backed review prompts
+
+- **Cross-sentence antithesis restatement:** a negative definition followed by
+  a second sentence that repeats the same noun phrase positively. Review
+  whether the second sentence adds substance or only cadence.
+- **Draft-process self-reference:** narrow references to what an earlier draft
+  under-weighted, what changed since the last version, or references carried
+  from a numbered draft. Remove these from finished prose unless revision
+  history is genuinely the subject.
+
+### Em-dash frequency
+
+On passages of at least 200 words, note more than roughly one closed em-dash
+(word—word) per 1,000 words, or more than roughly two total em-dashes per 1,000.
+This is never a failing finding. Raw dash frequency is not a general AI tell:
+current models differ, and unspaced dashes are ordinary British newspaper
+style. The linter's human Economist sample itself scored 7.2 closed dashes per
+1,000 words. Use an author or publication profile where punctuation matters.
 
 ### Tier-3 vocabulary — a tell only by density
 Normal words that only signal AI in bulk. Flagged as **"high Tier-3 density"**
@@ -462,8 +477,8 @@ just stating the content. Any one is often legitimate, so they are advisory
   support sense — "the beam rests on the wall" — is never flagged: it fires only
   with an abstract argument-subject, an emphatic adverb, or a conceptual object.)
 - **"meets":** the verb used for *encountering* an activity or an idea —
-  "almost every child in the country **meets** running, jumping and throwing at
-  school", "pupils **meet** ambiguity early". → A verb that says what actually
+  "new analysts **meet** budgeting, forecasting and reporting at work",
+  "readers **meet** uncertainty early". → A verb that says what actually
   happens: "tries", "encounters", "takes up", "is taught", "comes across".
   (Only the encounter sense fires — the object has to be a lowercase gerund or a
   listed abstraction, and to end its clause or take a preposition. "Meets the
@@ -471,12 +486,12 @@ just stating the content. Any one is often legitimate, so they are advisory
   "the committee meets during term" and "meets Reading at home" are all left
   alone.)
 - **Two abstractions "meeting":** the same verb used for the *encounter between
-  two concepts*, neither of which has a body — "whether a child's talents
-  **meet** the opportunity to develop them", "the policy **met** the reality of
-  school budgets", "her ambition **meets** the limits of the timetable". A
+  two concepts*, neither of which has a body — "whether ambition **meets** the
+  reality of limited time", "the proposal **met** the reality of a small
+  budget", "her ambition **meets** the limits of the timetable". A
   member of the abstract-noun-as-actor family, and it clusters with the rest of
-  it. → Put a person back in the sentence and say what happens: "whether a child
-  ever gets the chance to develop their talents". (Both nouns have to come from
+  it. → Put a person back in the sentence and say what happens: "whether the
+  team can deliver the proposal on time". (Both nouns have to come from
   the abstraction lists and the object has to carry a determiner and close its
   noun phrase, which is what leaves the ordinary senses alone: the bare-noun
   idiom "where art meets science" and "when theory meets reality", the satisfy
@@ -505,16 +520,15 @@ just stating the content. Any one is often legitimate, so they are advisory
   "carries out", "carried the day". "Carries weight" is ordinary English and is
   never flagged; "carries with it" belongs to the next entry.)
 - **Abstract subject on a physical verb:** an abstraction doing something that
-  needs a body — "**Maths reaches** only around 37% of schools", "**The census
-  died** with the policy". Advisory rather than a hard fail, because
+  needs a body — "**The strategy reaches** only around 37% of branches", "**The
+  survey died** with the programme". Advisory rather than a hard fail, because
   institutional metonymy with a physical verb is often idiomatic, whereas
   nothing without a mind can want or refuse. → Name the actor and the number:
-  "In 2024–25 the Senior Mathematical Challenge was sat by 96,202 pupils in
-  2,127 schools, about 37% of UK secondaries." ("Reached capacity/agreement/a
-  conclusion", "builds on", "touches on" are excluded. "Has" is deliberately not
-  in the verb list — far too common to flag, so "Computing has no ladder" has to
-  be caught by a reader: → "Nothing stands between Bebras and the British
-  Informatics Olympiad — no club, no intermediate competition, no next step.")
+  "Last year, 74 of the company's 200 branches adopted the strategy, or 37%."
+  ("Reached capacity/agreement/a conclusion", "builds on", and "touches on" are
+  excluded. "Has" is deliberately not in the verb list because it is too common
+  to flag; a reader must resolve vague claims such as "The service has no
+  route".)
 - **Bare-pronoun reference:** three shapes of the same problem — a bare pronoun
   whose referent the reader has to hunt for.
   - *Clausal ", which"* — "The programme was closed in 2010, **which is what
@@ -647,15 +661,15 @@ A review that applies this catalogue typically produces a verdict line, a list
 of findings, then a clean rewrite. Example:
 
 ```
-Verdict: heavy AI signature — 2 P0, 5 P1, 3 P2
+Verdict: substantial revision needed — 1 P0, 5 P1, 3 P2
 
 P0  mechanical — "I hope this helps!" (closing line) → delete
-P0  vague-attribution — "studies show" with no source → name it or cut
+P1  credibility — "studies show" with no source → name it or cut
 P1  tier1 — "leverage" ×3 → use
 P1  tier1 — "utilize" → use
 P1  structural — antithesis "it's not a tool, it's a platform" → state it directly
-P1  structural — em-dash over-use, 4/1k → convert some to commas/periods
 P1  tier2-cluster — "empower" + "streamline" in ¶2 → rewrite
+P2  structural — em-dash frequency, 4/1k → review the cadence
 P2  tier3-density — 3.4% of words → vary vocabulary
 P2  stylometric — uniform paragraph length → vary lengths
 
@@ -671,8 +685,8 @@ Paste a block like this into the custom GPT's **Instructions** field (the
 Configure tab). It is deliberately short; the detail lives in this knowledge file.
 
 ```
-You spot and fix the tells that give away AI-generated writing. You have a
-knowledge file, "AI-Tell Reference," that catalogues every tell, its severity
+You review drafts for formulaic prose, unsupported claims, and production
+residue. You have a knowledge file, "AI-Tell Reference," that catalogues each pattern, its severity
 (P0/P1/P2), and its fix — consult it and apply it consistently.
 
 For each draft the user gives you, unless they ask for something narrower:
@@ -683,7 +697,7 @@ For each draft the user gives you, unless they ask for something narrower:
    and the author's voice. Never invent a fact or source to fill a gap; flag it
    instead.
 4. Open with a verdict line: total P0/P1/P2 counts and a one-line judgment
-   (reads clean / light polish / heavy AI signature).
+   (reads clean / light polish / substantial revision needed).
 
 Any P0 or P1 finding means the draft fails and needs revision; P2 is advisory.
 Keep the tone matter-of-fact — show the fix, don't lecture.

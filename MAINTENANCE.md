@@ -1,6 +1,6 @@
 # Maintenance notes
 
-Standing items to revisit. This ruleset detects a moving target: model output
+Standing items to revisit. This ruleset lints a moving target: model output
 changes with every release, and a rule calibrated against 2024 output can be
 wrong by 2026 in either direction. Each entry below records what we believe,
 what evidence we have, and what would change our mind.
@@ -10,13 +10,14 @@ close it with a note, so the next person can see what was already tried.
 
 ---
 
-## 1. The em-dash rule needs a review (opened 2026-08-04)
+## 1. Em-dash rule review (opened 2026-08-04)
 
-**Status:** left in place, deliberately, on weak evidence. Revisit.
+**Status:** resolved 2026-08-13. The rule is now P2-only and has a 200-word
+measurement floor.
 
-`checker.run` gates at P1 on more than 1.0 *closed* em-dashes (word—word) per
-1,000 words, with the total rate warning at 2×. Two pieces of evidence now sit
-against the strong form of that rule:
+The old implementation gated at P1 on more than 1.0 *closed* em-dashes
+(word—word) per 1,000 words, with the total rate warning at 2×. Two pieces of
+evidence sat against the strong form of that rule:
 
 - The Economist's July 2026 study (1.2m words) finds raw em-dash rate is no
   longer a general AI tell. Of ChatGPT-5.6, Claude Sonnet 5, Gemini 3.5 Flash
@@ -28,25 +29,25 @@ against the strong form of that rule:
   eight dashes ("Ha—great question!") is a quoted bot; the other seven are the
   publication's own. Unspaced em-dashes are ordinary British newspaper style.
 
-**Why it was left alone anyway.** That sample is confounded — the article is
-partly *about* em-dashes and shows them off — and one text is not grounds to
-move a gate that catches real Claude output today.
+**Resolution.** A rate calculated from one dash in a short paragraph was also
+capable of producing an absurd P1 failure. Dash frequency now runs only on
+passages of at least 200 words and always reports P2. It never affects the exit
+status. The default threshold remains useful as an advisory comparison, and a
+Profile can replace it with an author- or publication-specific threshold.
 
-**What would settle it,** roughly in order of how much it would tell us:
+**Further calibration work,** roughly in order of how much it would tell us:
 
 1. A second and third human corpus in the author's actual genre, measured with
    `metrics()["emdash_closed_per1k"]`. If edited British prose routinely sits
    above 1.0/1k, the cap is simply wrong and should move to roughly the 90th
    percentile of that corpus.
-2. A re-measurement after the next Claude release. This rule is now
-   substantially a *Claude* detector; if Claude's rate falls the way ChatGPT's
-   did, the P1 severity is no longer justified and it should drop to P2
-   alongside the other advisory shapes.
+2. A re-measurement after each Claude release. If Claude's rate falls the way
+   ChatGPT's did, even the advisory rule may no longer be useful.
 3. Whether the *closed vs spaced* distinction still separates human from model
    output at all. That distinction is the rule's whole remaining claim, and it
    has never been measured here directly — only assumed from slopless's audit.
 
-**Cheapest interim fix for a real user:** set `profile.emdash_per1k_max` from
+**Best calibration for a real user:** set `profile.emdash_per1k_max` from
 their own corpus. That path already exists and needs no code change.
 
 ---
@@ -65,9 +66,9 @@ scientific lingo ("parameter", "methodology").
 **The asymmetry that governs trimming.** Recall loss and false-positive risk are
 not the same problem and must not be treated the same way:
 
-- A word models have *stopped using* (delve, tapestry) loses recall but stays
-  near-zero-false-positive. **Keep it.** When it does appear it is still a tell,
-  and it costs nothing to leave in.
+- A word models have *stopped using* (delve, tapestry) loses recall without, by
+  itself, establishing that the rule now creates false positives. Keep it only
+  until human-corpus evidence shows it is generating bad revision advice.
 - A word that has become *common in ordinary human writing* creates false
   positives. **That** is the reason to trim or demote — move it down a tier, or
   into a Profile's `soft` set where it is rate-gated rather than flagged on
@@ -111,19 +112,19 @@ and Latinate caps — is calibrated against a **single** ~1,100-word human sampl
 (The Economist, July 2026). The margins are wide for that reason, and all five
 checks are advisory (P2).
 
-The right fix is not better constants; it is a `voice_calibration.Profile` built
-from the author's own corpus, which can range-check every one of these metrics.
+The right fix is not better constants; it is an author profile built from the
+writer's own corpus, which can range-check every one of these metrics.
 If those numbers ever move to P1, they need a real human corpus behind them
 first — several texts, in the genre being checked.
 
 ---
 
-## 4. The escape hatch cannot see a wrapped quote (opened 2026-08-13)
+## 4. The escape hatch could not see a wrapped quote (opened 2026-08-13)
 
-**Status:** open, with one failed fix recorded below. Do not retry the obvious
-one-liner.
+**Status:** resolved 2026-08-13 with span-preserving paired scanning.
 
-`strip_escaped` strips double-quoted spans with `r'"[^"\n]{20,}?"'`. The `\n`
+The old `strip_escaped` implementation stripped double-quoted spans with
+`r'"[^"\n]{20,}?"'`. The `\n`
 exclusion means **a quotation long enough to word-wrap is not stripped at all**
 — which, in hard-wrapped Markdown, is most quotations over about ten words.
 This repo's own README carries a live example: the `"meets"` rule fires on
@@ -150,17 +151,32 @@ rescues failed as well: replacing the span with a space rather than deleting it
 refusing to strip spans containing `**` or a list marker (misses the case
 above, where the glue sits between two ordinary bullet fragments).
 
-**What a real fix needs.** Quote *pairing*, not a wider regex: walk the text
-tracking alternating `"` and treat only balanced pairs as quotations, with
-typographic quotes (`“ ”`) handled separately since they are already
-directional and unambiguous. Worth doing only if wrapped quotations start
-producing false positives in real drafts; on this corpus the damage is confined
-to documents that catalogue quoted examples, i.e. our own docs.
+**Resolution.** `strip_escaped` now pairs quote marks before applying the
+20-character length threshold. It masks rather than deletes spans, preserving
+offsets and newlines, and handles wrapped straight and typographic quotations.
+It also recognizes tilde fences. Pairing before length-gating is the important
+detail: short quoted examples remain visible without causing a closing quote to
+be paired with the next example's opening quote.
 
-**The interim pattern, for a rule that can't live with it.** Subtract quotes
+**A narrower pattern remains useful for count gates.** Subtract quotes
 inside the rule. `scan_meet_overuse` strips quoted spans of *any* length before
 counting (`_QUOTED_ANY`), rather than the general 20-character floor: a count
 gate over a single verb is trip-wired by a piece that quotes the tell in
 fragments too short for the hatch to see. Erring towards silence is right for an
 advisory count and wrong for a P1 rule, so copy this only for other count-gated
 advisories.
+
+---
+
+## 5. Human-edit calibration (opened 2026-08-13)
+
+**Status:** evaluation path added; confirmation remains open.
+
+Private edit data motivated the evaluator and several narrowly guarded changes.
+No raw passages, audit statistics, source subjects, repository identities, or
+personal editorial profile belong in this public repository. Use synthetic
+examples in tests and documentation.
+
+Private source records must be confirmed before they are used as a calibration
+baseline, and their origin must distinguish human-typed, human-directed, and
+mixed human/model revisions.

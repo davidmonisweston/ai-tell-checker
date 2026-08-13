@@ -10,3 +10,13 @@ venv/
 
 # Claude Code local settings
 .claude/settings.local.json
+CLAUDE.local.md
+
+# Private human-edit audit outputs
+writing-edit-audit.jsonl
+writing-edit-audit.md
+
+# Local secrets
+.env
+.env.*
+!.env.example

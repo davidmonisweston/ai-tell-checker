@@ -1,0 +1,133 @@
+# Agent workflow
+
+This is the shared repository guidance for Claude Code and Codex. The root
+`CLAUDE.md` and `AGENTS.md` both point here so that the two agents receive the
+same substantive instructions.
+
+## What this project is
+
+`ai-tell-checker` is a deterministic, standard-library-only prose linter. It
+finds production residue, unsupported claim shapes, formulaic constructions,
+and advisory style or register patterns. It does not identify who or what wrote
+a passage. Never describe a finding or a clean result as evidence of human or
+model authorship.
+
+The priority levels have distinct meanings:
+
+- P0: production residue or draft contamination that should normally be fixed.
+- P1: credibility or strong revision findings that affect the command's exit
+  status.
+- P2: advisory observations that require editorial judgement and do not fail a
+  draft.
+
+The goal is better, more accurate writing, not a zero-finding score. In
+particular, do not flatten a writer's voice, remove justified terminology, or
+change meaning merely to clear P2 findings.
+
+## Orient before changing anything
+
+Read the relevant source and tests before editing. Use these documents according
+to the task:
+
+- `README.md` for the public behaviour and command-line interface.
+- `MAINTENANCE.md` for open evidence questions, resolved experiments, and the
+  review procedure for changing model-linked rules.
+- `ai-tell-reference.md` for the rule catalogue and examples.
+- `prompts/upfront-writing-spec.md` before asking a model to draft prose.
+- `prompts/editorial-overlay.md` for an optional concise analytical register.
+- `docs/human-edit-corpus.md` and `prompts/extract-human-edits.md` when building
+  or evaluating a human-edit corpus.
+
+Inspect `git status` before editing and preserve unrelated or pre-existing work.
+Do not edit generated packaging metadata such as `*.egg-info` by hand.
+
+## Maintaining the checker
+
+- Support Python 3.9 and later. Keep runtime code in the Python standard library
+  unless the user explicitly approves a new dependency.
+- Treat `rule_id` as a public, stable interface. Integrations consume it, so do
+  not rename or reuse an identifier silently. A display label may change without
+  changing the identifier if the rule's meaning is unchanged.
+- Add both positive and negative regression examples for every new or broadened
+  rule. Prefer narrow syntactic or contextual guards to large word lists and
+  broad regular expressions.
+- Record the rule's evidence, model or corpus, and date in a nearby comment or
+  in `MAINTENANCE.md`. Model habits decay; do not present old observations as
+  permanent facts.
+- Require stronger evidence and false-positive controls for a generic P1 rule
+  than for an advisory P2 rule. Put author-specific preferences in an overlay or
+  profile instead of the default ruleset.
+- Preserve escape-hatch behaviour for code, quotations, and blockquotes. Rules
+  should inspect the text a reader would treat as the author's prose.
+- Keep JSON output backward-compatible. Automations should use `rule_id`, not
+  parse human-readable messages.
+- Do not market changes as defeating AI detectors or making text look human.
+  Explain them in terms of clarity, evidence, residue removal, or a documented
+  editorial preference.
+
+This is a public repository. Do not add personal names, private organisations,
+source-repository names, project details, absolute local paths, private contact
+details, or passages copied from non-public material. For corpus work, keep the
+raw corpus outside this repository and publish only generic synthetic examples.
+Exclude unconfirmed edits from a claimed human baseline, and preserve the
+distinction between `human_typed`, `human_directed`, `mixed_human_model`, and
+`unknown` origins in private evaluation data.
+
+Before committing, inspect the complete diff for identifying information and
+confirm that ignored local settings, audit outputs, and environment files have
+not been staged.
+
+## Drafting and revising prose
+
+Before generation, combine the up-front writing specification with the task's
+facts, audience, output contract, house style, and a few verified voice samples.
+Add the editorial overlay when its preferences apply. Do not feed the model the
+entire rule lexicon: that encourages synonym swapping instead of sound writing.
+
+When revising an existing document:
+
+1. Establish which claims, qualifications, citations, terminology, and voice
+   features must be preserved.
+2. Run the checker and inspect findings in context.
+3. Fix P0 residue first, then investigate P1 credibility findings. Treat P2 as
+   prompts for judgement rather than mandatory edits.
+4. Re-read the changed passage for meaning and factual scope. A lower finding
+   count is not an acceptable trade for a substantive error.
+
+Use the JSON interface for automation:
+
+```bash
+python3 -m ai_tell_checker path/to/draft.md --json
+```
+
+Exit status 1 means the scan found at least one P0 or P1 item; it does not mean
+the checker crashed. P2-only results exit successfully.
+
+## Verification
+
+For Python or rule changes, run:
+
+```bash
+python3 -m unittest discover tests -q
+python3 -m py_compile ai_tell_checker/*.py
+git diff --check
+```
+
+For documentation or prompt changes, also scan the changed prose where useful:
+
+```bash
+python3 -m ai_tell_checker path/to/changed-file.md --json
+```
+
+Review any finding rather than rewriting automatically. Report the checks run,
+their outcome, and any unresolved risk. Do not claim completion if relevant
+tests were skipped or failed.
+
+## Scope of these instructions
+
+These files are discovered while an agent works inside this checkout. They do
+not automatically govern an agent working in a different project that merely
+invokes this checker. A downstream project should include its own root
+`AGENTS.md` and/or `CLAUDE.md` describing when to use the installed command,
+which writing specification or overlay applies, and which facts and voice rules
+must be preserved.

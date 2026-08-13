@@ -3,9 +3,13 @@
 Every entry is a regex (case-insensitive) plus a short label. Organised into
 the same shape a Profile can override:
 
-- MECHANICAL: near-zero-false-positive fingerprints (chat-tool leakage,
-  cutoff disclaimers, unfilled placeholders, unsourced attribution). Flagged
-  regardless of author, always P0.
+- MECHANICAL: direct production artifacts (chat-tool leakage, cutoff
+  disclaimers, unfilled placeholders). Flagged regardless of author, always
+  P0. These indicate residue or an unfinished draft; they do not prove who
+  wrote the surrounding prose.
+- CREDIBILITY: unsupported attribution and speculative gap-filling. These are
+  substantive writing problems rather than machine fingerprints, so they are
+  reported separately at P1.
 - TIER1: words that are fine in isolation but disproportionately common in
   LLM output. Flagged on sight by default (P1); a Profile may move any of
   these to `soft` (rate-gated) or `allow` (never flagged) if the author is
@@ -42,11 +46,6 @@ MECHANICAL = [
     (r"\[(?:Your|Insert|Add|Enter|Describe|Specify|Choose)[^\]]{0,60}\]|"
      r"\b\d{4}-XX-XX\b",
      "unfilled placeholder"),
-    # Suppression (any digit, URL, "et al", parenthetical cite, or backtick in
-    # the same sentence) lives in checker.has_concrete_evidence, not here.
-    (r"\b(experts (believe|agree)|studies show|research suggests|"
-     r"research indicates|industry leaders agree)\b",
-     "vague attribution (no source in-sentence)"),
     (r"\b(let'?s think step by step|breaking this down|to approach this systematically|"
      r"here'?s my thought process|working through this logically)\b",
      "reasoning-chain artifact"),
@@ -56,8 +55,16 @@ MECHANICAL = [
     (r"Co-Authored-By:\s*(Claude|ChatGPT|GPT|Copilot|Cursor|Gemini)|"
      r"Generated with \[?(Claude Code|ChatGPT|Copilot)|🤖 Generated with",
      "AI-tool attribution leak"),
-    # Speculative gap-filling around an unknown subject — suppressed in the
-    # checker when concrete evidence (digit, URL, citation) shares the sentence.
+]
+
+# Evidence-sensitive warnings are deliberately separate from MECHANICAL. A
+# human can write either shape, and neither establishes machine authorship.
+# Suppression (a digit, URL, "et al", parenthetical cite, or backtick in the
+# same sentence) lives in checker.has_concrete_evidence.
+CREDIBILITY = [
+    (r"\b(experts (believe|agree)|studies show|research suggests|"
+     r"research indicates|industry leaders agree)\b",
+     "vague attribution (no source in-sentence)"),
     (r"\bit is believed that\b|\bwidely (regarded|considered|believed)\b|"
      r"\bmaintains a low profile\b|\bprefers to stay out of the spotlight\b",
      "speculative gap-filler"),
@@ -73,7 +80,10 @@ TIER1 = [
     (r"\brobust\w*\b", "robust"),
     (r"\bcomprehensive\w*\b", "comprehensive"),
     (r"\bcutting[- ]edge\b", "cutting-edge"),
-    (r"\bleverag(e|es|ed|ing)\b", "leverage"),
+    # "high-leverage opportunity" is an established adjective, and a confirmed
+    # human edit in the first local corpus. Keep flagging the managerial verb
+    # ("leverage the platform") while exempting that narrow construction.
+    (r"(?<!high-)(?<!high )\bleverag(e|es|ed|ing)\b", "leverage"),
     (r"\bpivotal\b", "pivotal"),
     (r"\bunderscore[sd]?\b", "underscore"),
     (r"\bmeticulous(ly)?\b", "meticulous"),
@@ -99,7 +109,7 @@ TIER1 = [
     (r"\bdue to the fact that\b", "due to the fact that"),
     (r"\b(?:serves?|stands?) as\b", "serves as / stands as"),
     (r"\bboasts?\b", "boasts"),
-    # Claude-signature metaphor ("load-bearing assumption/claim/test/invariant").
+    # Historically Claude-associated metaphor ("load-bearing assumption/claim/test/invariant").
     # Hyphen required; literal construction nouns are carved out.
     (r"\bload-bearing\b(?!\s+(?:walls?|beams?|columns?|structures?|members?|"
      r"capacity|elements?|joists?))",
@@ -193,7 +203,7 @@ TIER3_PHRASES = [
 # Institutional and collective nouns that happen to end in a nominalisation
 # suffix. Each names a group of people who really can want, ask and decide, so
 # they are excluded from the abstract-subject list below — "the organisation
-# waits for a child to approach it" is a real actor doing a real thing.
+# waits for a customer to contact it" is a real actor doing a real thing.
 _HUMAN_NOMINALISATIONS = (
     r"organi[sz]ations?|administrations?|corporations?|foundations?|institutions?|"
     r"associations?|federations?|coalitions?|commissions?|delegations?|"
@@ -205,7 +215,7 @@ _HUMAN_NOMINALISATIONS = (
 
 # An abstract or inanimate subject: a determiner (plus up to two adjectives) on
 # a listed abstraction or a nominalisation, or a bare field name at a clause
-# boundary ("Maths reaches only 37% of schools"). Deliberately disjoint from the
+# boundary ("The strategy reaches only 37% of branches"). Deliberately disjoint from the
 # relation-noun list used by the "abstraction as agent" rule below, so the two
 # never double-flag the same sentence.
 _ABSTRACT_SUBJECT = (
@@ -379,12 +389,12 @@ STRUCTURAL = [
      r"near-universal|general|emerging) consensus\b|"
      r"\b(?:broad|wide|scientific|near-universal|overwhelming|clear) consensus that\b",
      "evidence-strength claim (show, don't tell)"),
-    # Self-qualifying "honest": labelling your own caveat/claim as honest instead
-    # of just being it. Extends the faux-candor family. The "the honest X" arm
-    # excludes the "…is/was" form (already caught by the faux-candor framing rule
-    # above) so the two don't double-flag "the honest answer is …".
+    # This family marks claims that advertise their own sincerity. The noun arm
+    # skips the copular form handled by the faux-candor rule above, preventing a
+    # duplicate finding for "the honest answer is …".
     (r"\bthe honest (?:caveat|truth|answer|version)\b(?!\s+(?:is|was)\b)|"
      r"\bto be honest\b|\bin all honesty\b|\bif I'?m honest\b|"
+     r"\b(?:it is )?worth being honest about\b|"
      r"(?:^|[.!?]\s+)honestly,|"
      r"\bis honest about (?:that|this|it)\b",
      "self-qualifying \"honest\" (announced candor)"),
@@ -460,7 +470,7 @@ STRUCTURAL = [
      "abstraction as agent (\"the difference decides\")"),
     # An abstract subject — a field, a sector, a document, a policy, a
     # nominalisation — in the agent slot of a verb that needs a mind: "The
-    # sector asks the child to find it." It hides who is actually doing the
+    # report wants the reader to infer it." It hides who is actually doing the
     # thing, and in a paper meant to lead to a decision the vagueness changes
     # what the sentence claims. → Name the actor: "Almost every organisation in
     # this space waits for a child, a parent or a teacher to approach it first."
@@ -475,12 +485,12 @@ STRUCTURAL = [
      r"refuses?|refused|insists?|insisted|decides?|decided|chooses?|chose|"
      r"hopes?|hoped|cares?|cared|believes?|believed|knows?|knew|"
      r"prefers?|preferred|demands?|demanded|intends?|intended|wishes|wished)\b",
-     "abstract subject, volitional verb (\"the sector asks\")"),
+     "abstract subject, volitional verb (\"the report wants\")"),
     # A clause summed up by a bare demonstrative — "…, and that is the
     # constraint." The referent is the whole preceding clause, so the reader has
     # to reverse-parse to find it, and the tail adds nothing the clause did not
-    # already say. → Put the naming first: "The constraint is that most schools
-    # never enter a single pupil." "the point" is carved out so the sentence-
+    # already say. → Put the naming first: "The constraint is that most branches
+    # never submit a report." "the point" is carved out so the sentence-
     # final "… is the point" pointer (P2, below) stays its single owner.
     (r"[,;]\s+(?:and\s+|but\s+|so\s+)?(?:that|this|it)(?:'s|’s|\s+(?:is|was))\s+"
      r"(?:the(?!\s+point\b)|what|where|why|how)\b[^.!?]{0,40}[.!?]",
@@ -490,17 +500,17 @@ STRUCTURAL = [
     # with no provision attached is the failure to avoid." The reader holds a
     # description in mind before learning what it names, and the instruction
     # arrives last. It is the house style of the aphorism, which asserts by
-    # cadence rather than by argument. → "It is important not to label children
-    # where there is no provision attached."
+    # cadence rather than by argument. → "Do not apply a label without
+    # supporting action."
     # Guards: the subject must be indefinite (a/an) AND carry a relative clause
     # or participial/prepositional modifier; and the predicate must be a
     # definite discourse noun ("is the failure to avoid", "is the real
     # question") or a wh-clause. Genuine glossary definitions predicate an
-    # INDEFINITE noun phrase — "A maths circle is a weekly out-of-class club" —
+    # INDEFINITE noun phrase — "A review board is a group that assesses proposals" —
     # so they never match; the curated predicate list keeps ordinary sentences
     # of the same shape out ("An engineer who works nights is the exception");
     # and the preferred copula-first fix opens on a short definite subject
-    # ("The constraint is that most schools never enter a single pupil"), which
+    # ("The constraint is that most branches never submit a report"), which
     # this rule does not touch by construction.
     (r"(?:^|[.!?]\s+)(?-i:An?)\s+\w+\s+(?:\w+\s+){0,4}?"
      r"(?:with|without|that|which|who|whose|(?-i:[a-z]+(?:ing|ed)))\s+"
@@ -552,8 +562,8 @@ STRUCTURAL = [
      r"idea|notion|belief|hypothesis|supposition|conjecture|claim)\b",
      "\"rests on\" (LLM-ism for \"is based on\")"),
     # "meets" standing in for "encounters/tries/takes up" — an activity or an
-    # abstraction as the object ("almost every child meets running, jumping and
-    # throwing at school", "pupils meet ambiguity early"). Overused, not wrong —
+    # abstraction as the object ("an analyst meets budgeting and forecasting at
+    # work", "readers meet uncertainty early"). Overused, not wrong —
     # advisory. Two guards keep the ordinary senses out. The object must be a
     # lowercase gerund — (?-i: …) survives the re.I the scanner passes, so
     # "meets Reading at home" is safe — or one of the listed abstract nouns; and
@@ -574,12 +584,11 @@ STRUCTURAL = [
      r"(?=\s*[,.;:]|\s+(?:at|in|on|for|as|from|when|before|during|through|again|"
      r"early|later|only)\b)",
      "\"meets\" (for \"encounters/tries\")"),
-    # Two abstractions "meeting" each other — "whether a child's talents meet
-    # the opportunity to develop them", "the policy met the reality of school
-    # budgets". Same family as the abstract-subject rules: nothing without a
+    # Two abstractions "meeting" each other — "whether ambition meets the
+    # reality of limited time", "the proposal met the reality of a small
+    # budget". Same family as the abstract-subject rules: nothing without a
     # body is in a position to meet anything, and the sentence names no one who
-    # does the meeting. → Say what happens between them: "whether a child ever
-    # gets the chance to develop their talents". Advisory (P2).
+    # does the meeting. → Name what the team can deliver. Advisory (P2).
     #
     # Three guards keep the ordinary senses out. Both sides must come from the
     # abstraction lists; the object must carry a determiner, so the bare-noun
@@ -601,7 +610,7 @@ STRUCTURAL = [
      r"possibilit(?:y|ies)|world|limits|talents?|curiosity|enthusiasm)"
      r"(?=\s*[,.;:]|\s+(?:of|in|for|to|that|which|who|when|where|as|with|and|"
      r"but|it|they|at|on|by|from)\b|\s*$)",
-     "abstractions \"meet\" (\"talents meet the opportunity\")"),
+     "abstractions \"meet\" (\"ambition meets reality\")"),
     # "carries" standing in for "shows/demonstrates/reveals" — an abstract
     # lesson or meaning as the object ("so sport carries more than one lesson").
     # Advisory. Only the listed abstract objects fire, so every literal and
@@ -686,20 +695,35 @@ STRUCTURAL = [
      "vague-metaphor \"the shape of\""),
     (r"\bthe (honest|hard|real|necessary|key|whole|central|difficult) concession\b",
      "concession framing"),
+    # A negated definition followed by a positive restatement of the same noun
+    # phrase: "X is not ... the approved one. It is the approved one, ...". This
+    # often adds cadence rather than content, but can be deliberate rhetoric,
+    # so it is advisory. Provenance: a private human-edit audit, 2026-08-13.
+    (r"\bis not\b[^.!?]{0,60}?\b((?:the|a|an)\s+"
+     r"(?:[A-Za-z-]+\s+){0,3}[A-Za-z-]+)[.!?]\s+It is \1\b",
+     "cross-sentence antithesis restatement"),
+    # Process notes that leak a previous drafting round into finished prose.
+    # This is intentionally narrow: legitimate citations such as "the previous
+    # paper found" do not match. Advisory because draft history can itself be
+    # the subject of a document.
+    (r"\b(?:earlier|previous|prior|last) drafts?\s+"
+     r"(?:made|left|framed|treated|called|under[- ]?weighted|over[- ]?claimed)\b|"
+     r"\bwhat changed since (?:the )?(?:last|previous|earlier) (?:draft|paper|version)\b|"
+     r"\breferences carried (?:over )?from draft\b",
+     "draft-process self-reference"),
     # A run of three+ abstract infinitives ("the ability to hold …, to tell …,
     # and to keep …") — a nominalized triad with nothing concrete in it.
     (r"\bto \w+\b[^,.?!]{2,60}, to \w+\b[^,.?!]{2,60},?\s*(?:and )?to \w+",
      "abstract infinitive triad (\"the ability to A, to B, to C\")"),
     # The physical half of the abstract-subject rule above: an abstraction doing
-    # something that needs a body — "Maths reaches only around 37% of schools",
-    # "The census died with the policy". Advisory rather than P1, because
+    # something that needs a body — "The strategy reaches 37% of branches",
+    # "The survey died with the programme". Advisory rather than P1, because
     # institutional metonymy with a physical verb is often idiomatic, whereas
     # nothing without a mind can want or refuse. → Name the actor and the
-    # number: "In 2024–25 the Senior Mathematical Challenge was sat by 96,202
-    # pupils in 2,127 schools, about 37% of UK secondaries."
+    # number: "Last year, 74 of 200 branches adopted the strategy, or 37%."
     # "touches on/upon" belongs to the indicate/address soft-verb rule and
     # "builds on/upon" is the ordinary idiom, so both are excluded. "has" is
-    # deliberately absent — far too common to flag ("Computing has no ladder"
+    # deliberately absent — far too common to flag ("The service has no route"
     # has to be caught by a reader, not a regex).
     # "reach" also carries a family of ordinary idioms with an abstract subject
     # — "the system reached capacity", "the negotiation reached agreement" — so
@@ -714,7 +738,7 @@ STRUCTURAL = [
      r"walks?|walked|waits?|waited|owns?|owned|dies|died|grabs?|grabbed|"
      r"listens?|listened|watch(?:es|ed)|pushes?|pushed|pulls?|pulled|"
      r"knocks?|knocked|climbs?|climbed)\b",
-     "abstract subject, physical verb (\"maths reaches 37% of schools\")"),
+     "abstract subject, physical verb (\"strategy reaches 37% of branches\")"),
     # Non-restrictive ", which" whose antecedent is the whole preceding clause
     # rather than a noun — "The programme was closed in 2010, which is what
     # makes this hard to measure." → Subordinate it and name the cause:
@@ -745,10 +769,10 @@ STRUCTURAL = [
 # families to P1 — including the antithesis shapes, which are left at their
 # existing severity on their own.
 SENTENCE_CLUSTER_FAMILIES = {
-    "abstract subject, volitional verb (\"the sector asks\")": "abstract-noun-as-actor",
-    "abstract subject, physical verb (\"maths reaches 37% of schools\")": "abstract-noun-as-actor",
+    "abstract subject, volitional verb (\"the report wants\")": "abstract-noun-as-actor",
+    "abstract subject, physical verb (\"strategy reaches 37% of branches\")": "abstract-noun-as-actor",
     "abstraction as agent (\"the difference decides\")": "abstract-noun-as-actor",
-    "abstractions \"meet\" (\"talents meet the opportunity\")": "abstract-noun-as-actor",
+    "abstractions \"meet\" (\"ambition meets reality\")": "abstract-noun-as-actor",
     "trailing demonstrative summary (\"…, and that is the constraint\")": "bare-pronoun-reference",
     "clausal \", which\" reference": "bare-pronoun-reference",
     "definition-last inversion (\"A label … is the failure to avoid\")": "definition-last",
