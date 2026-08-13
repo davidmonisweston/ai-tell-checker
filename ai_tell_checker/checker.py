@@ -53,6 +53,11 @@ EMDASH_PER1K_DEFAULT_MAX = 1.0    # cap on CLOSED em-dashes (word—word); total
 EMDASH_MIN_WORDS = 200            # punctuation rates are noise on short passages
 ANAPHORA_RUN_MIN = 3              # consecutive sentences opening on the same word
 ABSTRACTION_PROXY_MIN = 2        # distinct abstraction-stacking proxies in one sentence
+# The next three checks were added from a user-adjudicated LLM draft on
+# 2026-08-13; public regression tests use synthetic prose rather than source text.
+CLAUSE_CHAIN_MIN_WORDS = 35      # short sentences can carry several links without overload
+CLAUSE_CHAIN_MIN_LINKS = 3       # temporal/causal/coordinating links in one long sentence
+MIXED_METAPHOR_PROXY_MIN = 3     # distinct physical metaphor families in one sentence
 
 # Surface proxies for abstraction-stacking (the "What remains after the
 # concession is structural rather than capability-dependent" smell). Each is
@@ -69,6 +74,47 @@ _ABSTRACTION_PROXIES = [
     (re.compile(r"\b\w+ rather than \w+", re.I),
      "\"X rather than Y\" contrast"),
 ]
+
+# Individually conventional metaphors that become hard to follow when several
+# incompatible physical models are applied to thought or capability in one
+# sentence. The cluster is advisory; no proxy is criticised on its own.
+_METAPHOR_PROXIES = [
+    (re.compile(r"\b(?:tools?|systems?|models?|software)\s+(?:\w+\s+){0,2}"
+                r"(?:takes?|took|taken)\s+over\b[^.!?]{0,50}\b"
+                r"(?:thinking|reasoning|judg(?:e)?ment|attention|work|task)\b", re.I),
+     "takeover"),
+    (re.compile(r"\b(?:piece|slice|layer|fragment)\s+of\s+"
+                r"(?:thinking|reasoning|judg(?:e)?ment|attention|understanding)\b", re.I),
+     "fragment"),
+    (re.compile(r"\b(?:build|builds|building|built|construct(?:s|ed|ing)?)\s+"
+                r"(?:the |a |an |their |his |her )?"
+                r"(?:capability|skill|understanding|knowledge)\b|"
+                r"\b(?:capability|skill|understanding|knowledge)\s+"
+                r"(?:under|underneath|beneath)\b", re.I),
+     "construction/spatial"),
+    (re.compile(r"\boffload(?:s|ed|ing)?\s+(?:the |a |an |some )?"
+                r"(?:work|effort|thinking|reasoning|judg(?:e)?ment|task)\b|"
+                r"\b(?:work|effort|thinking|reasoning|capability|skill)\s+"
+                r"(?:is|was|be|been)\s+(?:not\s+)?offloaded\b", re.I),
+     "load"),
+    (re.compile(r"\b(?:feel|feels|felt|sense|senses|sensed|see|sees|saw)\s+"
+                r"the\s+(?:difference|distinction)\b", re.I),
+     "sensory"),
+]
+
+_CLAUSE_LINK = re.compile(
+    r"\b(?:although|because|before|after|when|whenever|while|whereas|if|unless|"
+    r"until|once|since|therefore|thereby|thus|hence)\b|"
+    r"[,;]\s+(?:and|but|so|yet)\b|[—–]\s*(?:and|but|so|yet)\b",
+    re.I,
+)
+
+_UNANCHORED_DIFFERENCE = re.compile(
+    r"\b(?:cannot|can['’]t|could not|couldn['’]t|(?:is|are|was|were) unable to)\s+"
+    r"(?:feel|see|sense|recognize|recognise|tell|detect|understand)\s+"
+    r"the difference\b(?!\s+(?:between|in|from)\b)",
+    re.I,
+)
 
 # Zero-width / bidi codepoints can be obfuscation or copy-paste residue in the
 # English prose this linter targets. A leading BOM is exempted (editor artifact),
@@ -120,6 +166,7 @@ STRUCTURAL_P2 = {
     "\"worth naming as\" endorsement",
     "unanchored abstract-value subject (\"the lasting value comes …\")",
     "vague-metaphor \"the shape of\"",
+    "vague-metaphor \"the answer has a shape\"",
     "concession framing",
     "abstract infinitive triad (\"the ability to A, to B, to C\")",
     "abstract subject, physical verb (\"strategy reaches 37% of branches\")",
@@ -127,6 +174,11 @@ STRUCTURAL_P2 = {
     "pseudo-cleft (\"What X needs is Y\")",
     "cross-sentence antithesis restatement",
     "draft-process self-reference",
+    "vague internal cross-reference (\"as this section describes\")",
+    "reader-directed evidence interpretation (\"Read it for …\")",
+    "repetitive vague attribution (\"authors say so, and say\")",
+    "unclear evidence comparison (\"same count of the evidence\")",
+    "vague internal evidence reference (\"evidence we have been describing\")",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -490,6 +542,84 @@ def scan_credibility(text: str) -> list:
     return out
 
 
+# Paragraph-level contradictions between a review's stated methods and the
+# conclusion drawn from it. These are co-occurrence rules rather than isolated
+# phrase bans: each limitation is ordinary and useful prose on its own.
+_NO_QUALITY_APPRAISAL = re.compile(
+    r"\b(?:(?:did|does)\s+not\s+(?:assess|appraise|evaluate|rate)\s+"
+    r"(?:the\s+)?(?:included\s+)?stud(?:y|ies)(?:['’]s)?\s+quality|"
+    r"(?:assesses?|appraises?|evaluates?|rates?)\s+no\s+"
+    r"stud(?:y|ies)(?:['’]s)?\s+quality)\b",
+    re.I,
+)
+_QUALITY_CONCLUSION = re.compile(
+    r"\b(?:therefore|thus|hence|overall|this\s+(?:shows|demonstrates|means|"
+    r"indicates|proves))\b[^.!?]{0,180}?\b(?:little\s+(?:good\s+)?|limited\s+|"
+    r"weak\s+|poor\s+|thin\s+|strong\s+|good\s+|high[- ]quality\s+|"
+    r"low[- ]quality\s+)evidence\b",
+    re.I,
+)
+_SELECTIVE_REVIEW = re.compile(
+    r"\b(?:exclud(?:e|es|ed|ing)\s+(?:studies\s+)?(?:that\s+)?"
+    r"(?:report(?:ed|ing)?\s+)?only\s+benefits|"
+    r"inclusion\s+criteria[^.!?]{0,100}?requir(?:e|es|ed|ing)[^.!?]{0,60}?"
+    r"negative\s+(?:effects?|outcomes?|results?))\b",
+    re.I,
+)
+_REPRESENTATIVE_CONCLUSION = re.compile(
+    r"\b(?:(?:provides?|gives?|offers?|produces?|is|constitutes?)\s+"
+    r"(?:an?\s+)?(?:balanced|representative)\s+(?:estimate|account|picture|map|sample)|"
+    r"(?:estimates?|shows?|demonstrates?|establishes?)\s+[^.!?]{0,60}?"
+    r"(?:the\s+)?prevalence\b|"
+    r"(?:negative\s+effects?|harms?)\s+(?:are|were)\s+"
+    r"(?:common|prevalent|rare|uncommon))\b",
+    re.I,
+)
+_INFERENCE_NEGATION = re.compile(
+    r"\b(?:cannot|can't|could not|couldn't|does not|doesn't|did not|didn't|"
+    r"should not|shouldn't|must not|is not|isn't|are not|aren't|unable to|"
+    r"not able to|not intended to)\b",
+    re.I,
+)
+
+
+def _inference_is_negated(paragraph: str, match: re.Match) -> bool:
+    """Whether the apparent conclusion is actually a warning not to draw it."""
+    sentence_start = max(
+        paragraph.rfind(".", 0, match.start()),
+        paragraph.rfind("!", 0, match.start()),
+        paragraph.rfind("?", 0, match.start()),
+    ) + 1
+    return bool(_INFERENCE_NEGATION.search(paragraph[sentence_start:match.end()]))
+
+
+def scan_review_limit_contradictions(text: str) -> list:
+    """Find conclusions that exceed limitations stated in the same paragraph."""
+    out = []
+    for paragraph in re.split(r"\n\s*\n", text):
+        flat = _flatten(paragraph)
+        quality_limit = _NO_QUALITY_APPRAISAL.search(flat)
+        if quality_limit:
+            conclusion = _QUALITY_CONCLUSION.search(flat, quality_limit.end())
+            if conclusion and not _inference_is_negated(flat, conclusion):
+                out.append(Finding(
+                    "P1", "credibility",
+                    "quality conclusion despite no quality appraisal",
+                    _snippet(flat, conclusion),
+                ))
+
+        selection_limit = _SELECTIVE_REVIEW.search(flat)
+        if selection_limit:
+            conclusion = _REPRESENTATIVE_CONCLUSION.search(flat, selection_limit.end())
+            if conclusion and not _inference_is_negated(flat, conclusion):
+                out.append(Finding(
+                    "P1", "credibility",
+                    "representative conclusion from selectively included studies",
+                    _snippet(flat, conclusion),
+                ))
+    return out
+
+
 def scan_tier1(text: str, nwords: int, allow=None, soft=None, soft_rate_max=0.6) -> list:
     allow = allow or set()
     soft = soft or set()
@@ -616,6 +746,64 @@ def scan_abstraction_stacking(text: str) -> list:
     return out
 
 
+def scan_clause_chain(text: str) -> list:
+    """Flag long sentences that make the reader retain too many logical links.
+
+    Length alone is not the problem. This advisory requires both 35+ words and
+    at least three temporal, causal, concessive, or coordinating links.
+    """
+    flat = _flatten(text)
+    out = []
+    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+        nwords = len(re.findall(r"[A-Za-z][A-Za-z'\-]*", sentence))
+        links = _CLAUSE_LINK.findall(sentence)
+        if nwords >= CLAUSE_CHAIN_MIN_WORDS and len(links) >= CLAUSE_CHAIN_MIN_LINKS:
+            out.append(Finding(
+                "P2", "structural", "clause-chain overload",
+                f"{nwords} words, {len(links)} logical links — {sentence[:60].strip()}…",
+            ))
+    return out
+
+
+def scan_mixed_metaphor_cluster(text: str) -> list:
+    """Surface incompatible physical metaphors stacked over abstractions.
+
+    Each proxy is ordinary English by itself. Three distinct families in one
+    sentence are enough to ask whether the writer has made the mechanism harder
+    to picture rather than easier.
+    """
+    flat = _flatten(text)
+    out = []
+    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+        hits = [label for pattern, label in _METAPHOR_PROXIES if pattern.search(sentence)]
+        if len(hits) >= MIXED_METAPHOR_PROXY_MIN:
+            out.append(Finding(
+                "P2", "structural", "mixed-metaphor cluster",
+                f"{len(hits)} families: {', '.join(hits)} — {sentence[:60].strip()}…",
+            ))
+    return out
+
+
+def scan_unanchored_comparison(text: str) -> list:
+    """Find inability to perceive "the difference" when neither side is named."""
+    flat = _flatten(text)
+    out = []
+    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+        match = _UNANCHORED_DIFFERENCE.search(sentence)
+        if not match:
+            continue
+        # "Both" and an explicit comparison verb usually supply recoverable
+        # alternatives earlier in the sentence even without "between X and Y".
+        before = sentence[:match.start()]
+        if re.search(r"\bboth\b|\bcompar(?:e|ed|ing)\b", before, re.I):
+            continue
+        out.append(Finding(
+            "P2", "structural", "unanchored comparison (\"the difference\")",
+            _snippet(sentence, match),
+        ))
+    return out
+
+
 def scan_pronoun_reference(text: str) -> list:
     """Advisory (P2) scans for a clause picked up by a bare pronoun.
 
@@ -727,6 +915,50 @@ _ABSOLUTE_DISCHARGE = re.compile(
     r"|\b\w+,\s+\w+,\s+(?:and|or)\b"      # enumerated list discharging the claim
 )
 
+_STACKED_ABSOLUTE = re.compile(
+    r"\b(?:always|never|cannot|can['’]t|could not|couldn['’]t|inevitably|"
+    r"necessarily|impossible)\b",
+    re.I,
+)
+_CAUSAL_LINK = re.compile(
+    r"\b(?:because|therefore|thus|hence|so that|when|if|then|means? that|"
+    r"leads? to|results? in)\b",
+    re.I,
+)
+_HUMAN_COGNITIVE_CONTEXT = re.compile(
+    r"\b(?:child|children|student|students|pupil|pupils|person|people|reader|"
+    r"readers|learner|learners|worker|workers|patient|patients|they|he|she|"
+    r"learn|learns|learned|learnt|learning|think|thinking|reasoning|understand|"
+    r"understanding|recognize|recognise|feel|skill|skills|capability|capabilities|"
+    r"develop|develops|developed|forming|formed)\b",
+    re.I,
+)
+
+
+def _is_stacked_causal_absolute(sentence: str) -> bool:
+    """Whether a sentence makes multiple absolute human/cognitive causal claims."""
+    return (
+        len(_STACKED_ABSOLUTE.findall(sentence)) >= 2
+        and bool(_CAUSAL_LINK.search(sentence))
+        and bool(_HUMAN_COGNITIVE_CONTEXT.search(sentence))
+        and not bool(_ABSOLUTE_DISCHARGE.search(sentence))
+    )
+
+
+def scan_stacked_causal_absolutes(text: str) -> list:
+    """Raise stacked, unsupported human/cognitive causal absolutes to P1."""
+    flat = _flatten(text)
+    out = []
+    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+        if _is_stacked_causal_absolute(sentence):
+            terms = _STACKED_ABSOLUTE.findall(sentence)
+            out.append(Finding(
+                "P1", "credibility", "stacked causal absolutes",
+                f"{len(terms)} absolutes ({', '.join(terms)}) — "
+                f"{sentence[:60].strip()}…",
+            ))
+    return out
+
 
 def scan_absolutes(text: str) -> list:
     """Surface sweeping-absolute hyperbole for review (P2). One finding per
@@ -735,6 +967,8 @@ def scan_absolutes(text: str) -> list:
     sents = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat)
     out, seen = [], set()
     for s in sents:
+        if _is_stacked_causal_absolute(s):
+            continue  # the stronger P1 rule owns this sentence
         if _ABSOLUTE_DISCHARGE.search(s):
             continue
         for pat, label in _ABSOLUTE_PATTERNS:
@@ -858,6 +1092,8 @@ def run(text: str, profile=None, quick: bool = False):
     soft_rate = profile.soft_rate_per1k_max if profile else 0.6
     findings += scan_tier1(scan_text, m["words"], allow=allow, soft=soft, soft_rate_max=soft_rate)
     findings += scan_structural(scan_text, m["words"])
+    findings += scan_stacked_causal_absolutes(scan_text)  # P1: credibility gate
+    findings += scan_review_limit_contradictions(scan_text)  # P1: paragraph-level evidence gate
     findings += scan_sentence_clusters(scan_text)   # P1: runs in quick mode too
 
     # Em-dash frequency is model-, genre-, and house-style-dependent. It is an
@@ -877,6 +1113,9 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_tier3(scan_text, m["words"])
         findings += scan_anaphora(scan_text)
         findings += scan_abstraction_stacking(scan_text)
+        findings += scan_clause_chain(scan_text)
+        findings += scan_mixed_metaphor_cluster(scan_text)
+        findings += scan_unanchored_comparison(scan_text)
         findings += scan_soft_verbs(scan_text)
         findings += scan_meet_overuse(scan_text)
         findings += scan_pronoun_reference(scan_text)

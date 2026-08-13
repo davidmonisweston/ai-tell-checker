@@ -80,8 +80,8 @@ TIER1 = [
     (r"\brobust\w*\b", "robust"),
     (r"\bcomprehensive\w*\b", "comprehensive"),
     (r"\bcutting[- ]edge\b", "cutting-edge"),
-    # "high-leverage opportunity" is an established adjective, and a confirmed
-    # human edit in the first local corpus. Keep flagging the managerial verb
+    # "high-leverage opportunity" is an established adjective, supported by a
+    # confirmed human edit in a private audit. Keep flagging the managerial verb
     # ("leverage the platform") while exempting that narrow construction.
     (r"(?<!high-)(?<!high )\bleverag(e|es|ed|ing)\b", "leverage"),
     (r"\bpivotal\b", "pivotal"),
@@ -223,7 +223,7 @@ _ABSTRACT_SUBJECT = (
     r"(?!(?:" + _HUMAN_NOMINALISATIONS + r")\b)"
     r"(?:sector|industry|field|discipline|subject|curriculum|syllabus|system|"
     r"programme|program|policy|policies|census|scheme|initiative|strategy|"
-    r"pipeline|pathway|landscape|literature|research|evidence|report|paper|"
+    r"pipeline|pathway|landscape|literature|research|evidence|report|paper|matrix|"
     # "market" and "economy" are absent on purpose: "the market decides" is
     # conventional personification, exempted by the abstraction-as-agent rule
     # below, and the two rules must not disagree.
@@ -300,6 +300,24 @@ STRUCTURAL = [
     (r"\bwhen it comes to\b", "\"when it comes to\""),
     (r"\bthat (being )?said\b", "\"that said\""),
     (r"\bplays?\s+an?\s+(vital|key|crucial|pivotal|significant)\s+role\b", "\"plays a … role\""),
+    # A bounded research count followed by a bare proportional quantifier. In
+    # "only two studies … and most fail", readers cannot tell whether "most"
+    # means most of the two, most included studies, or most studies generally.
+    # An explicit noun or denominator after the quantifier does not match.
+    # Observed in model-assisted draft review, 2026-08-13.
+    (r"\b(?:only\s+)?(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+"
+     r"(?:included\s+)?(?:studies|trials|papers|analyses)\b[^.!?]{0,120}?"
+     r",\s+and\s+(?:that\s+)?(?:most|many|few|some|several)\s+"
+     r"(?:fail|failed|do|does|did|lack|lacked|omit|omitted|exclude|excluded|"
+     r"include|included|report|reported|disaggregate|disaggregated)\b",
+     "ambiguous research quantifier (\"most\" of what?)"),
+    # "Anywhere" silently turns the bounded output of a literature search into
+    # a universal statement about the field. A named geographical restriction
+    # ("anywhere in Wales") is concrete enough to stay out.
+    (r"\bonly\s+(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+"
+     r"(?:studies|trials|papers|analyses)\s+anywhere\b"
+     r"(?!\s+(?:in|within|across)\b)",
+     "unbounded research scope (\"only two studies anywhere\")"),
     # "Here is/Here's the <curated abstract noun>" — announcing a point instead
     # of making it. Curated nouns + trailing punctuation keep "Here is the report
     # you asked for" and "the gap in the fence" (literal) out.
@@ -336,6 +354,29 @@ STRUCTURAL = [
      r"confers?|establishes?) (you |them |us )?(the |it )?"
      r"(credibility|standing|authority|legitimacy|licen[sc]e|permission|a hearing|the right)\b",
      "meta-rhetorical narration (\"earns the credibility to …\")"),
+    # Appended first-person commentary about the writer's unwillingness to rely
+    # on a claim. The preceding clause already states the evidential limit, so
+    # this coda performs caution instead of adding a proposition. First person,
+    # a comma boundary, deictic objects and the say/admit-v-rely contrast keep
+    # ordinary comparisons out. Observed in model-assisted draft review,
+    # 2026-08-13.
+    (r",\s+(?:and\s+)?I(?:'d| would) rather\s+"
+     r"(?:say|admit|acknowledge|concede)(?:\s+(?:so|that|this))?\s+than\s+"
+     r"(?:lean|rely|rest|depend)\s+on\s+(?:it|that|this)\b",
+     "meta-rhetorical non-reliance coda"),
+    # Four-part inference cluster: an agentless reading, a generically named
+    # mechanism, an exactness booster, and a content-free reference to the
+    # document itself. Each component can be defensible alone; together they
+    # turn a reported result into self-validating proof without naming the
+    # causal proposition. Kept narrow enough for the generic P1 gate.
+    (r",\s+which\s+(?:reads?\s+as|looks?\s+like|appears?\s+to\s+(?:show|confirm))\s+"
+     r"(?:the|this|that)\s+(?:(?:proposed|underlying|causal|claimed)\s+){0,2}"
+     r"(?:mechanism|process|account|explanation)\s+"
+     r"(?:working|operating|playing\s+out|holding)\b[^.!?]{0,40}?"
+     r"\b(?:exactly|precisely|just)\s+as\s+(?:this|the)\s+"
+     r"(?:section|chapter|essay|article|argument|account)\s+"
+     r"(?:describes?|explains?|sets?\s+out|shows?|argues?)\b",
+     "self-confirming mechanism coda (\"reads as … exactly as this section describes\")"),
     # Demonstrative announcement: "That last point is …", "This key idea is …".
     # Requires that/this + a selector + a discourse noun, so "The first point is
     # valid" and "This idea is worth it" don't trip it.
@@ -379,6 +420,18 @@ STRUCTURAL = [
     (r"\bconsistently (shown|demonstrated|found|documented|reported|observed|"
      r"replicated|confirmed)\b",
      "evidence-strength claim (show, don't tell)"),
+    # Vague synthesis: a count of sources is not the shared finding. This is
+    # intentionally limited to a sentence-final "same way/direction" claim;
+    # a colon or clause that goes on to name the result is left alone. A
+    # trailing citation does not supply the missing semantic content. Observed
+    # in model-assisted draft review, 2026-08-13.
+    (r"(?:^|[.!?]\s+)(?![^.!?]{0,50}\b(?:arrows?|signs?|pointers?)\b)"
+     r"[^.!?]{0,45}?\b(?:two|three|four|five|six|seven|eight|nine|ten|\d+|several|multiple|many|"
+     r"these|those)\s+(?:studies|trials|analyses|papers)\b[^.!?;:]{0,90}?"
+     r"\bpoint(?:s|ed|ing)?\s+(?:in\s+)?the same\s+(?:way|direction)\b"
+     r"(?:\s*(?:\([^.!?]{1,100}\)|\[[^\]]{1,100}\]))?\s*"
+     r"(?=[.!?](?:\s|$)|$)",
+     "vague evidence synthesis (\"studies point the same way\")"),
     (r"\ba growing body of (evidence|research|literature|work|scholarship|data|studies)\b",
      "evidence-strength claim (show, don't tell)"),
     (r"\b(study after study|paper after paper|trial after trial|experiment after experiment)\b",
@@ -457,8 +510,9 @@ STRUCTURAL = [
      r"asymmetry|mismatch|divide|split|tension|question|answer|point|choice|"
      r"framing|wording|label|logic|definition|category|comparison|analogy|"
      r"ordering|sequence|shape|structure) "
+     r"(?:(?:can|could|may|might|must|shall|should|will|would) )?"
      r"(?:decides?|decided|dictates?|dictated|insists?|refuses?|chooses?|chose|"
-     r"knows?|knew|cares?|prefers?|wants?)\b"
+     r"knows?|knew|cares?|prefers?|wants?|expects?|expected)\b"
      r"|\b(?:the|this|that|such a|a|an) (?:\w+ ){0,2}"
      r"(?:difference|differences|distinction|distinctions|gap|gaps|contrast|"
      r"asymmetry|mismatch|divide|split|tension|question|answer|point|choice|"
@@ -470,8 +524,9 @@ STRUCTURAL = [
      "abstraction as agent (\"the difference decides\")"),
     # An abstract subject — a field, a sector, a document, a policy, a
     # nominalisation — in the agent slot of a verb that needs a mind: "The
-    # report wants the reader to infer it." It hides who is actually doing the
-    # thing, and in a paper meant to lead to a decision the vagueness changes
+    # report wants the reader to infer it" or "the matrix should expect it". It
+    # hides who is actually doing the thing, and in a paper meant to lead to a
+    # decision the vagueness changes
     # what the sentence claims. → Name the actor: "Almost every organisation in
     # this space waits for a child, a parent or a teacher to approach it first."
     # Conventional metonymy with verbs of stating or showing is NOT a tell and
@@ -480,11 +535,16 @@ STRUCTURAL = [
     # not the subject: documents may state, they may not walk. "asks whether/if/
     # what/how/why" is the stating sense and is excluded too.
     (_ABSTRACT_SUBJECT + r"\s+"
+     r"(?:(?:can|could|may|might|must|shall|should|will|would)\s+)?"
      r"(?:wants?|wanted|asks?(?!\s+(?:whether|if|what|how|why|which|about)\b)|"
      r"asked(?!\s+(?:whether|if|what|how|why|which|about)\b)|"
      r"refuses?|refused|insists?|insisted|decides?|decided|chooses?|chose|"
      r"hopes?|hoped|cares?|cared|believes?|believed|knows?|knew|"
-     r"prefers?|preferred|demands?|demanded|intends?|intended|wishes|wished)\b",
+     r"prefers?|preferred|demands?|demanded|intends?|intended|wishes|wished|"
+     r"expect(?:s|ed)?(?!\s+(?:(?:an?|the|this|that|\d+|one|two|three|four|"
+     r"five|several|multiple)\s+)?"
+     r"(?:inputs?|data|vectors?|matri(?:x|ces)|arrays?|tensors?|values?|"
+     r"arguments?|parameters?|fields?|columns?|rows?|formats?|schemas?|types?)\b))\b",
      "abstract subject, volitional verb (\"the report wants\")"),
     # A clause summed up by a bare demonstrative — "…, and that is the
     # constraint." The referent is the whole preceding clause, so the reader has
@@ -521,6 +581,14 @@ STRUCTURAL = [
      r"worr(?:y|ies)|concerns?|priorit(?:y|ies)|tests?|things?|reasons?|"
      r"catch|tell)\b)",
      "definition-last inversion (\"A label … is the failure to avoid\")"),
+    # A qualification turned into a self-important coda: "The verdict is
+    # hedged, and the hedge is the point." The second clause repeats rather
+    # than explains the qualification. This narrow lexical arm is P1; the more
+    # general sentence-final "is the point" pointer remains advisory below.
+    # Provenance: user-adjudicated LLM revision, 2026-08-13.
+    (r"\b(?:the\s+)?hedg(?:e|ing)\s+(?:is|was)\s+the point\b"
+     r"(?=\s*[.!?]|\s*$)",
+     "qualification-as-point coda (\"the hedge is the point\")"),
     # --- Advisory (P2) shapes: softer/higher-FP; see checker.STRUCTURAL_P2. ---
     # Bare "dissolve" (verb overuse) — advisory. Guards: literal dissolving
     # ("dissolved in/into water") is excluded, and the abstract-object form is
@@ -532,7 +600,7 @@ STRUCTURAL = [
     # Bare pointer "… is the point." — announcing the point instead of making it.
     # Sentence-final only (trailing ./!/? or end), so "is the point of X" is left
     # alone. Advisory; the "worth being precise/naming" forms above are the P1 arm.
-    (r"\bis the point\b(?=\s*[.!?]|\s*$)",
+    (r"(?<!the hedge )(?<!hedging )\bis the point\b(?=\s*[.!?]|\s*$)",
      "\"is the point\" pointer"),
     # Abstract "travels/carries/comes with it" — the stock way to bolt a qualifier
     # onto a claim ("the honest caveat travels with it"). Advisory.
@@ -634,6 +702,38 @@ STRUCTURAL = [
      r"in the sections? (?:below|that follow)|throughout what follows|"
      r"as we'?ll see)\b|everything below(?=\s*[.,;:]|\s*$)",
      "meta-navigation pointer"),
+    # Reader directions standing in for the substantive use or limitation of a
+    # source. Narrow abstract objects keep ordinary instructions ("read it for
+    # class") out. Advisory because the imperative can be deliberate rhetoric.
+    (r"(?:^|[.!?]\s+)Read\s+(?:it|this|the\s+(?:review|study|paper|evidence))\s+"
+     r"(?:for\s+(?:absences?|gaps?|omissions?|coverage|signals?|patterns?)|"
+     r"as\s+(?:an?\s+)?(?:map|guide|survey|account|estimate))\b|"
+     r"(?:^|[.!?]\s+)Read\s+(?:that|this)\s+way\b",
+     "reader-directed evidence interpretation (\"Read it for …\")"),
+    # Repeated attribution with a deictic "so" makes the reader recover both
+    # the claim and the speaker. State the limitation once and attach the quote.
+    (r"\b(?:the|its|their)\s+authors?\s+say\s+so,\s+and\s+say\b",
+     "repetitive vague attribution (\"authors say so, and say\")"),
+    # A count needs a countable unit. "Evidence" is a mass noun and the
+    # backwards pointer compounds the problem; "the same count of studies" is
+    # intentionally clean.
+    (r"\bthe\s+same\s+(?:count|number|total)\s+of\s+(?:the\s+)?"
+     r"(?:evidence|research|literature|findings?|results?)\b",
+     "unclear evidence comparison (\"same count of the evidence\")"),
+    (r"\b(?:evidence|research|literature|findings?|results?)\s+"
+     r"(?:we|this\s+(?:section|chapter|article|review))\s+"
+     r"(?:have|has|'ve|'s)\s+been\s+"
+     r"(?:describing|discussing|considering|reviewing|covering)\b",
+     "vague internal evidence reference (\"evidence we have been describing\")"),
+    # An internal reference with no content and no usable destination. This is
+    # advisory because a nearby heading may occasionally make "this section"
+    # recoverable. Numbered references and verbs followed by a named object are
+    # excluded: "as Section 4 explains" and "as this section describes the
+    # sampling procedure" both give the reader somewhere concrete to go.
+    (r"\bas\s+(?:this|the)\s+(?:section|chapter|essay|article|argument|account)\s+"
+     r"(?:describes?|explains?|sets?\s+out|shows?|argues?|notes?|presents?)"
+     r"(?=\s*[,;.!?)]|\s*$)",
+     "vague internal cross-reference (\"as this section describes\")"),
     # Announcing the argument before making it — "Three claims here, and they are
     # worth keeping apart", "Two things follow", "The argument has three parts",
     # "Let me take these in turn". A signpost is legitimate once; LLM prose lays
@@ -693,6 +793,15 @@ STRUCTURAL = [
     (r"\bthe (shape|form|contour|contours|texture|fabric|architecture|geometry|"
      r"grain|silhouette|topology) of\b",
      "vague-metaphor \"the shape of\""),
+    # The inverse of "the shape of X": a discourse abstraction said to "have a
+    # shape" without naming an actual form or pattern. Concrete geometry and
+    # precise "shape of a triangle/distribution" uses stay out.
+    (r"\b(?:the|this|that|an?)\s+"
+     r"(?:answer|argument|case|claim|conclusion|evidence|finding|result|verdict|"
+     r"idea|question)\s+(?:has|had|takes?|took|assumes?|assumed)\s+"
+     r"(?:an?|the)\s+(?:(?:clear|distinctive|expected|familiar)\s+)?shape\b"
+     r"(?!\s+of\b)",
+     "vague-metaphor \"the answer has a shape\""),
     (r"\bthe (honest|hard|real|necessary|key|whole|central|difficult) concession\b",
      "concession framing"),
     # A negated definition followed by a positive restatement of the same noun

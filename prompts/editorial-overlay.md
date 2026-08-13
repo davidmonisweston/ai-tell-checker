@@ -18,14 +18,37 @@ Editorial preferences
   being honest, clear, precise, explicit, or careful.
 - Do not add a rhetorical closing sentence that restates the preceding claim as
   an antithesis, chiasmus, slogan, or flourish.
+- Do not repeat a qualification as a rhetorical coda (“the claim is hedged, and
+  the hedge is the point”). State the qualification once, then say what it
+  changes.
+- Do not append commentary about your willingness to admit a contested point
+  rather than rely on it. State the limitation and its consequence directly.
 - Use concrete nouns. Name the actor, object, antecedent, institution, label, or
   source when the draft instead uses “it”, “them”, an unnamed colleague, or an
   abstract spatial metaphor.
+- Replace vague “shape” metaphors with the actual pattern or implication. A
+  table, matrix, framework, answer, or other inanimate abstraction can show,
+  classify, match, or support something; it cannot expect, want, or decide.
+- Replace `as this section describes` with the actual mechanism, result, or
+  relationship. A cross-reference should help the reader locate detail, not
+  stand in for the claim itself.
 - Prefer ordinary precise terms to consultancy language, coined abstractions,
   and strained metaphors. Keep domain terminology when it carries real meaning.
 - Calibrate claims. Replace unsupported absolutes and declarations of certainty
   with the strongest wording the evidence actually permits; do not weaken a
   well-supported claim merely to sound cautious.
+- State what cited studies found. Replace `studies point the same way` and
+  similar directional placeholders with the shared result; citations identify
+  the sources but do not tell the reader what the agreement consists of.
+- Give research quantifiers an explicit scope: `most of the 22 included
+  studies`, not bare `most`; `the review found two eligible studies`, not `two
+  studies anywhere`. Use a countable unit such as studies, not `a count of the
+  evidence`.
+- Separate coverage, prevalence, and quality. Selective eligibility criteria do
+  not support a representative prevalence estimate, and an unappraised set of
+  studies does not support a conclusion about evidence quality.
+- Replace reader directions such as `Read it for absences` and `Read that way`
+  with the specific use and limitation of the source.
 - Do not flatter contributors or narrate agreement (“rightly flagged”, “X's
   sequencing is right”). Attribute an idea only when attribution is useful, and
   then state neutrally who proposed or found it.
@@ -34,6 +57,10 @@ Editorial preferences
 - Prefer finite verbs and direct clauses to existential scaffolds,
   nominalisations, and strings of participles. Concision is subordinate to
   accuracy: never compress away a qualification, causal limit, or distinction.
+- Match verbs to their real objects: offload work or effort, develop a skill,
+  and distinguish named alternatives. When a sentence contains the sequence,
+  mechanism, and consequence of an argument, consider giving each its own
+  sentence.
 - Vary rhythm in response to the thought, but do not manufacture fragments,
   triads, punctuation, or conversational asides to make prose seem human.
 
@@ -46,7 +73,10 @@ Final pass
    sense or does not clarify the mechanism.
 4. Check every universal, superlative, certainty claim, and causal verb against
    the evidence.
-5. Remove praise, canned transitions, draft-history residue, and rhetorical
+5. Check every review claim for an explicit population and denominator. Verify
+   that its conclusion does not exceed the search scope, inclusion criteria, or
+   quality appraisal.
+6. Remove praise, canned transitions, draft-history residue, and rhetorical
    codas.
 ```
 

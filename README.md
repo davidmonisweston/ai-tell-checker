@@ -41,9 +41,19 @@ author-specific calibration. It can be installed directly with
   credibility to …"), evidence-strength claims that tell the reader how strong
   the evidence is instead of showing it ("the evidence is unusually consistent",
   "study after study", "there is broad consensus that" — suppressed when a
-  number or citation shares the sentence), announced candor ("the honest caveat",
+  number or citation shares the sentence), vague evidence synthesis that counts
+  sources but omits their shared finding ("three studies point the same way"),
+  ambiguous research quantifiers ("only two studies … and most fail"),
+  unbounded claims about what studies exist "anywhere", conclusions about
+  prevalence or evidence quality that contradict the review limitations stated
+  in the same paragraph, reader-directed interpretations ("Read it for
+  absences"), unclear evidence counts and vague backward references,
+  announced candor ("the honest caveat",
   "to be honest") and meta-rhetorical precision/naming ("it is worth being
-  precise", "which is why it is worth naming"), the "dissolves the puzzle/tension"
+  precise", "which is why it is worth naming"), first-person non-reliance codas
+  that perform caution instead of stating its consequence, self-confirming
+  mechanism codas ("which reads as the mechanism working exactly as this
+  section describes"), vague internal cross-references, the "dissolves the puzzle/tension"
   and "hardens the divide / into dogma" metaphor reflexes (literal and security
   "hardening" left alone), abstraction-as-agent ("the difference decides what to
   do" — a relation in the agent slot of a verb that needs a mind; human,
@@ -76,8 +86,10 @@ author-specific calibration. It can be installed directly with
   announcement of the argument ("Three claims here", "Two things follow", "The
   argument has three parts", "worth keeping them apart", "take these in turn" —
   reported with an occurrence count, since one signpost is ordinary writing and
-  one per paragraph is the tell), comma-"and" overuse (a second independent clause appended in
-  most sentences), and advisory claim-shapes surfaced for review — bare
+  one per paragraph is the tell), clause-chain overload in long sentences,
+  mixed physical-metaphor clusters over abstractions, unanchored “the
+  difference” comparisons, comma-"and" overuse (a second independent clause
+  appended in most sentences), and advisory claim-shapes surfaced for review — bare
   "dissolve", "rests on" (LLM-ism for "is based on", guarded against the literal
   support sense), "meets" for "encounters/tries" ("meets budgeting and
   forecasting at work") and "carries" for "shows/reveals" ("carries more than one
@@ -96,9 +108,10 @@ author-specific calibration. It can be installed directly with
   …" — advisory, because it is sometimes the clearest form),
   "… is the point", "travels/comes with it", imputed-intent
   overclaim ("engineered to trigger", "designed to manipulate" — suppressed by an
-  in-sentence citation), and sweeping-absolute hyperbole ("every way", "nothing
+  in-sentence citation), sweeping-absolute hyperbole ("every way", "nothing
   about", declarative "always/never" — discharged by a citation, ● marker, or an
-  enumerated list).
+  enumerated list), and a P1 escalation when unsupported human/cognitive causal
+  claims stack multiple absolutes such as “never” and “cannot”.
 - **Escape hatch:** backtick and tilde fenced code, inline code, blockquotes, and
   balanced long double-quoted spans are masked before scanning. Masking preserves
   offsets and newlines, handles wrapped quotations, and cannot glue unrelated

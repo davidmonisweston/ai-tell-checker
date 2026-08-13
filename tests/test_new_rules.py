@@ -83,6 +83,188 @@ class TestEvidenceStrength(unittest.TestCase):
         self.assertTrue(has_label("The evidence is robust.", "robust"))
 
 
+class TestVagueEvidenceSynthesis(unittest.TestCase):
+    def test_flags_unnamed_shared_finding(self):
+        for text in (
+            "Three studies, at three ages, point the same way.",
+            "Several trials point in the same direction.",
+            "Four analyses point the same way (Smith 2020; Jones 2021).",
+        ):
+            _, findings = run(text)
+            hit = [f for f in findings if "vague evidence synthesis" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_named_finding_is_clean(self):
+        for text in (
+            "Three studies found lower recall after tool use.",
+            "Three studies point in the same direction: recall fell after tool use.",
+            "Several trials point the same way, with lower scores in every age group.",
+        ):
+            self.assertFalse(has_label(text, "vague evidence synthesis"), text)
+
+    def test_literal_direction_is_clean(self):
+        self.assertFalse(has_label(
+            "The arrows in three papers point the same way.",
+            "vague evidence synthesis",
+        ))
+
+
+class TestReviewScopeAndInterpretation(unittest.TestCase):
+    def test_bare_quantifier_after_bounded_count_is_p1(self):
+        text = ("The review reports that only two studies compared the designs, "
+                "and that most fail to report results by grade.")
+        hit = next(f for f in run(text)[1]
+                   if f.label.startswith("ambiguous research quantifier"))
+        self.assertEqual(hit.severity, "P1")
+
+    def test_explicit_quantifier_population_is_clean(self):
+        for text in (
+            "Two of the 22 studies compared the designs, and most of the 22 did not report results by grade.",
+            "Only two studies compared the designs, and most studies reported results by grade.",
+        ):
+            self.assertFalse(has_label(text, "ambiguous research quantifier"), text)
+
+    def test_unbounded_anywhere_claim_is_p1(self):
+        hit = next(f for f in run("Only two studies anywhere compared the designs.")[1]
+                   if f.label.startswith("unbounded research scope"))
+        self.assertEqual(hit.severity, "P1")
+
+    def test_bounded_search_or_geography_is_clean(self):
+        for text in (
+            "The review found only two eligible studies.",
+            "Only two studies anywhere in Wales compared the designs.",
+        ):
+            self.assertFalse(has_label(text, "unbounded research scope"), text)
+
+    def test_reader_directions_are_advisory(self):
+        for text in (
+            "Read it for absences rather than for prevalence.",
+            "Read that way it is unusually useful.",
+            "Read the review as a map of the field.",
+        ):
+            hit = next(f for f in run(text)[1]
+                       if f.label.startswith("reader-directed evidence interpretation"))
+            self.assertEqual(hit.severity, "P2", text)
+
+    def test_ordinary_read_instruction_is_clean(self):
+        self.assertFalse(has_label(
+            "Read it for class before Friday.",
+            "reader-directed evidence interpretation",
+        ))
+
+    def test_repetitive_author_attribution_is_advisory(self):
+        text = "Its authors say so, and say the estimate should be treated cautiously."
+        hit = next(f for f in run(text)[1]
+                   if f.label.startswith("repetitive vague attribution"))
+        self.assertEqual(hit.severity, "P2")
+
+    def test_direct_author_attribution_is_clean(self):
+        self.assertFalse(has_label(
+            "The authors say that the estimate should be treated cautiously.",
+            "repetitive vague attribution",
+        ))
+
+    def test_unclear_count_and_internal_reference_are_advisory(self):
+        text = "The search arrived at the same count of the evidence we have been describing."
+        findings = run(text)[1]
+        for fragment in ("unclear evidence comparison", "vague internal evidence reference"):
+            hit = next(f for f in findings if f.label.startswith(fragment))
+            self.assertEqual(hit.severity, "P2")
+
+    def test_explicit_count_and_noun_are_clean(self):
+        text = "The separate search also found two comparative studies."
+        self.assertFalse(has_label(text, "unclear evidence comparison"))
+        self.assertFalse(has_label(text, "vague internal evidence reference"))
+
+
+class TestReviewLimitContradictions(unittest.TestCase):
+    def test_quality_conclusion_after_no_appraisal_is_p1(self):
+        for text in (
+            "The review did not assess study quality. Overall, it demonstrates how little good evidence exists.",
+            "It appraises no study's quality. Thus, the field has weak evidence.",
+        ):
+            hit = next(f for f in run(text)[1]
+                       if f.label == "quality conclusion despite no quality appraisal")
+            self.assertEqual(hit.severity, "P1", text)
+
+    def test_correct_quality_limitation_is_clean(self):
+        for text in (
+            "The review did not assess study quality, so it cannot support conclusions about evidential strength.",
+            "The review did not assess study quality. Overall, it cannot tell us how much good evidence exists.",
+        ):
+            self.assertFalse(has_label(text, "quality conclusion despite"), text)
+
+    def test_representative_conclusion_after_selective_inclusion_is_p1(self):
+        for text in (
+            "The review excluded studies reporting only benefits. It therefore provides a balanced estimate of effects.",
+            "Its inclusion criteria required negative effects. The review shows the prevalence of harm.",
+        ):
+            hit = next(f for f in run(text)[1]
+                       if f.label.startswith("representative conclusion from"))
+            self.assertEqual(hit.severity, "P1", text)
+
+    def test_correct_prevalence_limitation_is_clean(self):
+        for text in (
+            "The review excluded studies reporting only benefits, so it cannot estimate the prevalence of harm.",
+            "The review excluded studies reporting only benefits. It is not a balanced estimate of effects.",
+        ):
+            self.assertFalse(has_label(text, "representative conclusion from"), text)
+
+
+class TestMetaRhetoricalNonReliance(unittest.TestCase):
+    def test_stance_coda_is_p1(self):
+        for text in (
+            "The account is contested, and I would rather say so than lean on it.",
+            "The claim is uncertain, I'd rather acknowledge that than rely on it.",
+            "The explanation is disputed, and I would rather concede this than depend on it.",
+        ):
+            hit = next(f for f in run(text)[1]
+                       if f.label == "meta-rhetorical non-reliance coda")
+            self.assertEqual(hit.severity, "P1", text)
+
+    def test_substantive_or_reported_preference_is_clean(self):
+        for text in (
+            "The account remains contested, so this analysis does not rely on it.",
+            "I would rather rely on the measured outcome than on the forecast.",
+            "She would rather say so than lean on it.",
+        ):
+            self.assertFalse(has_label(text, "meta-rhetorical non-reliance"), text)
+
+
+class TestVagueInternalCrossReference(unittest.TestCase):
+    def test_content_free_reference_is_p2(self):
+        for text in (
+            "The system behaved as this section describes.",
+            "The result followed precisely as the chapter explains.",
+        ):
+            hit = next(f for f in run(text)[1]
+                       if f.label.startswith("vague internal cross-reference"))
+            self.assertEqual(hit.severity, "P2", text)
+
+    def test_specific_destination_or_content_is_clean(self):
+        for text in (
+            "The result follows the sampling procedure described in section 4.",
+            "The result is consistent with the account that Section 4 explains.",
+            "The system behaved as this section describes the process.",
+        ):
+            self.assertFalse(has_label(text, "vague internal cross-reference"), text)
+
+    def test_full_self_confirming_cluster_is_p1(self):
+        text = ("Germane load was lower in both conditions, which reads as the "
+                "mechanism working exactly as this section describes.")
+        hit = next(f for f in run(text)[1]
+                   if f.label.startswith("self-confirming mechanism coda"))
+        self.assertEqual(hit.severity, "P1")
+
+    def test_cluster_requires_all_components(self):
+        for text in (
+            "The result reads as the proposed mechanism working.",
+            "The valve is working exactly as this section describes.",
+            "The result supports the mechanism described in section 4.",
+        ):
+            self.assertFalse(has_label(text, "self-confirming mechanism coda"), text)
+
+
 class TestDissolve(unittest.TestCase):
     def test_abstract_object_p1(self):
         _, findings = run("This also dissolves a debate that otherwise runs in circles.")
@@ -262,6 +444,24 @@ class TestPrecisionNaming(unittest.TestCase):
         hit = [f for f in findings if "is the point" in f.label]
         self.assertTrue(hit and hit[0].severity == "P2")
 
+    def test_qualification_as_point_coda_is_p1(self):
+        for text in ("The verdict is hedged, and the hedge is the point.",
+                     "The conclusion was cautious. Hedging was the point."):
+            _, findings = run(text)
+            hit = [f for f in findings if "qualification-as-point" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_qualification_coda_has_one_owner(self):
+        _, findings = run("The verdict is hedged, and the hedge is the point.")
+        self.assertTrue(any("qualification-as-point" in f.label for f in findings))
+        self.assertFalse(any(f.label == '"is the point" pointer' for f in findings))
+
+    def test_literal_hedge_uses_are_clean(self):
+        for text in ("The hedge is the point at which the paths divide.",
+                     "The portfolio uses a hedge against currency risk.",
+                     "Hedging is the point of the exercise."):
+            self.assertFalse(has_label(text, "qualification-as-point"), text)
+
     def test_is_the_point_mid_sentence_not_flagged(self):
         self.assertFalse(has_label("That is the point of the whole exercise.",
                                    "is the point"))
@@ -300,6 +500,74 @@ class TestSweepingAbsolutes(unittest.TestCase):
     def test_always_never_only_in_declarative(self):
         self.assertTrue(has_label("This never works in practice.", "sweeping-absolute"))
         self.assertFalse(has_label("Does it ever always work?", "sweeping-absolute"))
+
+
+class TestStackedCausalAbsolutes(unittest.TestCase):
+    def test_human_causal_stack_is_p1(self):
+        text = ("Because learners never receive feedback, they cannot understand "
+                "which part of the method failed.")
+        _, findings = run(text)
+        hit = [f for f in findings if "stacked causal absolutes" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P1")
+
+    def test_quick_mode_keeps_p1_stack(self):
+        self.assertTrue(has_label(
+            "When a skill never develops, the learner cannot recognise the gap.",
+            "stacked causal absolutes", quick=True))
+
+    def test_stronger_rule_owns_the_sentence(self):
+        _, findings = run(
+            "Because learners never receive feedback, they cannot understand the error.")
+        self.assertTrue(any("stacked causal absolutes" in f.label for f in findings))
+        self.assertFalse(any("sweeping-absolute" in f.label for f in findings))
+
+    def test_technical_and_cited_absolutes_are_clean(self):
+        for text in ("If the checksum fails, the file is never written and cannot be opened.",
+                     "Smith 2020 found that learners never recovered and could not proceed."):
+            self.assertFalse(has_label(text, "stacked causal absolutes"), text)
+
+
+class TestClauseAndMetaphorClusters(unittest.TestCase):
+    def test_long_clause_chain_is_advisory(self):
+        text = ("The review becomes unreliable when a team automates the final check "
+                "before its staff understand the method, because subtle errors then "
+                "pass unnoticed, and nobody can explain why the published result "
+                "differs from the evidence supplied at the start.")
+        _, findings = run(text)
+        hit = [f for f in findings if "clause-chain overload" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_length_or_links_alone_are_not_enough(self):
+        long_but_linear = ("The report describes the revised collection method in careful "
+                           "detail, including its sampling frame, response categories, "
+                           "quality controls, publication schedule, regional breakdowns, "
+                           "archiving arrangements, and procedures for correcting errors.")
+        short_but_linked = "If the alarm sounds before dawn, leave because smoke spreads quickly."
+        for text in (long_but_linear, short_but_linked):
+            self.assertFalse(has_label(text, "clause-chain overload"), text)
+
+    def test_mixed_abstract_metaphors_cluster(self):
+        text = ("The system takes over a piece of reasoning after the analyst has built "
+                "the skill beneath it, so the effort is offloaded and nobody can feel "
+                "the difference.")
+        _, findings = run(text)
+        hit = [f for f in findings if "mixed-metaphor cluster" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_one_or_two_metaphor_families_are_clean(self):
+        for text in ("The analyst built the skill through practice.",
+                     "The tool offloads routine work after the analyst has built expertise."):
+            self.assertFalse(has_label(text, "mixed-metaphor cluster"), text)
+
+    def test_unanchored_difference_is_advisory(self):
+        _, findings = run("The reader cannot feel the difference.")
+        hit = [f for f in findings if "unanchored comparison" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P2")
+
+    def test_anchored_difference_is_clean(self):
+        for text in ("The reader cannot tell the difference between A and B.",
+                     "After comparing both versions, she cannot tell the difference."):
+            self.assertFalse(has_label(text, "unanchored comparison"), text)
 
 
 class TestRestsOn(unittest.TestCase):
@@ -834,6 +1102,19 @@ class TestMetaNarrationAndAbstraction(unittest.TestCase):
         self.assertTrue(has_label(text, "unanchored abstract-value subject"))
         self.assertTrue(has_label(text, "the shape of"))
 
+    def test_abstract_answer_has_a_shape(self):
+        for text in ("The answer has a shape the reader should recognise.",
+                     "This conclusion takes a familiar shape."):
+            _, findings = run(text)
+            hit = [f for f in findings if "answer has a shape" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P2", text)
+
+    def test_literal_or_precise_shapes_are_clean(self):
+        for text in ("The answer has the shape of a triangle.",
+                     "The result has a rectangular shape.",
+                     "The sculpture has a strange shape."):
+            self.assertFalse(has_label(text, "answer has a shape"), text)
+
     def test_anchored_value_not_flagged(self):
         self.assertFalse(has_label("The value of the house comes from its location.",
                                    "unanchored abstract-value subject"))
@@ -960,6 +1241,24 @@ class TestAbstractSubject(unittest.TestCase):
             _, findings = run(text)
             hit = [f for f in findings if "volitional verb" in f.label]
             self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_abstract_subject_cannot_expect(self):
+        for text in ("The answer has a shape the matrix should expect.",
+                     "The framework expects agreement."):
+            _, findings = run(text)
+            hit = [f for f in findings if "volitional verb" in f.label]
+            self.assertTrue(hit and hit[0].severity == "P1", text)
+
+    def test_relation_noun_cannot_expect(self):
+        _, findings = run("The answer should expect a qualification.")
+        hit = [f for f in findings if "abstraction as agent" in f.label]
+        self.assertTrue(hit and hit[0].severity == "P1")
+
+    def test_conventional_software_expect_and_properties_are_clean(self):
+        for text in ("The model expects a tensor input.",
+                     "The function should expect three arguments.",
+                     "The matrix should contain four rows."):
+            self.assertFalse(has_label(text, "volitional verb"), text)
 
     def test_physical_flags_p2(self):
         for text in ("The strategy reaches only around 37% of branches.",

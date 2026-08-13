@@ -140,6 +140,30 @@ show · delve into → look at · a testament to → shows.*
   simply make assertions. The aim is not just to tell readers what you think,
   but to persuade them; if you use arguments, reasoning and evidence, you may
   succeed."
+- **Vague evidence synthesis:** `Three studies, at three ages, point the same
+  way.` gives the number of studies but withholds the proposition on which they
+  agree. A citation can identify those studies, but it still does not state the
+  result. → Name the shared finding: `Three studies of children aged [ages]
+  found [specific outcome].` The checker applies this P1 rule only when the
+  directional phrase ends the sentence; a following clause that supplies the
+  result is left for editorial judgement.
+- **Ambiguous research quantifier:** `Only two studies compared the designs,
+  and most fail to report results by grade.` “Most” could mean most of those
+  two, most included studies, or most studies generally. → Name the population
+  and denominator: `Most of the 22 included studies …` This is P1 because the
+  ambiguity changes the evidential scope; an explicit noun or denominator is
+  excluded.
+- **Unbounded research scope:** `Only two studies anywhere …` converts the
+  bounded output of a search into a universal claim about everything that
+  exists. → `The review found two eligible studies.` A named geographical scope
+  such as `anywhere in Wales` is excluded. The P1 finding asks the writer to
+  verify scope; it does not assert that an exhaustive claim is always false.
+- **Review-limit contradiction:** paragraph-level P1 checks compare a review's
+  stated limitations with its conclusion. A selectively included set cannot be
+  presented as a balanced or representative prevalence estimate, and a review
+  that did not assess study quality cannot then demonstrate that the field has
+  good, weak, or limited evidence. Explicit cautions such as `cannot estimate
+  prevalence` and `cannot support conclusions about quality` are excluded.
 - **Throat-clearing openers:** "Here's the thing/truth/reality:", "Here is the
   gap/problem/tension/catch:", "Let me be clear", "The uncomfortable truth is",
   "Make no mistake". → Cut; open on the substance. (A curated noun list keeps
@@ -176,6 +200,20 @@ show · delve into → look at · a testament to → shows.*
   argument, not by announcing that it will be. ("She earned the authority to
   speak" and "admitting a mistake builds trust" are left alone — the tell is a
   speech-act gerund narrating its own rhetorical payoff.)
+- **Meta-rhetorical non-reliance coda:** “The account is contested, **and I
+  would rather say so than lean on it**.” The appended clause performs the
+  writer's caution but adds nothing to the claim that the account is contested.
+  → Delete the coda, or state its substantive consequence: “The account remains
+  contested, so this analysis does not rely on it.” The narrow first-person,
+  comma-appended form is P1; ordinary comparisons between evidence sources are
+  left alone.
+- **Self-confirming mechanism coda:** “…, **which reads as the mechanism working
+  exactly as this section describes**.” This combines an agentless
+  interpretation, an unnamed mechanism, a certainty booster, and a reference
+  to the document's own wording. The document cannot validate its own causal
+  account. → State the result, name the proposed mechanism, and calibrate the
+  inference: “This finding is consistent with [named mechanism], but does not
+  establish it.” The checker requires all four elements before applying P1.
 - **Meta-rhetorical precision/naming:** announcing that you are about to be
   careful instead of being it — "it is worth being precise", "worth being
   precise about", "to be precise", "it is worth naming", "which is why it is
@@ -262,14 +300,22 @@ show · delve into → look at · a testament to → shows.*
   phrase.
 - **Unanchored abstraction:** an abstract-value noun as a bare subject with no
   referent — "**The lasting value** comes from …" (value *of what?*), or a vague
-  spatial metaphor over an abstraction — "**the shape of** the task". → Name the
-  thing: "once the prompt tricks are set aside, what matters is doing the
+  spatial metaphor over an abstraction — "**the shape of** the task" or "the
+  **answer has a shape** the reader should expect". → Name the pattern or
+  implication: "once the prompt tricks are set aside, what matters is doing the
   underlying task well". A regex can flag the surface shapes, but whether an
   abstraction has a recoverable referent is a judgment call — read it and check
   that "the lasting value" and "the shape" point at something concrete. Usually the
   whole clause is throat-clearing: "Many fashionable techniques will age
   quickly, and acknowledging that is where the review has to start" says
   nothing the first clause didn't. → Cut it; state the point once.
+- **Abstract thing expecting:** "the answer has a shape **the matrix should
+  expect**" assigns a mental act to an inanimate abstraction. This is a P1
+  instance of the abstract-subject/volitional-verb rule; “matrix” is only one
+  example. → Name the people making the prediction, or use the actual relation:
+  the result matches the categories, the model predicts it, or the evidence
+  supports it. Conventional software shorthand such as "the function expects a
+  tensor input" remains exempt.
 - **"Worth naming as" endorsement:** "it is worth naming as a real question",
   "worth framing as a tension" — announces that something deserves a label
   instead of just saying it. → Name it, or cut. ("Worth doing", "worth reading"
@@ -441,6 +487,28 @@ just stating the content. Any one is often legitimate, so they are advisory
 - **Meta-navigation:** "runs through everything below", "everything that
   follows", "the rest of this essay/piece", "in the sections below", "as we'll
   see". → Cut; the reader is already reading.
+- **Vague internal cross-reference:** `as this section describes` or `as the
+  chapter explains` with no following object. The pointer withholds the content
+  and gives no precise destination. → State the proposition; use a numbered
+  reference only when navigation is also useful. A named object (`as this
+  section describes the sampling procedure`) and `Section 4` references are
+  excluded. This rule is advisory because a nearby heading can sometimes make
+  the reference recoverable.
+- **Reader-directed evidence interpretation:** `Read it for absences rather
+  than prevalence` and `Read that way …` instruct the reader instead of stating
+  the source's use and limitation. → Name the coverage gap and the reason the
+  review cannot answer the broader question. The rule is P2 and limited to
+  evidence-related objects; ordinary instructions such as `Read it for class`
+  are excluded.
+- **Repetitive vague attribution:** `its authors say so, and say …` makes the
+  reader recover both what “so” means and which statement belongs to the
+  authors. → Attribute the substantive limitation once.
+- **Unclear evidence comparison:** `the same count of the evidence` gives a
+  count without a countable unit. → State both: `The separate search also found
+  two comparative studies.` `The same count of studies` remains clean.
+- **Vague internal evidence reference:** `the evidence we have been describing`
+  points backwards without identifying the studies, finding, or comparison. →
+  Restate the narrow finding needed here.
 - **Abstract infinitive triads:** "the ability to hold onto a goal, to tell
   whether …, and to keep …" — three abstract infinitives in a row with nothing
   concrete. → Ground it: "The first idea is to use knowledge to exercise
@@ -554,6 +622,12 @@ just stating the content. Any one is often legitimate, so they are advisory
 - **"… is the point":** a bare sentence-final pointer — "The order is the
   point." — labels the point instead of making it. → Make it. (Mid-sentence "the
   point of the exercise" is left alone.)
+- **Qualification-as-point coda:** "The verdict is hedged, and **the hedge is
+  the point**." The second clause repeats the qualification as a portentous
+  conclusion instead of explaining what it changes. This narrow form is P1,
+  unlike the general advisory pointer above. → "The verdict is hedged", or
+  "Critically, the verdict is hedged" when that emphasis is warranted. Better
+  still, state the practical consequence of the qualification.
 - **Abstract "travels/carries/comes with it":** the stock way to bolt a
   qualifier onto a claim — "the honest caveat travels with it", "carries with
   it", "comes with it". → Attach the qualifier to the thing it modifies, plainly.
@@ -569,6 +643,27 @@ just stating the content. Any one is often legitimate, so they are advisory
   does the evidence carry the "every/nothing", or should it be "most/rarely"?
   (Discharged when the sentence carries an author-year citation, a ● evidence
   marker, or an enumerated list that actually backs the claim.)
+- **Stacked causal absolutes:** two or more categorical terms such as “never”
+  and “cannot” inside an unsupported causal claim about human learning or
+  cognition. This stronger cluster is P1: “because learners **never** receive
+  feedback, they **cannot** understand the error”. → Cite the claim if the
+  evidence warrants that strength; otherwise use calibrated language such as
+  “may”, “often”, or “can make it harder to”. Technical invariants and cited
+  findings are excluded.
+- **Clause-chain overload:** a sentence of at least 35 words carrying three or
+  more temporal, causal, concessive, or coordinating links. Length alone does
+  not trigger it. → Give the sequence, mechanism, and consequence separate
+  sentences when each is a distinct claim.
+- **Mixed-metaphor cluster:** three or more physical metaphor families applied
+  to thought or capability in one sentence—for example taking over a “piece” of
+  thinking, building a skill underneath it, offloading it, and feeling a
+  difference. Each family is ordinary by itself; the incompatible cluster is
+  the advisory finding. → Choose one concrete account of what the person does,
+  learns, or delegates.
+- **Unanchored comparison:** “the reader cannot feel/tell **the difference**”
+  without naming the alternatives. → State the two sides of the comparison.
+  “The difference between A and B” and references to two already-compared
+  versions are exempt.
 
 ### Stylometric signals
 - **Low vocabulary diversity:** on drafts of 200+ words, a type-token ratio
