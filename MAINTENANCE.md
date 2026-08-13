@@ -115,3 +115,52 @@ The right fix is not better constants; it is a `voice_calibration.Profile` built
 from the author's own corpus, which can range-check every one of these metrics.
 If those numbers ever move to P1, they need a real human corpus behind them
 first — several texts, in the genre being checked.
+
+---
+
+## 4. The escape hatch cannot see a wrapped quote (opened 2026-08-13)
+
+**Status:** open, with one failed fix recorded below. Do not retry the obvious
+one-liner.
+
+`strip_escaped` strips double-quoted spans with `r'"[^"\n]{20,}?"'`. The `\n`
+exclusion means **a quotation long enough to word-wrap is not stripped at all**
+— which, in hard-wrapped Markdown, is most quotations over about ten words.
+This repo's own README carries a live example: the `"meets"` rule fires on
+README's description of the `"meets"` rule, because the quoted example inside
+it runs across a line break.
+
+**The fix that doesn't work.** Allowing one newline inside the span —
+`r'"[^"]{20,}?"'` plus a `count("\n") <= 1` guard — was tried on 2026-08-12 and
+reverted. A regex cannot tell an opening quote from a closing one, and in a
+document that uses quotes as inline example delimiters the pairing is
+ambiguous, so the strip removes the *gap between* two examples and glues them
+into a sentence nobody wrote:
+
+```
+antithesis ("it's not X — it's Y let's here's the thing: Full stop.
+The best part: it learns.
+```
+
+That manufactured new findings out of the join — throat-clearing opener,
+colon-dramatic reveal, negative-listing run — and took README from 24 findings
+to 30 while only partly clearing what it was meant to clear. Two attempted
+rescues failed as well: replacing the span with a space rather than deleting it
+(stops words running together, but the fragments still form a sentence), and
+refusing to strip spans containing `**` or a list marker (misses the case
+above, where the glue sits between two ordinary bullet fragments).
+
+**What a real fix needs.** Quote *pairing*, not a wider regex: walk the text
+tracking alternating `"` and treat only balanced pairs as quotations, with
+typographic quotes (`“ ”`) handled separately since they are already
+directional and unambiguous. Worth doing only if wrapped quotations start
+producing false positives in real drafts; on this corpus the damage is confined
+to documents that catalogue quoted examples, i.e. our own docs.
+
+**The interim pattern, for a rule that can't live with it.** Subtract quotes
+inside the rule. `scan_meet_overuse` strips quoted spans of *any* length before
+counting (`_QUOTED_ANY`), rather than the general 20-character floor: a count
+gate over a single verb is trip-wired by a piece that quotes the tell in
+fragments too short for the hatch to see. Erring towards silence is right for an
+advisory count and wrong for a P1 rule, so copy this only for other count-gated
+advisories.

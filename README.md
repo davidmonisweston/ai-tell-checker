@@ -94,6 +94,12 @@ consumes this one but is not required to use it.
   enumerated list).
 - **Escape hatch:** fenced code, inline code, blockquotes, and long double-quoted
   spans are stripped before scanning, so quoted material and code aren't flagged.
+  Two known limits, both tracked in `MAINTENANCE.md`: a quoted span must sit on
+  one line (a quotation long enough to word-wrap is not stripped), and the
+  20-character floor leaves short quoted fragments in place. Where that matters
+  a rule handles its own quotes — the figurative-"meet" gate subtracts
+  quotations at any length, since a piece *about* a tell quotes it in fragments
+  too short for the general hatch.
 
 Rules decay: models change with every release, and a lexicon calibrated against
 2024 output can be wrong by 2026. Standing review items — the em-dash rule, the
