@@ -248,7 +248,22 @@ _HUMAN_NOMINALISATIONS = (
 # boundary ("The strategy reaches only 37% of branches"). Deliberately disjoint from the
 # relation-noun list used by the "abstraction as agent" rule below, so the two
 # never double-flag the same sentence.
+# A noun phrase sitting immediately after a preposition is that preposition's
+# object, never the subject of the clause, so a verb-shaped word following it
+# heads a reduced relative clause instead: "no harm from a version *built* to
+# withhold answers". Without this the physical-verb rule read "version built"
+# as an abstraction performing the act of building. Each lookbehind is
+# fixed-width, which is all Python allows. (Found 2026-08-28 against a real
+# briefing; the sentence it flagged was ordinary academic English.)
+_NOT_AFTER_PREPOSITION = (
+    r"(?<!\bof )(?<!\bin )(?<!\bon )(?<!\bto )(?<!\bby )(?<!\bat )"
+    r"(?<!\bfor )(?<!\bfrom )(?<!\bwith )(?<!\binto )(?<!\bover )"
+    r"(?<!\bunder )(?<!\bthan )(?<!\babout )(?<!\bacross )(?<!\bagainst )"
+    r"(?<!\bthrough )(?<!\bbetween )(?<!\bwithout )(?<!\bwithin )"
+)
+
 _ABSTRACT_SUBJECT = (
+    _NOT_AFTER_PREPOSITION +
     r"(?:\b(?:the|this|that|its|their|our|a|an|every|each)\s+(?:\w+\s+){0,2}"
     r"(?!(?:" + _HUMAN_NOMINALISATIONS + r")\b)"
     r"(?:sector|industry|field|discipline|subject|curriculum|syllabus|system|"
@@ -994,7 +1009,14 @@ STRUCTURAL = [
      r"builds?(?!\s+(?:on|upon)\b)|built(?!\s+(?:on|upon)\b)|chases?|chased|"
      r"walks?|walked|waits?|waited|owns?|owned|dies|died|grabs?|grabbed|"
      r"listens?|listened|watch(?:es|ed)|pushes?|pushed|pulls?|pulled|"
-     r"knocks?|knocked|climbs?|climbed)\b",
+     r"knocks?|knocked|climbs?|climbed)\b"
+     # "A version built to withhold answers produced larger gains" — the
+     # participle modifies the subject and the finite verb is elsewhere, so a
+     # purpose infinitive directly after the verb-shaped word disqualifies it.
+     # A following determiner keeps the literal reading alive ("walked to the
+     # edge"), so only a bare infinitive or noun is excluded.
+     r"(?!\s+to\s+(?!the\b|a\b|an\b|its\b|their\b|his\b|her\b|our\b|"
+     r"your\b|my\b|this\b|that\b|these\b|those\b|\d)[a-z])",
      "abstract subject, physical verb (\"strategy reaches 37% of branches\")"),
     # Non-restrictive ", which" whose antecedent is the whole preceding clause
     # rather than a noun — "The programme was closed in 2010, which is what

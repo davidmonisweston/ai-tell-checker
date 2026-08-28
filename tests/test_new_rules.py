@@ -1971,5 +1971,47 @@ class TestClicheHighlighterCoverage(unittest.TestCase):
                 self.assertTrue(match)
                 self.assertEqual(match[0].severity, "P1")
 
+
+class TestReducedRelativeGuard(unittest.TestCase):
+    """A verb-shaped word after an abstract noun is only a tell when it is the
+    finite verb of the clause. Found 2026-08-28 when the physical-verb rule
+    flagged "no harm from a version built to withhold answers" in a real
+    briefing — ordinary academic English, and the participle heads a reduced
+    relative clause rather than an abstraction doing any building.
+    """
+
+    def test_object_of_a_preposition_is_not_a_subject(self):
+        for text in ("The trial found no harm from a version built to withhold answers.",
+                     "Gains came from a programme built for schools.",
+                     "We saw it in a system built last year."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "physical verb"))
+
+    def test_purpose_infinitive_marks_a_reduced_relative(self):
+        for text in ("A version built to withhold answers produced larger gains.",
+                     "The funding handed to schools arrived late."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "physical verb"))
+
+    def test_the_finite_verb_still_flags(self):
+        for text in ("The strategy reaches 37% of branches.",
+                     "The report walks the reader through the method.",
+                     "The framework hands teachers a script.",
+                     "The initiative pushed schools into early adoption."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "physical verb"))
+
+    def test_a_following_determiner_keeps_the_literal_reading(self):
+        # "walked to the edge" is still the rule's own target shape.
+        self.assertTrue(has_label("The programme walked to the edge of its budget.",
+                                  "physical verb"))
+
+    def test_volitional_rule_gets_the_same_guard(self):
+        self.assertFalse(has_label(
+            "The finding came from a report wanting nothing of the sort.",
+            "volitional verb"))
+        self.assertTrue(has_label("The report wants the reader to infer it.",
+                                  "volitional verb"))
+
 if __name__ == "__main__":
     unittest.main()
