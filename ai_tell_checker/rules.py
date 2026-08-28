@@ -42,10 +42,14 @@ MECHANICAL = [
     # the bare tokens ("turn0search1", "contentReference", "attributableIndex")
     # from another. Both are markup the reader was never meant to see.
     # Bare-token arm added 2026-08-28 from tools.simonwillison.net/llm-cliche-highlighter.
+    # Every arm carries its markup punctuation. The bare words are ordinary
+    # identifiers — "The contentReference field stores the parent object id"
+    # is a sentence about a database column, and a P0 finding fails a draft.
+    # (Bare-token arm corrected 2026-08-28 after review found the P0 FP.)
     (r"citeturn\d+search\d+|"
-     r"contentReference(?:\[oaicite:\d+\])?|oai_citation|oaicite|"
-     r"\bturn\d+(?:search|news|image)\d*\b|attributableIndex|"
-     r"\[attached_file:\d+\]|grok_card",
+     r"contentReference\[oaicite:\d+\]|\boai_citation[:\-]|\boaicite:\d|"
+     r"\bturn\d+(?:search|news|image)\d*\b|\battributableIndex[\"=:]|"
+     r"\[attached_file:\d+\]|ppl-ai-file-upload|grok_card",
      "chatbot citation-markup leak"),
     (r"utm_source=(chatgpt|copilot|openai|claude)\S*|referrer=grok\.com",
      "AI-tool URL tracking parameter"),
@@ -114,15 +118,6 @@ TIER1 = [
     (r"\bnestled\b", "nestled"),
     (r"\bvibrant\b", "vibrant"),
     (r"\bthriving\b", "thriving"),
-    # Three additions from Wikipedia's "Signs of AI writing" via
-    # tools.simonwillison.net/llm-cliche-highlighter (2026-08-28). Each sits
-    # beside a word already in this tier: "bustling" with vibrant/thriving,
-    # "garner" with the managerial verbs, "commendable" with the evaluative
-    # adjectives. All three are rare enough in ordinary prose that a single
-    # use is worth a look; none is a claim about who wrote the sentence.
-    (r"\bbustling\b", "bustling"),
-    (r"\bgarner(?:s|ed|ing)\b|\b(?-i:garner)\b", "garner"),
-    (r"\bcommendable\b", "commendable"),
     (r"\bshowcas\w+\b", "showcasing"),
     (r"\b(deep dive|dive into)\b", "deep dive"),
     (r"\bunpack(ing)?\b", "unpack"),
@@ -203,6 +198,16 @@ TIER2 = [
     # A real technical term, so cluster-gated: a lone, correct use in a genuine
     # quantitative discussion passes; amid the usual LLM vocabulary it flags.
     (r"\bbinding constraints?\b", "binding constraint"),
+    # From Wikipedia's "Signs of AI writing" via the cliche highlighter
+    # (2026-08-28). Tier 2, not tier 1: "the market square was bustling",
+    # "failed to garner enough support" and "found the response commendable"
+    # are all ordinary English, and the upstream tool agrees — one hit is
+    # coincidence, several are the tell. Cluster gating is this file's
+    # existing mechanism for exactly that, and it also disposes of the
+    # surname problem ("Garner scored twice") without a capitalisation hack.
+    (r"\bbustling\b", "bustling"),
+    (r"\bgarner(?:s|ed|ing)?\b", "garner"),
+    (r"\bcommendable\b", "commendable"),
 ]
 
 TIER3_WORDS = [
@@ -349,9 +354,11 @@ STRUCTURAL = [
     # precision rule below, so the two never double-flag.
     (r"\bit(?:['’]?s| is| was)\s+(?:also\s+)?"
      r"(?:important|worth|crucial|essential|vital)\s+"
-     r"(?:to\s+(?:note|remember|understand|recognis|recognize|mention|"
-     r"pause|consider|ask)\w*|noting|mentioning|remembering|pausing|"
-     r"considering|asking)\b|"
+     # "pause", "consider" and "ask" are deliberately absent: "It was worth
+     # asking whether the estimate included informal care" is ordinary
+     # deliberative prose, and this arm fails the gate.
+     r"(?:to\s+(?:note|remember|understand|recognis|recognize|mention)\w*|"
+     r"noting|mentioning|remembering)\b|"
      r"\bit should be noted\b",
      "\"it's important to note\""),
     (r"\bin conclusion\b|\bto summarize\b|\bin summary\b", "\"in conclusion\" wrap-up"),
@@ -458,17 +465,25 @@ STRUCTURAL = [
     # Source: tools.simonwillison.net/llm-cliche-highlighter, which flags two
     # items; three are required here because two negated verbs in series is
     # ordinary English ("did not ask, did not care").
-    (r"(?:\bnot (a|an|the|just|because)\b[^.?!\n]{1,40}[.?!]\s+){2,}|"
-     r"\b(?:did not|did ?n['’]t)\s+\w[^,.;:!?\n]{0,30}"
-     r"(?:,\s+(?:and\s+)?(?:did not|did ?n['’]t)\s+\w[^,.;:!?\n]{0,30}){2,}",
+    (r"(?:\bnot (a|an|the|just|because)\b[^.?!\n]{1,40}[.?!]\s+){2,}",
      "negative-listing run (\"Not X. Not Y.\")"),
     # Same widening for the "no X" run: fragments, or one comma chain
     # ("No fluff, no filler, no jargon."). Three items again, because the
     # two-item form is a fixed English idiom ("no pain, no gain").
-    (r"(?:\bno \w[^.?!,\n]{0,30}\.\s+){2,}|"
-     r"\bno[-\s]\w[^,.;:!?\n]{0,30}"
-     r"(?:,\s+(?:and\s+|or\s+)?no[-\s]\w[^,.;:!?\n]{0,30}){2,}",
+    (r"(?:\bno \w[^.?!,\n]{0,30}\.\s+){2,}",
      "tailing-negation run (\"No X. No Y.\")"),
+    # The same run written as one comma chain rather than as fragments. Split
+    # from the two rules above and made advisory on 2026-08-28: the fragment
+    # form is a rhetorical tic, but the comma chain is ordinary legal and
+    # policy parallelism — "No claimant was excluded, no application was
+    # delayed, and no payment was withheld" is a precise sentence, and a
+    # gate-failing rule must not say otherwise. Three items minimum, because
+    # the two-item form is a fixed idiom ("no pain, no gain").
+    (r"\bno[-\s]\w[^,.;:!?\n]{0,30}"
+     r"(?:,\s+(?:and\s+|or\s+)?no[-\s]\w[^,.;:!?\n]{0,30}){2,}|"
+     r"\b(?:did not|did ?n['’]t)\s+\w[^,.;:!?\n]{0,30}"
+     r"(?:,\s+(?:and\s+)?(?:did not|did ?n['’]t)\s+\w[^,.;:!?\n]{0,30}){2,}",
+     "negation comma chain (\"no X, no Y, no Z\")"),
     (r"\bthe (currency|lifeblood|connective tissue|dna|heartbeat|beating heart) of\b",
      "aphorism formula (\"the lifeblood of\")"),
     (r"^#{1,6}\s+[^\n]*[☀-➿⬀-⯿\U0001F000-\U0001FAFF]",
@@ -526,7 +541,10 @@ STRUCTURAL = [
      r"\bto be honest\b|\bin all honesty\b|\bif I['’]?m honest\b|"
      r"\b(?:it is )?worth being honest about\b|"
      r"\bI['’]ll be honest\b|\bI (?:will not|wo ?n['’]t) pretend\b|"
-     r"\bto be (?:clear|blunt|real)\b|"
+     # "to be clear" is omitted: "To be clear, section 4 applies only to
+     # claims filed after 1 April" narrows a claim rather than advertising
+     # sincerity. "blunt" and "real" have no such workaday use.
+     r"\bto be (?:blunt|real)\b|"
      r"(?:^|[.!?]\s+)(?:honestly|frankly|truthfully|look),|"
      r"\bis honest about (?:that|this|it)\b",
      "self-qualifying \"honest\" (announced candor)"),
@@ -544,7 +562,7 @@ STRUCTURAL = [
      r"\bwhich is why it is worth naming\b|\bit bears (?:saying|noting)\b|"
      r"\blet me be precise\b|"
      r"(?:\b(?:is|are|was|were|feels?|felt|seems?|seemed)|['’]s)\s+"
-     r"(?:\w+\s+){0,2}?worth naming\b(?!\s+names\b)|"
+     r"(?:\w+\s+){0,2}?worth naming\b(?!\s+(?:names|as)\b)|"
      r"(?:^|[.!?]\s+)worth naming\s*:",
      "meta-rhetorical precision/naming (\"worth being precise\")"),
     # Over-used verb "dissolve" with an abstract object — the LLM reflex
@@ -695,7 +713,9 @@ STRUCTURAL = [
      r"\s+(?:\w+\s+){0,2}challenges\b|"
      r"\bfac(?:e|es|ed|ing)\s+(?:several|numerous|many|significant|various|"
      r"a\s+number\s+of)\s+challenges\b|"
-     r"\bchallenges\s+remain\b|\bremains? to be seen\b|"
+     # "Challenges remain in estimating the prevalence of unreported
+     # offences" names the challenge; only the contentless closer is the tell.
+     r"\bchallenges\s+remain\b(?=\s*[.!?]|\s*$)|\bremains? to be seen\b|"
      r"\b(?:only\s+)?time will tell\b",
      "challenges-and-outlook boilerplate"),
     # Travel-brochure register. "nestled", "boasts" and "tapestry" are tier-1
@@ -719,7 +739,9 @@ STRUCTURAL = [
      "\"evolving landscape\" scene-setter"),
     # The reflective imperative. Present-tense only: "she sat with it for a
     # while" is an ordinary past-tense sentence.
-    (r"\bsit(?:s|ting)?\s+with\s+(?:that|this|it|(?:the|your)\s+"
+    # "sits" is absent: "She sits with the discomfort for a moment before
+    # answering" is narration, not the reader-directed imperative.
+    (r"\bsit(?:ting)?\s+with\s+(?:that|this|it|(?:the|your)\s+"
      r"(?:discomfort|feelings?|tension|weight|uncertainty|ambiguity|grief|"
      r"silence|unease))\b(?:\s+for\s+a\s+\w+)?",
      "\"sit with that\" reflective imperative"),
@@ -733,7 +755,10 @@ STRUCTURAL = [
      r"\byou already knows?\b(?![ \t]+\w)",
      "\"you already know\" reader appeal"),
     # Announcing a punchline instead of landing one.
-    (r"\bthe punchline(?:\s+(?:is|was|being)\b|\s*[:?])",
+    # "In this version of the joke, the punchline is deliberately withheld"
+    # is about a punchline; the tell announces one. The copular arm therefore
+    # requires the complementiser.
+    (r"\bthe punchline(?:\s+(?:is|was)\s+that\b|\s*[:?])",
      "\"the punchline is\" reveal"),
     # Litotes as a closing beat: "It saved four hours a week. That's not nothing."
     (r"\b(?:that|this|it|which)(?:['’]s|\s+(?:is|was))\s+not nothing\b",
@@ -748,7 +773,11 @@ STRUCTURAL = [
     # makes it a rhetorical reframing rather than two ordinary clauses.
     (r"\b(?:do not|do ?n['’]t)\s+(?:just\s+|simply\s+|merely\s+)?(\w+)"
      r"(?:\s+(?:of|about|at|on|for|with|to))?\s+it\b"
-     r"[^.!?\n]*?[.!?;,:–—][\"”’]*\s*"
+     # Bounded: an unbounded lazy span makes every opener rescan the tail,
+     # which is quadratic on adversarial input (1.4s on 4,000 repetitions of
+     # "Don't call it "). A reframing spanning more than 80 characters is
+     # not the tight rhetorical pair this rule is for.
+     r"[^.!?\n]{0,80}?[.!?;,:–—][\"”’]*\s*"
      r"(?:just\s+|simply\s+|merely\s+)?\1"
      r"(?:\s+(?:of|about|at|on|for|with|to))?\s+it\b",
      "\"don't VERB it — VERB it\" reframing"),
@@ -1005,18 +1034,22 @@ STRUCTURAL = [
      r"(?:capacity|agreement|consensus|conclusions?|decisions?|settlements?|"
      r"peaks?|records?|milestones?|thresholds?|limits?|totals?|verdicts?|"
      r"deals?|maturity|end)\b)|"
-     r"touch(?:es|ed)?(?!\s+(?:on|upon)\b)|hands|handed|"
-     r"builds?(?!\s+(?:on|upon)\b)|built(?!\s+(?:on|upon)\b)|chases?|chased|"
-     r"walks?|walked|waits?|waited|owns?|owned|dies|died|grabs?|grabbed|"
-     r"listens?|listened|watch(?:es|ed)|pushes?|pushed|pulls?|pulled|"
-     r"knocks?|knocked|climbs?|climbed)\b"
-     # "A version built to withhold answers produced larger gains" — the
-     # participle modifies the subject and the finite verb is elsewhere, so a
-     # purpose infinitive directly after the verb-shaped word disqualifies it.
-     # A following determiner keeps the literal reading alive ("walked to the
-     # edge"), so only a bare infinitive or noun is excluded.
-     r"(?!\s+to\s+(?!the\b|a\b|an\b|its\b|their\b|his\b|her\b|our\b|"
-     r"your\b|my\b|this\b|that\b|these\b|those\b|\d)[a-z])",
+     # Present-tense forms only. Every -ed/-t form is a homograph of the past
+     # participle, and no regex can tell "the strategy pushed schools into it"
+     # (the tell) from "a version built to withhold answers" or "a framework
+     # built around local accountability" (reduced relatives, ordinary
+     # English). Inferring it from the following token both missed "built
+     # around …" and killed "The report walks to school each morning".
+     # Silence is the right error for an advisory rule; the cost is
+     # past-tense recall. See MAINTENANCE.md section 7.
+     r"touch(?:es)?(?!\s+(?:on|upon)\b)|hands|"
+     r"builds?(?!\s+(?:on|upon)\b)|chases?|"
+     # "died" and "waited" are restored: an intransitive verb has no passive,
+     # so its past form cannot head a reduced relative clause modifying the
+     # subject. Only the passive-capable transitives are ambiguous.
+     r"walks?|waits?|waited|owns?|dies|died|grabs?|"
+     r"listens?|watches|pushes?|pulls?|"
+     r"knocks?|climbs?)\b",
      "abstract subject, physical verb (\"strategy reaches 37% of branches\")"),
     # Non-restrictive ", which" whose antecedent is the whole preceding clause
     # rather than a noun — "The programme was closed in 2010, which is what

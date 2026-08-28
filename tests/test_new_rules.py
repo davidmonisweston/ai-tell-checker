@@ -1616,9 +1616,9 @@ class TestClicheHighlighterCoverage(unittest.TestCase):
              "credibility.vague-attribution-no-source-in-sentence"),
             ("It's worth noting that the sample was small.",
              "structural.it-s-important-to-note"),
-            ("He did not argue, did not complain, did not stall.",
+            ("Not a rewrite. Not a patch. Not a workaround.",
              "structural.negative-listing-run-not-x-not-y"),
-            ("No fluff, no filler, no jargon.",
+            ("No fluff. No filler. No jargon.",
              "structural.tailing-negation-run-no-x-no-y"),
             ("I'll be honest, the data was thin.",
              "structural.self-qualifying-honest-announced-candor"),
@@ -1651,7 +1651,6 @@ class TestClicheHighlighterCoverage(unittest.TestCase):
     def test_didactic_hedge_variants(self):
         for text in ("It's worth noting that the sample was small.",
                      "It should be noted that the sample was small.",
-                     "It is worth pausing to consider the cost.",
                      "It is also important to remember the base rate."):
             with self.subTest(text=text):
                 self.assertTrue(has_label(text, "it's important to note"))
@@ -1661,24 +1660,49 @@ class TestClicheHighlighterCoverage(unittest.TestCase):
             "It is worth 40 pence to note the difference in the ledger.",
             "it's important to note"))
 
-    def test_negation_chains_need_three_items(self):
-        self.assertTrue(has_label(
-            "He did not argue, did not complain, did not stall.",
-            "negative-listing run"))
-        self.assertTrue(has_label("No fluff, no filler, no jargon.",
-                                  "tailing-negation run"))
+    def test_didactic_hedge_leaves_deliberation_alone(self):
+        # "pause", "consider" and "ask" are outside the gate-failing arm.
+        for text in ("It was worth asking whether the estimate included informal care.",
+                     "It is worth considering the cost before committing."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "it's important to note"))
+
+    def test_negation_comma_chains_need_three_items(self):
+        for text in ("He did not argue, did not complain, did not stall.",
+                     "No fluff, no filler, no jargon."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "negation comma chain"))
         # Two items is ordinary English, and "no pain, no gain" is an idiom.
-        self.assertFalse(has_label("He did not ask, did not care.",
-                                   "negative-listing run"))
-        self.assertFalse(has_label("No pain, no gain.", "tailing-negation run"))
+        for text in ("He did not ask, did not care.", "No pain, no gain."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "negation comma chain"))
+
+    def test_negation_comma_chain_is_advisory(self):
+        # Ordinary legal parallelism must not fail the gate.
+        _, findings = run("No claimant was excluded, no application was delayed, "
+                          "and no payment was withheld.")
+        hit = [f for f in findings if "negation comma chain" in f.label]
+        self.assertTrue(hit)
+        self.assertEqual(hit[0].severity, "P2")
+
+    def test_fragment_negation_runs_keep_their_own_rules(self):
+        self.assertTrue(has_label("Not a rewrite. Not a patch. Not a workaround.",
+                                  "negative-listing run"))
+        self.assertTrue(has_label("No fluff. No filler. No jargon.",
+                                  "tailing-negation run"))
 
     def test_announced_candor_variants(self):
         for text in ("I'll be honest, the data was thin.",
                      "I won't pretend the rollout went well.",
-                     "To be clear, we missed the deadline.",
+                     "To be blunt, we missed the deadline.",
                      "Look, the numbers are bad."):
             with self.subTest(text=text):
                 self.assertTrue(has_label(text, "announced candor"))
+
+    def test_to_be_clear_is_a_scope_clarification_not_a_candor_claim(self):
+        self.assertFalse(has_label(
+            "To be clear, section 4 applies only to claims filed after 1 April.",
+            "announced candor"))
 
     def test_announced_candor_does_not_double_flag_lets_be_honest(self):
         # "Let's be honest" belongs to the "let's" transition-opener rule.
@@ -1695,17 +1719,21 @@ class TestClicheHighlighterCoverage(unittest.TestCase):
         self.assertFalse(has_label("The report is worth naming names over.",
                                    "precision/naming"))
 
-    def test_new_tier1_vocabulary(self):
-        for text, word in (("The bustling market opened at six.", "bustling"),
-                           ("The paper garnered little attention.", "garner"),
-                           ("We hope to garner support for the bid.", "garner"),
-                           ("Her restraint was commendable.", "commendable")):
-            with self.subTest(word=word):
-                self.assertTrue(has_label(text, word))
-
-    def test_garner_leaves_the_surname_alone(self):
-        self.assertFalse(has_label("Garner scored twice in the second half.",
-                                   "garner"))
+    def test_new_vocabulary_is_cluster_gated(self):
+        # One use is ordinary English; the cluster is the tell.
+        for text in ("By noon, the market square was bustling with shoppers.",
+                     "The campaign failed to garner enough support.",
+                     "The inspector found the response commendable.",
+                     "Garner scored twice in the second half."):
+            with self.subTest(text=text):
+                _, findings = run(text)
+                self.assertEqual([f for f in findings if f.severity in ("P0", "P1")],
+                                 [])
+        _, findings = run("The bustling ecosystem garnered commendable support.")
+        cluster = [f for f in findings if f.rule_id == "lexical.tier2.cluster"]
+        self.assertTrue(cluster)
+        for word in ("bustling", "garner", "commendable"):
+            self.assertIn(word, cluster[0].label)
 
     def test_didactic_hedge_keeps_the_missing_apostrophe(self):
         # The rule this widened already matched "its important to note".
@@ -1727,16 +1755,18 @@ class TestClicheHighlighterCoverage(unittest.TestCase):
     def test_challenges_and_outlook_boilerplate(self):
         for text in ("Despite these challenges, the project shipped.",
                      "The programme faces several challenges.",
-                     "Challenges remain for the second phase.",
+                     "Challenges remain.",
                      "Whether it scales remains to be seen.",
                      "Only time will tell."):
             with self.subTest(text=text):
                 self.assertTrue(has_label(text, "challenges-and-outlook"))
 
     def test_challenges_and_outlook_leaves_a_named_challenge_alone(self):
-        self.assertFalse(has_label(
-            "The team faced the challenge of migrating 40TB in one weekend.",
-            "challenges-and-outlook"))
+        for text in ("The team faced the challenge of migrating 40TB in one weekend.",
+                     "Challenges remain in estimating the prevalence of unreported "
+                     "offences."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "challenges-and-outlook"))
 
     def test_promotional_boilerplate(self):
         for text in ("The cafe is a hidden gem.",
@@ -1959,6 +1989,16 @@ class TestClicheHighlighterCoverage(unittest.TestCase):
         _, findings = run(advisory, quick=True)
         self.assertTrue(all(f.severity in ("P0", "P1") for f in findings))
 
+    def test_third_person_sit_with_is_narration(self):
+        self.assertFalse(has_label(
+            "She sits with the discomfort for a moment before answering.",
+            "sit with that"))
+
+    def test_punchline_needs_the_complementiser(self):
+        self.assertFalse(has_label(
+            "In this version of the joke, the punchline is deliberately withheld.",
+            "punchline"))
+
     def test_new_gate_rules_are_p1(self):
         for text, fragment in (
                 ("Sit with that for a moment.", "sit with that"),
@@ -1997,14 +2037,25 @@ class TestReducedRelativeGuard(unittest.TestCase):
         for text in ("The strategy reaches 37% of branches.",
                      "The report walks the reader through the method.",
                      "The framework hands teachers a script.",
-                     "The initiative pushed schools into early adoption."):
+                     "The initiative pushes schools into early adoption."):
             with self.subTest(text=text):
                 self.assertTrue(has_label(text, "physical verb"))
 
-    def test_a_following_determiner_keeps_the_literal_reading(self):
-        # "walked to the edge" is still the rule's own target shape.
-        self.assertTrue(has_label("The programme walked to the edge of its budget.",
-                                  "physical verb"))
+    def test_transitive_past_forms_are_deliberately_silent(self):
+        # Every -ed/-t form of a passive-capable verb is a homograph of the past
+        # participle. The rule gives up the past-tense tell rather than flag
+        # "a framework built around local accountability".
+        for text in ("A framework built around local accountability improved delivery.",
+                     "The initiative pushed schools into early adoption."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "physical verb"))
+
+    def test_intransitive_past_forms_still_flag(self):
+        # No passive, so no reduced-relative reading to confuse it with.
+        for text in ("The initiative died with the programme.",
+                     "The consultation waited three months for a reply."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "physical verb"))
 
     def test_volitional_rule_gets_the_same_guard(self):
         self.assertFalse(has_label(

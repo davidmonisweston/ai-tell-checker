@@ -209,6 +209,16 @@ STRUCTURAL_P2 = {
     "stranded auxiliary contrast",
     "colon into a triple",
     "participle sentence tail (\"…, highlighting the …\")",
+    # Demoted 2026-08-28 after adversarial review. Each has a plain,
+    # well-written use that a gate-failing rule would wrongly reject:
+    # "The duty applies not merely to ministers but also to civil servants"
+    # extends a scope precisely; "The changing landscape of local government
+    # finance requires a revised funding formula" is a dead metaphor, not an
+    # evidence failure; "No claimant was excluded, no application was delayed,
+    # and no payment was withheld" is ordinary legal parallelism.
+    "negative parallelism (\"not just X, but Y\")",
+    "\"evolving landscape\" scene-setter",
+    "negation comma chain (\"no X, no Y, no Z\")",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -771,8 +781,12 @@ def _paragraph_sentences(text: str):
     out = []
     for para in re.split(r"\n\s*\n", text):
         flat = _flatten(clean(para))
-        sents = [pt.strip() for pt
-                 in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat) if pt.strip()]
+        # The lookbehind allows a closing quote or bracket between the
+        # terminal punctuation and the space, so a quoted run of questions
+        # ("Why now?" "Why here?" "Why us?") splits into three sentences.
+        sents = [pt.strip() for pt in
+                 re.split(r"(?<=[.!?])[\"”’')\]]*\s+(?=[\"“‘(\[]*[A-Z0-9])", flat)
+                 if pt.strip()]
         if sents:
             out.append(sents)
     return out
@@ -804,9 +818,15 @@ def scan_sentence_echo(text: str) -> list:
     """
     out = []
     for paragraph in _paragraph_sentences(text):
-        sents = [st for st in paragraph
-                 if len(st.split()) >= SENTENCE_ECHO_MIN_WORDS]
-        grams = [_content_grams(st, SENTENCE_ECHO_NGRAM) for st in sents]
+        # Short sentences are kept in the sequence and given an empty gram
+        # set, so one of them ENDS a run rather than closing the gap across
+        # it. Filtering them out first made "A shopping cart is an object in
+        # the system. Fine. A chat room is an object in the system." read as
+        # two consecutive echoing sentences, which it is not.
+        sents = paragraph
+        grams = [_content_grams(st, SENTENCE_ECHO_NGRAM)
+                 if len(st.split()) >= SENTENCE_ECHO_MIN_WORDS else set()
+                 for st in sents]
         i = 0
         while i < len(sents):
             j, shared = i, None
@@ -827,6 +847,15 @@ def scan_sentence_echo(text: str) -> list:
     return out
 
 
+_TRAILING_CLOSERS = "\"”’')]}"
+
+
+def _ends_in_question(sentence: str) -> bool:
+    """True when a sentence ends in "?", ignoring any closing quotes or
+    brackets after it — a quoted question is still a question."""
+    return sentence.rstrip(_TRAILING_CLOSERS).endswith("?")
+
+
 def scan_question_chain(text: str) -> list:
     """Flag runs of consecutive question sentences.
 
@@ -843,7 +872,7 @@ def scan_question_chain(text: str) -> list:
         i = 0
         while i < len(sents):
             j = i
-            while j < len(sents) and sents[j].endswith("?"):
+            while j < len(sents) and _ends_in_question(sents[j]):
                 j += 1
             run = j - i
             if run >= QUESTION_CHAIN_RUN_MIN:

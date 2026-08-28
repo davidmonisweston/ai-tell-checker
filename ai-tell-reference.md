@@ -120,8 +120,7 @@ actionable · impactful · learnings · best practices · at its core · synergy
 interplay · in order to · due to the fact that · serves as · boasts ·
 genuinely / genuine (as an intensifier) · moreover · furthermore ·
 "not only … but also" · beacon · watershed moment · ever-evolving ·
-thought leader · bustling · garner · commendable · stands as ·
-**load-bearing** (as metaphor —
+thought leader · stands as · **load-bearing** (as metaphor —
 "load-bearing assumption/claim/test"; historically associated with *Claude*. Literal
 construction uses — load-bearing wall/beam/column — are never flagged, and the
 unhyphenated "load bearing" is fine)
@@ -131,32 +130,31 @@ fact that → because · underscore → show · robust → strong/reliable · sh
 show · delve into → look at · a testament to → shows.*
 
 ### Structural tells — a tell on sight
-- **Negative parallelism:** "not just X, but Y" / "not merely X but also Y".
-  The construction promises a correction and delivers a restatement. → Make
-  the positive claim. ("not only … but also" is a tier-1 entry instead, so
-  the two never double-flag.)
 - **Didactic hedging:** "it's important to note", "it's worth noting", "it
-  should be noted", "it is worth pausing/considering/asking". → Delete the
-  frame and write the sentence so the point lands on its own.
+  should be noted", "it's worth remembering/mentioning". → Delete the frame
+  and write the sentence so the point lands on its own. *Pausing,
+  considering* and *asking* are deliberately excluded: "It was worth asking
+  whether the estimate included informal care" is ordinary deliberation.
 - **Challenges-and-outlook boilerplate:** "despite these challenges", "faces
-  several challenges", "challenges remain", "remains to be seen", "time will
-  tell". → Name the specific obstacle, or cut the paragraph.
+  several challenges", "remains to be seen", "time will tell", and
+  "challenges remain" *as a bare closer*. → Name the specific obstacle, or
+  cut the paragraph. "Challenges remain in estimating X" names one and is
+  not flagged.
 - **Promotional travel-brochure register:** "hidden gem", "must-visit",
   "breathtaking", "stunning views/scenery", "rich cultural heritage", and
   "in the heart of" *followed by a place*. → Say what is actually there.
   ("nestled", "boasts" and "tapestry" are tier-1 words. The metaphorical
   "in the heart of the debate" is not flagged.)
-- **"Evolving landscape" scene-setter:** "the evolving / changing / shifting
-  landscape of X". → Name the change. ("ever-evolving" is a tier-1 word.)
 - **"Sit with that":** the reflective imperative — "sit with that", "sitting
   with the discomfort". → State what the reader should conclude, or cut.
-  (Past-tense "she sat with it" is ordinary and is not flagged.)
+  (Third-person narration — "she sits with the discomfort" — is not flagged.)
 - **"You already know":** "you already know the answer", "you already know
   what to do", or the bare sentence-final form. → Flattery is not an
   argument; make the claim. ("You already know how the parser handles X" is
   a real object and is not flagged.)
-- **"The punchline is":** "the punchline is …", "the punchline:". → Land the
-  point instead of announcing that one is coming.
+- **"The punchline is":** "the punchline is *that* …", "the punchline:",
+  "the punchline?". → Land the point instead of announcing one is coming.
+  (Discussing an actual joke's punchline is not flagged.)
 - **"That's not nothing":** the litotes closing beat. → Say what it is worth.
 - **"Don't take my word for it":** the stock invitation to verify, which
   rarely arrives with anything to verify against. → Give the source.
@@ -164,10 +162,11 @@ show · delve into → look at · a testament to → shows.*
   migration." The same verb returns with the same object. → Use the second
   framing and drop the first.
 - **Announced candor:** "I'll be honest", "I won't pretend", "to be
-  clear/blunt/real", and sentence-initial "Honestly," / "Frankly," /
-  "Look,". Sincerity announced rather than demonstrated. → Be candid in the
-  sentence itself. ("Let's be honest" belongs to the "let's"-opener rule and
-  "let me be clear" to the throat-clearing rule.)
+  blunt/real", and sentence-initial "Honestly," / "Frankly," / "Look,".
+  Sincerity announced rather than demonstrated. → Be candid in the sentence
+  itself. ("Let's be honest" belongs to the "let's"-opener rule, "let me be
+  clear" to throat-clearing, and *to be clear* is excluded entirely — it
+  usually narrows a claim rather than advertising sincerity.)
 - **Antithesis:** "It's not X — it's Y" / "This isn't about X, it's about Y" /
   "X isn't just Y — it's Z". → The positive claim, made directly.
 - **Evidence-strength claims (show, don't tell):** telling the reader how strong
@@ -464,7 +463,10 @@ quintessential · "a symphony of" · substrate (metaphorical — "the substrate 
 X"; the literal chem/bio/electronics sense is fine) · concede / concession
 (the "steelman then concede" essay tic; literal debate/negotiation use is fine) ·
 binding constraint (imported economics/optimization jargon — "the binding
-constraint is talent"; a genuine quantitative use is fine)
+constraint is talent"; a genuine quantitative use is fine) · bustling ·
+garner · commendable (moved here from tier 1 on 2026-08-28 — "the market
+square was bustling", "failed to garner enough support" and "found the
+response commendable" are all ordinary English on their own)
 
 The fix for a tripped cluster: rewrite the paragraph to remove enough of these
 words to break the cluster, favouring concrete verbs and nouns.
@@ -711,9 +713,24 @@ just stating the content. Any one is often legitimate, so they are advisory
   versions are exempt.
 
 ### Cliche-highlighter shapes — advisory
+Nine of these sit a tier below where the source tool puts them, because a
+good writer can mean them; see `MAINTENANCE.md` section 7 for the sentence
+that demoted each one.
 Pointer and cadence shapes added in the 2026-08-28 survey (see
 `MAINTENANCE.md` §6). A writer can mean every one of them, so all are P2.
 
+- **Negative parallelism:** "not just X, but Y" / "not merely X but also Y" —
+  a construction that promises a correction and often delivers a restatement.
+  Advisory, because it also extends a scope precisely ("the duty applies not
+  merely to ministers but also to civil servants"). ("not only … but also"
+  is a tier-1 entry, so the two never double-flag.)
+- **Negation comma chain:** "No fluff, no filler, no jargon", "did not argue,
+  did not complain, did not stall" — three or more items. Advisory and
+  separate from the gate-failing *fragment* runs ("No fluff. No filler."),
+  because the comma form is ordinary legal and policy parallelism.
+- **"Evolving landscape" scene-setter:** "the evolving / changing / shifting
+  landscape of X" — a dead metaphor rather than an evidence failure.
+  ("ever-evolving" is a tier-1 word.)
 - **"Is the whole/entire X" pointer:** "that's the whole point", "the entire
   business model is …". The whole/entire twin of the "is the point" pointer.
   → Say what the point is. (A concrete noun — "the entire team is

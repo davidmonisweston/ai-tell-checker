@@ -240,3 +240,65 @@ genres this tool is used on. The measured cost so far is small — across this
 repository's own four prose documents the survey added two P2 findings (both
 correctly identified colon-into-a-triple lists) and no P1 findings. That is four documents,
 not a corpus.
+
+---
+
+## 7. Adversarial review of the coverage survey (opened 2026-08-28)
+
+**Status:** all fifteen findings fixed the same day; two open questions below.
+
+A second model (Codex, GPT-5.6) was asked to review the section 6 changes
+adversarially and to construct plausible, well-written human sentences that trip
+each new rule. It found fifteen defects, every one reproducible. The pattern in
+them is worth recording: **the false positives clustered in British academic,
+legal and policy register** — precisely the writing this tool is used on, and
+precisely what a synthetic test table written by the rule's own author does not
+probe. Adversarial FP-hunting by a second model should be a standing step when
+rules are added, not a one-off.
+
+What the review found, and what changed:
+
+- **A P0 fired on an ordinary identifier.** "The contentReference field stores
+  the parent object id" is a sentence about a database column. The bare-token
+  arm added in section 6 dropped the markup punctuation that made those tokens
+  unambiguous. Every arm now carries its punctuation.
+- **Quadratic backtracking** in the "don't VERB it" rule: an unbounded lazy span
+  made every opener rescan the tail (1.4s on 4,000 repetitions). Bounded to 80
+  characters; the same input is now 0.012s at 8,000.
+- **The reduced-relative fix from earlier the same day was wrong.** Inferring
+  clause structure from the following token both missed "a framework *built*
+  around local accountability" and broke "The report walks to school". The verb
+  list now carries present-tense forms plus the intransitive pasts only: an
+  intransitive verb has no passive, so its past form cannot head a reduced
+  relative. **Open question:** this gives up the transitive past-tense tell
+  ("the strategy pushed schools into it"). Recovering it needs part-of-speech
+  tagging, which needs a dependency this project does not take. Revisit if a
+  stdlib-only tagger becomes practical.
+- **`scan_sentence_echo` closed a gap it should have broken.** Short sentences
+  were filtered before adjacency was tested, so "A shopping cart is an object in
+  the system. Fine. A chat room is an object in the system." read as two
+  consecutive sentences. They are now kept in the sequence with an empty gram
+  set, which ends a run.
+- **A documented carve-out did not hold.** "worth naming as" double-flagged.
+- **Question runs missed quoted questions** — the sentence splitter did not
+  allow a closing quote between the "?" and the space.
+
+Six rules were **demoted or narrowed because a good writer can mean them**:
+
+| Rule | Sentence that broke it | Change |
+|---|---|---|
+| tier-1 bustling / garner / commendable | "the market square was bustling with shoppers" | moved to tier 2 (cluster-gated); also removes the surname hack for *Garner* |
+| negative parallelism | "the duty applies not merely to ministers but also to civil servants" | P1 → P2 |
+| negation comma chain | "No claimant was excluded, no application was delayed, and no payment was withheld" | split from the P1 fragment rules into its own P2 rule |
+| didactic hedging | "It was worth asking whether the estimate included informal care" | *pause / consider / ask* dropped from the arm |
+| announced candor | "To be clear, section 4 applies only to claims filed after 1 April" | *to be clear* dropped |
+| challenges-and-outlook | "Challenges remain in estimating the prevalence of unreported offences" | *challenges remain* restricted to a bare closer |
+| "evolving landscape" | "The changing landscape of local government finance requires a revised funding formula" | P1 → P2 |
+| "sit with that" | "She sits with the discomfort before answering" | *sits* dropped; imperative and gerund only |
+| "the punchline is" | "In this version of the joke, the punchline is deliberately withheld" | copular arm now requires *that* |
+
+**Second open question:** the 38-pattern coverage of the source tool is
+unchanged, but nine of its patterns now sit a tier lower than the tool puts
+them. That is the intended posture — this tool gates a draft and the highlighter
+only highlights — but if a user wants the stricter reading, that belongs in a
+profile, not in the default ruleset.
