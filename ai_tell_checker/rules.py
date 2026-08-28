@@ -38,7 +38,13 @@ MECHANICAL = [
     (r"\bas of my last (update|training)\b|\bi don'?t have access to real-time\b|"
      r"\bwhile specific details are limited\b",
      "cutoff disclaimer"),
-    (r"citeturn\d+search\d+|contentReference\[oaicite:\d+\]|oai_citation|"
+    # The prefixed forms ("citeturn0search1") arrive from one export path;
+    # the bare tokens ("turn0search1", "contentReference", "attributableIndex")
+    # from another. Both are markup the reader was never meant to see.
+    # Bare-token arm added 2026-08-28 from tools.simonwillison.net/llm-cliche-highlighter.
+    (r"citeturn\d+search\d+|"
+     r"contentReference(?:\[oaicite:\d+\])?|oai_citation|oaicite|"
+     r"\bturn\d+(?:search|news|image)\d*\b|attributableIndex|"
      r"\[attached_file:\d+\]|grok_card",
      "chatbot citation-markup leak"),
     (r"utm_source=(chatgpt|copilot|openai|claude)\S*|referrer=grok\.com",
@@ -62,8 +68,23 @@ MECHANICAL = [
 # Suppression (a digit, URL, "et al", parenthetical cite, or backtick in the
 # same sentence) lives in checker.has_concrete_evidence.
 CREDIBILITY = [
-    (r"\b(experts (believe|agree)|studies show|research suggests|"
-     r"research indicates|industry leaders agree)\b",
+    # Subject and verb are both widened lists rather than fixed pairs: the
+    # shape is an unnamed authority plus a reporting verb, and "experts argue"
+    # is no better sourced than "experts believe". Widened 2026-08-28 from
+    # tools.simonwillison.net/llm-cliche-highlighter, which flags the same
+    # family via Wikipedia's "Signs of AI writing". Concrete-evidence
+    # suppression (checker.has_concrete_evidence) still cancels every arm, so
+    # "Analysts at the IFS argue (Johnson 2025) …" does not fire.
+    (r"\b(?:many|some|several|most|numerous|a\s+few)?\s*"
+     r"(?:experts|critics|observers|scholars|analysts|commentators|"
+     r"researchers|academics|industry\s+leaders)\s+"
+     r"(?:have\s+|had\s+|often\s+|widely\s+|generally\s+|long\s+)*"
+     r"(?:believe|agree|argue|argues|argued|note|notes|noted|suggest|suggests|"
+     r"suggested|contend|contends|contended|observe|observes|observed|"
+     r"caution|cautions|cautioned|claim|claims|claimed|point\s+out|"
+     r"points\s+out|pointed\s+out)\b|"
+     r"\bstudies show\b|\bresearch suggests\b|\bresearch indicates\b|"
+     r"\bindustry reports?\s+(?:suggest|indicate|show)\w*\b",
      "vague attribution (no source in-sentence)"),
     (r"\bit is believed that\b|\bwidely (regarded|considered|believed)\b|"
      r"\bmaintains a low profile\b|\bprefers to stay out of the spotlight\b",
@@ -85,7 +106,7 @@ TIER1 = [
     # ("leverage the platform") while exempting that narrow construction.
     (r"(?<!high-)(?<!high )\bleverag(e|es|ed|ing)\b", "leverage"),
     (r"\bpivotal\b", "pivotal"),
-    (r"\bunderscore[sd]?\b", "underscore"),
+    (r"\bunderscor(e|es|ed|ing)\b", "underscore"),
     (r"\bmeticulous(ly)?\b", "meticulous"),
     (r"\bseamless\w*\b", "seamless"),
     (r"\bgame[- ]?chang\w+\b", "game-changer"),
@@ -93,6 +114,15 @@ TIER1 = [
     (r"\bnestled\b", "nestled"),
     (r"\bvibrant\b", "vibrant"),
     (r"\bthriving\b", "thriving"),
+    # Three additions from Wikipedia's "Signs of AI writing" via
+    # tools.simonwillison.net/llm-cliche-highlighter (2026-08-28). Each sits
+    # beside a word already in this tier: "bustling" with vibrant/thriving,
+    # "garner" with the managerial verbs, "commendable" with the evaluative
+    # adjectives. All three are rare enough in ordinary prose that a single
+    # use is worth a look; none is a claim about who wrote the sentence.
+    (r"\bbustling\b", "bustling"),
+    (r"\bgarner(?:s|ed|ing)\b|\b(?-i:garner)\b", "garner"),
+    (r"\bcommendable\b", "commendable"),
     (r"\bshowcas\w+\b", "showcasing"),
     (r"\b(deep dive|dive into)\b", "deep dive"),
     (r"\bunpack(ing)?\b", "unpack"),
@@ -294,7 +324,21 @@ STRUCTURAL = [
      r"\bbookmark this\b|\btrust me,? you'?ll want to read this\b",
      "social endorsement closer"),
     (r"\bin today'?s\s+(fast-paced|digital|rapidly|ever-)", "\"in today's fast-paced …\" opener"),
-    (r"\bit'?s important to note\b", "\"it's important to note\""),
+    # The didactic hedge announces that something deserves attention instead
+    # of writing the sentence so that it does. "important to note" is the
+    # commonest form; the "worth noting / should be noted / worth pausing"
+    # variants are the same construction and were folded in 2026-08-28 from
+    # tools.simonwillison.net/llm-cliche-highlighter. The label and rule_id
+    # are unchanged: the rule's meaning has not changed, only its coverage.
+    # "worth naming" and "to be precise" stay with the meta-rhetorical
+    # precision rule below, so the two never double-flag.
+    (r"\bit(?:['’]?s| is| was)\s+(?:also\s+)?"
+     r"(?:important|worth|crucial|essential|vital)\s+"
+     r"(?:to\s+(?:note|remember|understand|recognis|recognize|mention|"
+     r"pause|consider|ask)\w*|noting|mentioning|remembering|pausing|"
+     r"considering|asking)\b|"
+     r"\bit should be noted\b",
+     "\"it's important to note\""),
     (r"\bin conclusion\b|\bto summarize\b|\bin summary\b", "\"in conclusion\" wrap-up"),
     (r"\bat the end of the day\b", "\"at the end of the day\""),
     (r"\bwhen it comes to\b", "\"when it comes to\""),
@@ -394,9 +438,21 @@ STRUCTURAL = [
      r"real (problem|question|story))(\s+(is|was))?:\s+\S+(\s+\S+){0,4}[.!?]",
      "colon-dramatic reveal"),
     # Cluster-gated: a single "Not X." fragment is normal writing; 2+ consecutive is the tell.
-    (r"(?:\bnot (a|an|the|just|because)\b[^.?!\n]{1,40}[.?!]\s+){2,}",
+    # Second arm (2026-08-28): the same run written as one comma chain rather
+    # than as fragments — "He did not argue, did not complain, did not stall."
+    # Source: tools.simonwillison.net/llm-cliche-highlighter, which flags two
+    # items; three are required here because two negated verbs in series is
+    # ordinary English ("did not ask, did not care").
+    (r"(?:\bnot (a|an|the|just|because)\b[^.?!\n]{1,40}[.?!]\s+){2,}|"
+     r"\b(?:did not|did ?n['’]t)\s+\w[^,.;:!?\n]{0,30}"
+     r"(?:,\s+(?:and\s+)?(?:did not|did ?n['’]t)\s+\w[^,.;:!?\n]{0,30}){2,}",
      "negative-listing run (\"Not X. Not Y.\")"),
-    (r"(?:\bno \w[^.?!,\n]{0,30}\.\s+){2,}",
+    # Same widening for the "no X" run: fragments, or one comma chain
+    # ("No fluff, no filler, no jargon."). Three items again, because the
+    # two-item form is a fixed English idiom ("no pain, no gain").
+    (r"(?:\bno \w[^.?!,\n]{0,30}\.\s+){2,}|"
+     r"\bno[-\s]\w[^,.;:!?\n]{0,30}"
+     r"(?:,\s+(?:and\s+|or\s+)?no[-\s]\w[^,.;:!?\n]{0,30}){2,}",
      "tailing-negation run (\"No X. No Y.\")"),
     (r"\bthe (currency|lifeblood|connective tissue|dna|heartbeat|beating heart) of\b",
      "aphorism formula (\"the lifeblood of\")"),
@@ -445,20 +501,36 @@ STRUCTURAL = [
     # This family marks claims that advertise their own sincerity. The noun arm
     # skips the copular form handled by the faux-candor rule above, preventing a
     # duplicate finding for "the honest answer is …".
+    # Widened 2026-08-28 (tools.simonwillison.net/llm-cliche-highlighter):
+    # promising candor ("I'll be honest", "I won't pretend", "to be clear")
+    # and the bare sincerity opener ("Look,", "Frankly,") are the same move
+    # as "to be honest" — sincerity announced rather than demonstrated.
+    # "Let's be honest" is left to the "let's" transition-opener rule and
+    # "let me be clear" to the throat-clearing rule, so none double-flags.
     (r"\bthe honest (?:caveat|truth|answer|version)\b(?!\s+(?:is|was)\b)|"
-     r"\bto be honest\b|\bin all honesty\b|\bif I'?m honest\b|"
+     r"\bto be honest\b|\bin all honesty\b|\bif I['’]?m honest\b|"
      r"\b(?:it is )?worth being honest about\b|"
-     r"(?:^|[.!?]\s+)honestly,|"
+     r"\bI['’]ll be honest\b|\bI (?:will not|wo ?n['’]t) pretend\b|"
+     r"\bto be (?:clear|blunt|real)\b|"
+     r"(?:^|[.!?]\s+)(?:honestly|frankly|truthfully|look),|"
      r"\bis honest about (?:that|this|it)\b",
      "self-qualifying \"honest\" (announced candor)"),
     # Meta-rhetorical "precision/naming" announcements — narrating the making of
     # the argument ("it is worth being precise", "worth naming") rather than
     # making it. "let me be clear" is already caught by the throat-clearing rule,
     # so only "precise" is added here to avoid a double flag.
+    # "worth naming" arms widened 2026-08-28 from
+    # tools.simonwillison.net/llm-cliche-highlighter, which catches the
+    # therapist-voiced copular form ("that loss is real and it's worth
+    # naming") and the "Worth naming:" opener as well as the plain
+    # "it is worth naming". "naming names" is carved out.
     (r"\bit is worth being precise\b|\bworth being precise about\b|"
-     r"\bto be precise\b|\bit is worth naming\b|"
+     r"\bto be precise\b|"
      r"\bwhich is why it is worth naming\b|\bit bears (?:saying|noting)\b|"
-     r"\blet me be precise\b",
+     r"\blet me be precise\b|"
+     r"(?:\b(?:is|are|was|were|feels?|felt|seems?|seemed)|['’]s)\s+"
+     r"(?:\w+\s+){0,2}?worth naming\b(?!\s+names\b)|"
+     r"(?:^|[.!?]\s+)worth naming\s*:",
      "meta-rhetorical precision/naming (\"worth being precise\")"),
     # Over-used verb "dissolve" with an abstract object — the LLM reflex
     # ("dissolves the tension/puzzle"). P1. The bare-verb form is P2 below.
@@ -589,6 +661,82 @@ STRUCTURAL = [
     (r"\b(?:the\s+)?hedg(?:e|ing)\s+(?:is|was)\s+the point\b"
      r"(?=\s*[.!?]|\s*$)",
      "qualification-as-point coda (\"the hedge is the point\")"),
+    # --- Formula shapes surveyed 2026-08-28 -----------------------------------
+    # Source: tools.simonwillison.net/llm-cliche-highlighter (Simon Willison),
+    # whose "Signs of AI writing (Wikipedia)" group is in turn adapted from
+    # en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing. These are the arms of
+    # that tool that this ruleset had no equivalent for. As everywhere else
+    # here, they mark formulaic construction, not authorship.
+
+    # Negative parallelism without the "only … also" pairing already held by the
+    # tier-1 "not only… but also" entry, which is excluded so the two never
+    # double-flag. The construction promises a correction and delivers a
+    # restatement: "not just a refactor, but a rethink".
+    (r"\bnot\s+(?:just|merely|simply)\s+[^.!?\n;]{1,60}?,?\s*but(?:\s+also)?\b",
+     "negative parallelism (\"not just X, but Y\")"),
+    # The challenges-and-outlook wrap-up: a paragraph of scene-setting that
+    # commits to nothing. Every arm can be deleted without losing information.
+    (r"\bdespite\s+(?:these|those|such|its|their|the|numerous|significant|ongoing)"
+     r"\s+(?:\w+\s+){0,2}challenges\b|"
+     r"\bfac(?:e|es|ed|ing)\s+(?:several|numerous|many|significant|various|"
+     r"a\s+number\s+of)\s+challenges\b|"
+     r"\bchallenges\s+remain\b|\bremains? to be seen\b|"
+     r"\b(?:only\s+)?time will tell\b",
+     "challenges-and-outlook boilerplate"),
+    # Travel-brochure register. "nestled", "boasts" and "tapestry" are tier-1
+    # words and are deliberately not repeated here.
+    # "in the heart of" needs a place after it: the metaphorical object ("the
+    # heart of the machine room", "the heart of the debate") is ordinary
+    # English and far commoner than the brochure sense. (?-i: …) keeps the
+    # proper-noun arm case-sensitive despite the re.I in scan_structural.
+    (r"\bin the heart of\s+(?:the\s+)?(?-i:[A-Z])|"
+     r"\bin the heart of\s+(?:the\s+)?(?:city|town|old town|village|capital|"
+     r"countryside|district|quarter|island|valley|forest|neighbou?rhood)\b|"
+     r"\bhidden gem\b|\bmust-(?:visit|see|try)\b|"
+     r"\bbreathtaking\b|"
+     r"\bstunning\s+(?:views?|scenery|architecture|backdrop|landscapes?)\b|"
+     r"\brich\s+(?:cultural|historical)\s+(?:heritage|history)\b",
+     "promotional travel-brochure boilerplate"),
+    # Scene-setting "landscape". The "ever-evolving" form is a tier-1 word, so
+    # only the other determiners reach this rule.
+    (r"\b(?:ever-)?(?:changing|shifting)\s+landscape\b|"
+     r"(?<!ever-)(?<!ever )\bevolving\s+landscape\b",
+     "\"evolving landscape\" scene-setter"),
+    # The reflective imperative. Present-tense only: "she sat with it for a
+    # while" is an ordinary past-tense sentence.
+    (r"\bsit(?:s|ting)?\s+with\s+(?:that|this|it|(?:the|your)\s+"
+     r"(?:discomfort|feelings?|tension|weight|uncertainty|ambiguity|grief|"
+     r"silence|unease))\b(?:\s+for\s+a\s+\w+)?",
+     "\"sit with that\" reflective imperative"),
+    # Flattering the reader in place of an argument. Three arms, each guarded:
+    # a demonstrative or "the answer" as the whole object; a wh- word only
+    # when an infinitive follows ("you already know what to do"), because
+    # "you already know how the parser handles trailing commas" is ordinary
+    # writing that supplies its own content; and the bare sentence-final form.
+    (r"\byou already knows?\s+(?:the answer|this|that|it)\b|"
+     r"\byou already knows?\s+(?:what|how|why|who|where)\s+to\b|"
+     r"\byou already knows?\b(?![ \t]+\w)",
+     "\"you already know\" reader appeal"),
+    # Announcing a punchline instead of landing one.
+    (r"\bthe punchline(?:\s+(?:is|was|being)\b|\s*[:?])",
+     "\"the punchline is\" reveal"),
+    # Litotes as a closing beat: "It saved four hours a week. That's not nothing."
+    (r"\b(?:that|this|it|which)(?:['’]s|\s+(?:is|was))\s+not nothing\b",
+     "\"that's not nothing\" understatement"),
+    # The stock invitation to verify, which almost never comes with the thing to
+    # verify against. If a source follows, say what it is instead.
+    (r"\b(?:you\s+)?(?:do not|do ?n['’]t)\s+(?:have to\s+)?"
+     r"take my word for (?:it|any of (?:it|this|that))\b",
+     "\"don't take my word for it\""),
+    # "Don't call it a rewrite. Call it a migration." The backreference is the
+    # guard: the same verb has to return with the same object, which is what
+    # makes it a rhetorical reframing rather than two ordinary clauses.
+    (r"\b(?:do not|do ?n['’]t)\s+(?:just\s+|simply\s+|merely\s+)?(\w+)"
+     r"(?:\s+(?:of|about|at|on|for|with|to))?\s+it\b"
+     r"[^.!?\n]*?[.!?;,:–—][\"”’]*\s*"
+     r"(?:just\s+|simply\s+|merely\s+)?\1"
+     r"(?:\s+(?:of|about|at|on|for|with|to))?\s+it\b",
+     "\"don't VERB it — VERB it\" reframing"),
     # --- Advisory (P2) shapes: softer/higher-FP; see checker.STRUCTURAL_P2. ---
     # Bare "dissolve" (verb overuse) — advisory. Guards: literal dissolving
     # ("dissolved in/into water") is excluded, and the abstract-object form is
@@ -867,6 +1015,89 @@ STRUCTURAL = [
     (r"(?:^|[.!?]\s+)(?-i:What)\s+(?:\w+\s+){1,8}?(?:is|was|are|were)\s+"
      r"(?!(?:this|the following)\b)(?=[^.!?]*[.!])",
      "pseudo-cleft (\"What X needs is Y\")"),
+    # --- Advisory arms of the 2026-08-28 survey -------------------------------
+    # Same source as the P1 block above. These are pointer and cadence shapes: a
+    # writer can mean every one of them, so they are prompts for judgement.
+
+    # The whole/entire twin of the "is the point" pointer above. The
+    # noun list is the guard — without it "the entire team is exhausted" fires.
+    (r"(?:\b(?:is|was|are|were)|['’]s)\s+the\s+(?:whole|entire)\s+"
+     r"(?:point|game|thing|idea|trick|pitch|story|deal|argument|premise|joke|"
+     r"business model|exercise|problem)\b|"
+     r"\bthe\s+(?:whole|entire)\s+"
+     r"(?:point|game|thing|idea|trick|pitch|story|deal|argument|premise|joke|"
+     r"business model|exercise|problem)"
+     r"(?:\s+[\w'’-]+){0,4}?\s+(?:is|was|are|were)\b|"
+     r"\bhere(?:['’]s|\s+is)\s+the\s+(?:whole|entire)\s+"
+     r"(?:point|game|thing|idea|trick|pitch|story|deal|argument|premise|joke|"
+     r"business model|exercise|problem)\b",
+     "\"is the whole/entire X\" pointer"),
+    # Gesturing at a favoured detail instead of stating it. "the part that
+    # matters" belongs to the "the X that matters" pointer and is not repeated.
+    (r"\b(?:that|this|it)(?:['’]s|\s+(?:is|was))\s+the part\b|"
+     r"\bthe part that (?:makes|made|gets|got|keeps|kept)\s+(?:me|you|us|it)\b|"
+     r"\bmy favou?rite part of\b",
+     "\"that's the part\" pointer"),
+    # The narrowing superlative reveal: "the only marketing I trust".
+    (r"\bthe only\s+[\w'’-]+(?:\s+[\w'’-]+){0,2}?\s+"
+     r"(?:I|you|we|it|he|she|they)\s+"
+     r"(?:trust|need|needs|care|want|wants|use|uses|believe)\b|"
+     r"\bthe only\s+[\w'’-]+\s+that\s+(?:matters|counts|works|survives)\b",
+     "\"the only X I trust\" superlative"),
+    # The casual-revelation opener, usually bolted to a tidy conclusion.
+    (r"(?:^|[.!?–—]\s+)turns out\b|\bit turns out that\b",
+     "\"turns out\" revelation opener"),
+    # Dev-blog boilerplate for simplicity. Advisory rather than P1 because
+    # "batteries included" and "sane defaults" are established terms of art in
+    # Python and CLI documentation, where they are the accurate word.
+    (r"\b(?:hold|holds|held|fit|fits)\s+(?:it\s+)?in your head\b|"
+     r"\bbatteries[-\s]included\b|\bit just works\b|"
+     r"\bzero[-\s]config(?:uration)?\b|\bsane defaults\b",
+     "dev-blog simplicity boilerplate"),
+    # The obituary headline and its sequel. "X is dead" fires only as a short
+    # complete sentence, because the mid-sentence form is usually literal.
+    (r"(?:^|[.!?]\s+)[^.!?\n]{2,40}\s(?:is|are)\s+dead\s*[.!?]|"
+     r"\blong live\s+\w",
+     "\"X is dead\" obituary headline"),
+    # Affirming that something is real instead of showing that it is. Only the
+    # coordinated form fires, which keeps "real estate"/"real time" out without
+    # a carve-out list.
+    (r"\b(?:is|are|was|were)\s+real,\s+(?:and|but|not)\b|"
+     r"\b(?:is|are|was|were)\s+real\s+and\s+(?:it|that|this)\b",
+     "\"is real, and …\" affirmation"),
+    # Retroactively assigning significance to something already described.
+    (r"\b(?:that|this)(?:['’]s|\s+(?:is|was))\s+why\b"
+     r"[^.!?\n]{0,80}?\b(?:matter(?:s|ed)?|count(?:s|ed))\b",
+     "\"that's why X mattered\" coda"),
+    # A clause that lands on a bare negated auxiliary for the reversal: "The tool
+    # died; the data didn't." Narrowed to the negated form — the source tool
+    # also matches un-negated auxiliaries, which is most of ordinary English.
+    (r"[;,]\s+[^.;:!?\n]{2,50}\s"
+     r"(?:did|does|do|was|were|is|are|has|have|had|can|could|would|will)"
+     r"\s?n['’]t\s*[.;]|"
+     r"\b(?:maybe|perhaps)\s+\w+[^.!?\n]{0,40}\s"
+     r"(?:would|could|might|should|did|had|was|is)\s?n['’]t\s+(?:have\s*)?\.",
+     "stranded auxiliary contrast"),
+    # A participle clause bolted to a sentence end to supply significance the
+    # sentence did not earn: "Revenue doubled, highlighting the strength of the
+    # channel." Two guards: the participle must take a definite or wh- object
+    # (an indefinite one usually names a real cause — "reflecting a weaker
+    # pound"), and ordinary result clauses ("the wall collapsed, killing three
+    # people") never reach the verb list. Advisory rather than P1 all the
+    # same, because the same shape carries real analysis often enough that a
+    # gate-failing version would cost more than it caught. "showcasing" and
+    # "underscoring" are omitted: both are tier-1 words flagged on sight.
+    (r",\s+(?:highlighting|emphasising|emphasizing|reflecting|demonstrating|"
+     r"illustrating|signalling|signaling|solidifying|cementing|reinforcing|"
+     r"underlining)\s+"
+     r"(?:its|his|her|their|our|the|how|that|what|why|both)\b",
+     "participle sentence tail (\"…, highlighting the …\")"),
+    # A colon opening onto three or more comma-separated items — the commonest
+    # shape LLM prose uses to sound concrete. Noisy in documentation, where a
+    # colon into a list is the right punctuation, so advisory only.
+    (r":\s+[^.!?;:\n]{2,40},\s+[^.!?;:\n]{2,40},\s+(?:and\s+|or\s+)?"
+     r"[^.!?;:\n]{2,40}(?=[.!?\n])",
+     "colon into a triple"),
 ]
 
 # The three constructions cluster: a single sentence often carries two at once

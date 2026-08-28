@@ -52,6 +52,10 @@ LATINATE_PCT_MAX = 0.055          # Latinate/nominalised endings (human sample 0
 EMDASH_PER1K_DEFAULT_MAX = 1.0    # cap on CLOSED em-dashes (word—word); total gets 2×
 EMDASH_MIN_WORDS = 200            # punctuation rates are noise on short passages
 ANAPHORA_RUN_MIN = 3              # consecutive sentences opening on the same word
+SENTENCE_ECHO_NGRAM = 4           # shared word-run that makes two sentences an echo
+SENTENCE_ECHO_RUN_MIN = 2         # consecutive sentences sharing it
+SENTENCE_ECHO_MIN_WORDS = 4       # sentences shorter than this are not skeletons
+QUESTION_CHAIN_RUN_MIN = 3        # consecutive question sentences before advisory
 ABSTRACTION_PROXY_MIN = 2        # distinct abstraction-stacking proxies in one sentence
 # The next three checks were added from a user-adjudicated LLM draft on
 # 2026-08-13; public regression tests use synthetic prose rather than source text.
@@ -137,6 +141,20 @@ HIDDEN_UNICODE = {
     "\u2069": "bidi isolate (PDI)",
 }
 
+# A shared word-run built only from these carries no content: "of the number
+# of" recurs in ordinary prose without the sentences echoing each other. The
+# echo detector requires at least one word outside this set, which is the
+# same cluster-not-instance discipline the anaphora rule uses below.
+ECHO_FUNCTION_WORDS = {
+    "a", "an", "the", "and", "or", "but", "so", "if", "of", "to", "in", "on",
+    "at", "by", "for", "from", "with", "as", "that", "this", "these", "those",
+    "it", "its", "is", "are", "was", "were", "be", "been", "being", "has",
+    "have", "had", "do", "does", "did", "not", "no", "than", "then", "there",
+    "here", "we", "you", "they", "he", "she", "i", "his", "her", "their",
+    "our", "your", "my", "can", "could", "would", "will", "may", "might",
+    "one", "two", "up", "out", "over", "into", "about", "more", "most",
+}
+
 # Common sentence openers whose repetition is ordinary structure, not anaphora
 # (slopless gates its triple-repeat rule the same way, after a human-corpus audit).
 ANAPHORA_STOPWORDS = {
@@ -179,6 +197,18 @@ STRUCTURAL_P2 = {
     "repetitive vague attribution (\"authors say so, and say\")",
     "unclear evidence comparison (\"same count of the evidence\")",
     "vague internal evidence reference (\"evidence we have been describing\")",
+    # Advisory arms of the 2026-08-28 survey (see rules.STRUCTURAL).
+    "\"is the whole/entire X\" pointer",
+    "\"that's the part\" pointer",
+    "\"the only X I trust\" superlative",
+    "\"turns out\" revelation opener",
+    "dev-blog simplicity boilerplate",
+    "\"X is dead\" obituary headline",
+    "\"is real, and …\" affirmation",
+    "\"that's why X mattered\" coda",
+    "stranded auxiliary contrast",
+    "colon into a triple",
+    "participle sentence tail (\"…, highlighting the …\")",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -729,6 +759,103 @@ def scan_anaphora(text: str) -> list:
     return out
 
 
+def _paragraph_sentences(text: str):
+    """Sentences of each paragraph, as one list per paragraph.
+
+    Both run detectors below are about *consecutive* sentences, and a paragraph
+    break ends a run: the last sentence of one paragraph and the first of the
+    next are neither an echo nor a stacked interrogation, however alike they
+    read. Sentence splitting follows the convention the other sentence-level
+    scanners use — terminal punctuation, then a capital or a digit.
+    """
+    out = []
+    for para in re.split(r"\n\s*\n", text):
+        flat = _flatten(clean(para))
+        sents = [pt.strip() for pt
+                 in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat) if pt.strip()]
+        if sents:
+            out.append(sents)
+    return out
+
+
+def _content_grams(sentence: str, n: int) -> set:
+    """Word n-grams of a sentence, dropping those made only of function words."""
+    words = re.findall(r"[a-z0-9'’-]+", sentence.lower())
+    out = set()
+    for i in range(len(words) - n + 1):
+        gram = words[i:i + n]
+        if any(w not in ECHO_FUNCTION_WORDS for w in gram):
+            out.add(" ".join(gram))
+    return out
+
+
+def scan_sentence_echo(text: str) -> list:
+    """Flag runs of consecutive sentences built on the same skeleton.
+
+    "A shopping cart is an object in the system. A chat room is an object in
+    the system." Each sentence is fine; the run is the tell, because the
+    second sentence restates the first's frame instead of advancing it.
+    Adjacent sentences must share a content-bearing word run of
+    SENTENCE_ECHO_NGRAM words. P2: deliberate parallelism is a real
+    rhetorical device, and a definition list legitimately repeats its frame.
+
+    Adapted 2026-08-28 from tools.simonwillison.net/llm-cliche-highlighter,
+    with the function-word guard added here.
+    """
+    out = []
+    for paragraph in _paragraph_sentences(text):
+        sents = [st for st in paragraph
+                 if len(st.split()) >= SENTENCE_ECHO_MIN_WORDS]
+        grams = [_content_grams(st, SENTENCE_ECHO_NGRAM) for st in sents]
+        i = 0
+        while i < len(sents):
+            j, shared = i, None
+            while j + 1 < len(sents):
+                common = grams[j] & grams[j + 1]
+                if not common:
+                    break
+                shared = max(common, key=len)
+                j += 1
+            run = j - i + 1
+            if run >= SENTENCE_ECHO_RUN_MIN and shared:
+                out.append(Finding("P2", "structural", "echoing sentence run",
+                                   f"{run} consecutive sentences echoing "
+                                   f"\"{shared}\" — {sents[i][:60].strip()}…"))
+                i = j + 1
+            else:
+                i += 1
+    return out
+
+
+def scan_question_chain(text: str) -> list:
+    """Flag runs of consecutive question sentences.
+
+    "Do I know how it works? Where it breaks? Which corners it cut?" — the
+    stacked interrogation performs enquiry rather than answering anything.
+    P2, and gated at three rather than the two the source tool uses: a pair
+    of consecutive questions is ordinary in an interview write-up, an FAQ,
+    or a Socratic paragraph, so two would cost more than it caught.
+
+    Adapted 2026-08-28 from tools.simonwillison.net/llm-cliche-highlighter.
+    """
+    out = []
+    for sents in _paragraph_sentences(text):
+        i = 0
+        while i < len(sents):
+            j = i
+            while j < len(sents) and sents[j].endswith("?"):
+                j += 1
+            run = j - i
+            if run >= QUESTION_CHAIN_RUN_MIN:
+                out.append(Finding(
+                    "P2", "structural", "stacked rhetorical questions",
+                    f"{run} questions in a row — {sents[i][:60].strip()}…"))
+                i = j
+            else:
+                i += 1
+    return out
+
+
 def scan_abstraction_stacking(text: str) -> list:
     """Flag a sentence that stacks 2+ distinct abstraction-scaffolding proxies
     (wh-cleft, coined hyphenate, "X rather than Y"). Each proxy alone is
@@ -1112,6 +1239,8 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_tier2_clusters(scan_text)
         findings += scan_tier3(scan_text, m["words"])
         findings += scan_anaphora(scan_text)
+        findings += scan_sentence_echo(scan_text)
+        findings += scan_question_chain(scan_text)
         findings += scan_abstraction_stacking(scan_text)
         findings += scan_clause_chain(scan_text)
         findings += scan_mixed_metaphor_cluster(scan_text)

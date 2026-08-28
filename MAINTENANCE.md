@@ -180,3 +180,63 @@ examples in tests and documentation.
 Private source records must be confirmed before they are used as a calibration
 baseline, and their origin must distinguish human-typed, human-directed, and
 mixed human/model revisions.
+
+---
+
+## 6. Cliche-highlighter coverage survey (opened 2026-08-28)
+
+**Status:** gaps closed; two deliberate deviations left open for review.
+
+Simon Willison's LLM cliche highlighter
+(<https://tools.simonwillison.net/llm-cliche-highlighter>) publishes 38
+patterns in one file: 27 essayistic constructions and 11 adapted from
+Wikipedia's ["Signs of AI
+writing"](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing). A
+pattern-by-pattern comparison on 2026-08-28 found this ruleset fully covered 5,
+partly covered 9, and had no equivalent for 24.
+
+All 38 now have coverage. Placement followed the existing house rules: a widened
+regex where a rule of the same meaning already existed (its label and `rule_id`
+are unchanged), a new P1 entry where the shape is formulaic in nearly every
+instance, and a new P2 entry where a writer can reasonably mean it. Three of the
+gaps needed new machinery rather than a regex — `scan_sentence_echo`,
+`scan_question_chain`, and the comma-chain arms of the two negative-run rules.
+
+The comparison also turned up two defects unrelated to the survey:
+
+- The tier-1 `underscore` pattern was `\bunderscore[sd]?\b`, which missed
+  *underscoring* — the commonest form in LLM output. Now `(e|es|ed|ing)`.
+- The credibility rule paired fixed subjects with fixed verbs, so "experts
+  believe" flagged and "experts argue" did not. Subject and verb are now
+  independent lists; concrete-evidence suppression is unchanged.
+
+**Deliberate deviations from the source tool**, both towards silence:
+
+1. **Stacked questions fire at three, not two.** Two consecutive questions is
+   ordinary in an interview write-up, an FAQ, or a Socratic paragraph. If a
+   corpus check shows runs of two are in fact rare in human prose of the kind
+   this tool lints, lower it.
+2. **The two negation chains need three items, not two.** "No pain, no gain"
+   and "he did not ask, did not care" are ordinary English. Same test applies.
+
+Also narrower than the source, for false-positive reasons found in testing:
+
+- `stranded auxiliary contrast` requires the auxiliary to be **negated**. The
+  source also matches un-negated auxiliaries, which is a large share of ordinary
+  English clauses.
+- `X is dead` fires only as a short complete sentence. The source's
+  `[\w\s]{3,30} is dead` matches any mid-sentence use.
+- `you already know` needs a demonstrative object or an infinitive. Without
+  that guard it flagged "you already know how the parser handles trailing
+  commas", which supplies its own content.
+- `in the heart of` needs a place after it, not a metaphorical object.
+- The participle tail is **P2, not P1**, and does not accept an indefinite
+  object: "Sales rose 12%, reflecting a weaker pound" names a real cause. Only
+  the definite/wh- form is advisory-flagged. Revisit if a corpus check shows
+  the definite form is also usually legitimate.
+
+**What would change our mind:** a false-positive audit over human prose in the
+genres this tool is used on. The measured cost so far is small — across this
+repository's own four prose documents the survey added two P2 findings (both
+correctly identified colon-into-a-triple lists) and no P1 findings. That is four documents,
+not a corpus.

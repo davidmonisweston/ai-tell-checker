@@ -85,15 +85,22 @@ or replaced without a stylistic judgment call.
 
 ---
 
+The citation-markup entry covers both export shapes: the prefixed tokens
+(`citeturn0search1`, `contentReference[oaicite:0]`) and the bare ones
+(`turn0search1`, `contentReference`, `oaicite`, `attributableIndex`).
+
 ## P1 — High-signal tells (fail the draft)
 
 ### Credibility warnings
 
 These are evidence problems, not machine fingerprints:
 
-- **Vague attribution with no source:** "experts believe", "studies show",
-  "research suggests/indicates", "industry leaders agree" — *when nothing
-  concrete shares the sentence*. A number, URL, "et al", parenthetical citation,
+- **Vague attribution with no source:** an unnamed authority — experts,
+  critics, observers, scholars, analysts, commentators, researchers,
+  academics, industry leaders — plus a reporting verb (believe, agree,
+  argue, note, suggest, contend, observe, caution, claim, point out), and
+  the fixed forms "studies show", "research suggests/indicates", "industry
+  reports indicate" — *when nothing concrete shares the sentence*. A number, URL, "et al", parenthetical citation,
   or inline code suppresses the flag. → Name the source or cut the claim; never
   invent the missing source.
 - **Speculative gap-fillers:** "it is believed that", "widely
@@ -113,7 +120,8 @@ actionable · impactful · learnings · best practices · at its core · synergy
 interplay · in order to · due to the fact that · serves as · boasts ·
 genuinely / genuine (as an intensifier) · moreover · furthermore ·
 "not only … but also" · beacon · watershed moment · ever-evolving ·
-thought leader · stands as · **load-bearing** (as metaphor —
+thought leader · bustling · garner · commendable · stands as ·
+**load-bearing** (as metaphor —
 "load-bearing assumption/claim/test"; historically associated with *Claude*. Literal
 construction uses — load-bearing wall/beam/column — are never flagged, and the
 unhyphenated "load bearing" is fine)
@@ -123,6 +131,43 @@ fact that → because · underscore → show · robust → strong/reliable · sh
 show · delve into → look at · a testament to → shows.*
 
 ### Structural tells — a tell on sight
+- **Negative parallelism:** "not just X, but Y" / "not merely X but also Y".
+  The construction promises a correction and delivers a restatement. → Make
+  the positive claim. ("not only … but also" is a tier-1 entry instead, so
+  the two never double-flag.)
+- **Didactic hedging:** "it's important to note", "it's worth noting", "it
+  should be noted", "it is worth pausing/considering/asking". → Delete the
+  frame and write the sentence so the point lands on its own.
+- **Challenges-and-outlook boilerplate:** "despite these challenges", "faces
+  several challenges", "challenges remain", "remains to be seen", "time will
+  tell". → Name the specific obstacle, or cut the paragraph.
+- **Promotional travel-brochure register:** "hidden gem", "must-visit",
+  "breathtaking", "stunning views/scenery", "rich cultural heritage", and
+  "in the heart of" *followed by a place*. → Say what is actually there.
+  ("nestled", "boasts" and "tapestry" are tier-1 words. The metaphorical
+  "in the heart of the debate" is not flagged.)
+- **"Evolving landscape" scene-setter:** "the evolving / changing / shifting
+  landscape of X". → Name the change. ("ever-evolving" is a tier-1 word.)
+- **"Sit with that":** the reflective imperative — "sit with that", "sitting
+  with the discomfort". → State what the reader should conclude, or cut.
+  (Past-tense "she sat with it" is ordinary and is not flagged.)
+- **"You already know":** "you already know the answer", "you already know
+  what to do", or the bare sentence-final form. → Flattery is not an
+  argument; make the claim. ("You already know how the parser handles X" is
+  a real object and is not flagged.)
+- **"The punchline is":** "the punchline is …", "the punchline:". → Land the
+  point instead of announcing that one is coming.
+- **"That's not nothing":** the litotes closing beat. → Say what it is worth.
+- **"Don't take my word for it":** the stock invitation to verify, which
+  rarely arrives with anything to verify against. → Give the source.
+- **"Don't VERB it — VERB it":** "Don't call it a rewrite. Call it a
+  migration." The same verb returns with the same object. → Use the second
+  framing and drop the first.
+- **Announced candor:** "I'll be honest", "I won't pretend", "to be
+  clear/blunt/real", and sentence-initial "Honestly," / "Frankly," /
+  "Look,". Sincerity announced rather than demonstrated. → Be candid in the
+  sentence itself. ("Let's be honest" belongs to the "let's"-opener rule and
+  "let me be clear" to the throat-clearing rule.)
 - **Antithesis:** "It's not X — it's Y" / "This isn't about X, it's about Y" /
   "X isn't just Y — it's Z". → The positive claim, made directly.
 - **Evidence-strength claims (show, don't tell):** telling the reader how strong
@@ -664,6 +709,55 @@ just stating the content. Any one is often legitimate, so they are advisory
   without naming the alternatives. → State the two sides of the comparison.
   “The difference between A and B” and references to two already-compared
   versions are exempt.
+
+### Cliche-highlighter shapes — advisory
+Pointer and cadence shapes added in the 2026-08-28 survey (see
+`MAINTENANCE.md` §6). A writer can mean every one of them, so all are P2.
+
+- **"Is the whole/entire X" pointer:** "that's the whole point", "the entire
+  business model is …". The whole/entire twin of the "is the point" pointer.
+  → Say what the point is. (A concrete noun — "the entire team is
+  exhausted" — is not flagged.)
+- **"That's the part" pointer:** "that's the part a counter can't reach",
+  "the part that makes me trust the rest", "my favourite part of". → Name
+  the detail.
+- **"The only X I trust" superlative:** "the only marketing I trust", "the
+  only number that matters". → Say why, or drop the superlative.
+- **"Turns out" opener:** the casual-revelation lead-in, usually bolted to a
+  tidy conclusion. → Give the finding without the reveal.
+- **Dev-blog simplicity boilerplate:** "small enough to hold in your head",
+  "batteries included", "it just works", "zero config", "sane defaults".
+  Advisory rather than gate-failing because several are established terms of
+  art in Python and CLI documentation, where they are the accurate word.
+- **"X is dead" obituary headline:** "peer code review is dead", "long live
+  X". Fires only as a short complete sentence; the mid-sentence form is
+  usually literal. → State what changed.
+- **"Is real, and …" affirmation:** "the risk is real, and it will not go
+  away". → Show that it is real. ("real estate" / "real time" are excluded
+  by the required coordination rather than by a carve-out list.)
+- **"That's why X mattered" coda:** significance assigned retroactively to
+  something already described. → Let the description carry it.
+- **Stranded auxiliary contrast:** a clause landing on a bare *negated*
+  auxiliary for the reversal — "The tool died; the data didn't." A real
+  rhetorical move, so advisory; a run of them is the signal.
+- **Colon into a triple:** a colon opening onto three or more
+  comma-separated items. The commonest shape LLM prose uses to sound
+  concrete, and genuinely noisy in documentation, where a colon into a list
+  is the right punctuation.
+- **Participle sentence tail:** ", highlighting / illustrating / reinforcing
+  the …" — significance bolted to a sentence end. Requires a definite or
+  wh- object, so "reflecting a weaker pound" (a real cause) and ordinary
+  result clauses ("collapsed, killing three people") are not flagged.
+  → Make the claim its own sentence, or cut it.
+- **Echoing sentence run:** two or more consecutive sentences in one
+  paragraph sharing a four-word content-bearing run — "A shopping cart is an
+  object in the system. A chat room is an object in the system." The run is
+  the tell, not either sentence. A shared run of pure function words does
+  not count, and a paragraph break ends a run. → Advance the idea, or
+  collapse the sentences into one.
+- **Stacked rhetorical questions:** three or more consecutive questions in
+  one paragraph. Gated at three rather than the source tool's two, because a
+  pair is ordinary in an interview write-up or an FAQ. → Answer one of them.
 
 ### Stylometric signals
 - **Low vocabulary diversity:** on drafts of 200+ words, a type-token ratio
