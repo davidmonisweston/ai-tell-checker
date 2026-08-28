@@ -302,3 +302,16 @@ unchanged, but nine of its patterns now sit a tier lower than the tool puts
 them. That is the intended posture — this tool gates a draft and the highlighter
 only highlights — but if a user wants the stricter reading, that belongs in a
 profile, not in the default ruleset.
+
+**Follow-on (2026-08-28): the sentence splitter was blind to markdown.** While
+revising a briefing against the tool, the second model noticed that a
+`clause-chain-overload` finding reported a 67-word sentence where the real
+sentence was 16 words. Cause: the sentence-boundary regex looked for a capital
+immediately after the terminal punctuation, so a paragraph opening with
+`**Dispositions** govern …` never split from the sentence before it. Every
+sentence-level scanner shared the defect — inflated word and link counts,
+merged clusters, and question runs written in quotation marks going unseen.
+There is now one `_SENTENCE_SPLIT` constant that steps over closing quotes and
+brackets, and over opening emphasis, blockquote markers and quotes. On the
+briefing that surfaced it, the document-level P2 count fell from 29 to 26 with
+no change in P0 or P1: three of the findings had been artefacts of the merge.

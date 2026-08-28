@@ -450,7 +450,7 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
     boosters = boosters or DEFAULT_BOOSTERS
     t = clean(text)
     words = re.findall(r"[A-Za-z][A-Za-z'\-]*", t)
-    sents = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", t.replace("\n", " "))
+    sents = [s for s in _SENTENCE_SPLIT.split(t.replace("\n", " "))
              if len(s.split()) > 1]
     sl = [len(s.split()) for s in sents]
     nw = len(words)
@@ -490,6 +490,15 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
         para_len_mean=statistics.mean(para_lens) if para_lens else 0.0,
         para_len_sd=statistics.pstdev(para_lens) if len(para_lens) > 1 else 0.0,
     )
+
+
+# Sentence boundary. A sentence can end inside a closing quote or bracket and
+# the next one can open with markdown emphasis, a blockquote marker or an
+# opening quote, so the lookahead steps over those before it looks for the
+# capital. Without this, "…applied in context.\n\n**Dispositions** govern how
+# …" is one sentence, which inflated the clause-chain word and link counts and
+# hid a run of questions written in quotation marks. (Found 2026-08-28.)
+_SENTENCE_SPLIT = re.compile(r'(?<=[.!?])["”’\')\]]*\s+(?=[*_`>\["“‘(]*[A-Z0-9])')
 
 
 def _flatten(text: str) -> str:
@@ -752,7 +761,7 @@ def scan_anaphora(text: str) -> list:
     repeated function-word or enumerator openers are ordinary structure. P2 —
     anaphora is also a deliberate human rhetorical device."""
     flat = _flatten(clean(text))
-    sents = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat) if len(s.split()) > 1]
+    sents = [s for s in _SENTENCE_SPLIT.split(flat) if len(s.split()) > 1]
     out = []
     run_word, run_len = None, 0
     for s in sents + [""]:            # sentinel flushes the final run
@@ -785,7 +794,7 @@ def _paragraph_sentences(text: str):
         # terminal punctuation and the space, so a quoted run of questions
         # ("Why now?" "Why here?" "Why us?") splits into three sentences.
         sents = [pt.strip() for pt in
-                 re.split(r"(?<=[.!?])[\"”’')\]]*\s+(?=[\"“‘(\[]*[A-Z0-9])", flat)
+                 _SENTENCE_SPLIT.split(flat)
                  if pt.strip()]
         if sents:
             out.append(sents)
@@ -892,7 +901,7 @@ def scan_abstraction_stacking(text: str) -> list:
     abstractions with nothing concrete to picture. P2, since dense technical
     prose can legitimately trip it."""
     flat = _flatten(text)
-    sents = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat) if len(s.split()) > 3]
+    sents = [s for s in _SENTENCE_SPLIT.split(flat) if len(s.split()) > 3]
     out = []
     for s in sents:
         hits = [label for pat, label in _ABSTRACTION_PROXIES if pat.search(s)]
@@ -910,7 +919,7 @@ def scan_clause_chain(text: str) -> list:
     """
     flat = _flatten(text)
     out = []
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for sentence in _SENTENCE_SPLIT.split(flat):
         nwords = len(re.findall(r"[A-Za-z][A-Za-z'\-]*", sentence))
         links = _CLAUSE_LINK.findall(sentence)
         if nwords >= CLAUSE_CHAIN_MIN_WORDS and len(links) >= CLAUSE_CHAIN_MIN_LINKS:
@@ -930,7 +939,7 @@ def scan_mixed_metaphor_cluster(text: str) -> list:
     """
     flat = _flatten(text)
     out = []
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for sentence in _SENTENCE_SPLIT.split(flat):
         hits = [label for pattern, label in _METAPHOR_PROXIES if pattern.search(sentence)]
         if len(hits) >= MIXED_METAPHOR_PROXY_MIN:
             out.append(Finding(
@@ -944,7 +953,7 @@ def scan_unanchored_comparison(text: str) -> list:
     """Find inability to perceive "the difference" when neither side is named."""
     flat = _flatten(text)
     out = []
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for sentence in _SENTENCE_SPLIT.split(flat):
         match = _UNANCHORED_DIFFERENCE.search(sentence)
         if not match:
             continue
@@ -982,7 +991,7 @@ def scan_pronoun_reference(text: str) -> list:
                            f"×{n} (threshold {BARE_DEMONSTRATIVE_MIN})"))
     competing = re.compile(rules.COMPETING_ANTECEDENT, re.I)
     np_re = re.compile(rules.ANTECEDENT_NP, re.I)
-    for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for s in _SENTENCE_SPLIT.split(flat):
         for mo in competing.finditer(s):
             if len(np_re.findall(s[:mo.start()])) >= COMPETING_NP_MIN:
                 out.append(Finding("P2", "structural",
@@ -1005,7 +1014,7 @@ def scan_sentence_clusters(text: str) -> list:
     fam_pats.append((re.compile(rules.COMPETING_ANTECEDENT, re.I), "bare-pronoun-reference"))
     flat = _flatten(text)
     out = []
-    for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for s in _SENTENCE_SPLIT.split(flat):
         if len(s.split()) <= 3:
             continue
         fams = {fam for pat, fam in fam_pats if pat.search(s)}
@@ -1105,7 +1114,7 @@ def scan_stacked_causal_absolutes(text: str) -> list:
     """Raise stacked, unsupported human/cognitive causal absolutes to P1."""
     flat = _flatten(text)
     out = []
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for sentence in _SENTENCE_SPLIT.split(flat):
         if _is_stacked_causal_absolute(sentence):
             terms = _STACKED_ABSOLUTE.findall(sentence)
             out.append(Finding(
@@ -1120,7 +1129,7 @@ def scan_absolutes(text: str) -> list:
     """Surface sweeping-absolute hyperbole for review (P2). One finding per
     distinct universal across the piece, so it prompts rather than floods."""
     flat = _flatten(text)
-    sents = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat)
+    sents = _SENTENCE_SPLIT.split(flat)
     out, seen = [], set()
     for s in sents:
         if _is_stacked_causal_absolute(s):
