@@ -56,6 +56,9 @@ SENTENCE_ECHO_NGRAM = 4           # shared word-run that makes two sentences an 
 SENTENCE_ECHO_RUN_MIN = 2         # consecutive sentences sharing it
 SENTENCE_ECHO_MIN_WORDS = 4       # sentences shorter than this are not skeletons
 QUESTION_CHAIN_RUN_MIN = 3        # consecutive question sentences before advisory
+INLINE_BOLD_PER100_MAX = 3.0      # mid-sentence bold runs per 100 words
+INLINE_BOLD_MIN_WORDS = 150       # …measured only once there is enough text
+H1_MAX = 2                        # more than this is overuse, not a compilation
 ABSTRACTION_PROXY_MIN = 2        # distinct abstraction-stacking proxies in one sentence
 # The next three checks were added from a user-adjudicated LLM draft on
 # 2026-08-13; public regression tests use synthetic prose rather than source text.
@@ -219,6 +222,9 @@ STRUCTURAL_P2 = {
     "negative parallelism (\"not just X, but Y\")",
     "\"evolving landscape\" scene-setter",
     "negation comma chain (\"no X, no Y, no Z\")",
+    # Wikipedia "Signs of AI writing" batch, 2026-08-28.
+    "significance inflation",
+    "\"Additionally,\" opener",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -558,6 +564,15 @@ def has_concrete_evidence(span: str) -> bool:
     return bool(_CONCRETE_EVIDENCE.search(span))
 
 
+def _preceding_sentence(text: str, start: int) -> str:
+    """The sentence before the one containing `start` (empty at the top)."""
+    head = text[:start]
+    bounds = [m.end() for m in re.finditer(r"[.!?]\s+", head)]
+    if len(bounds) < 2:
+        return head[:bounds[0]] if bounds else ""
+    return head[bounds[-2]:bounds[-1]]
+
+
 def _sentence_around(text: str, start: int, end: int) -> str:
     """The sentence containing [start:end) of flattened text."""
     s = max(text.rfind(". ", 0, start), text.rfind("! ", 0, start),
@@ -569,12 +584,31 @@ def _sentence_around(text: str, start: int, end: int) -> str:
 
 
 def scan_mechanical(text: str) -> list:
+    """P0 residue. Two escape-hatch details this scan needs and the general
+    hatch does not give it:
+
+    Quoted spans of ANY length are dropped first. The general hatch only
+    masks quotations of 20 characters or more, which is right for prose but
+    wrong for a token: 'The diagnostic message was "[cite_start]".' is a
+    sentence about the residue, and a P0 fails a draft.
+
+    Line-anchored arms are searched against the unflattened text, because
+    flattening removes the newline they anchor to.
+    """
     out = []
-    flat = _flatten(text)
+    unquoted = _QUOTED_ANY.sub(" ", text)
+    flat = _flatten(unquoted)
     for pat, label in rules.MECHANICAL:
+        # Both haystacks, because a line-anchored arm can sit inside a larger
+        # alternation: the pattern as a whole does not start with "^", so
+        # dispatching on that would never reach the unflattened text.
+        haystack = flat
         mo = re.search(pat, flat, re.I | re.S)
+        if not mo:
+            haystack = unquoted
+            mo = re.search(pat, unquoted, re.I | re.M | re.S)
         if mo:
-            out.append(Finding("P0", "mechanical", label, _snippet(flat, mo)))
+            out.append(Finding("P0", "mechanical", label, _snippet(haystack, mo)))
     return out
 
 
@@ -582,10 +616,16 @@ def scan_credibility(text: str) -> list:
     """Find unsupported claims without mislabelling them as machine residue."""
     out = []
     flat = _flatten(text)
+    # The window is the matched sentence plus the one before it: "The sources
+    # are identified in Schedule 2. Several sources confirm the dates." names
+    # its sources, and reading only the second sentence calls that unsourced.
+    # Widening the window can only ever remove findings.
     for pat, label in rules.CREDIBILITY:
         mo = next((m for m in re.finditer(pat, flat, re.I | re.S)
                    if not has_concrete_evidence(
-                       _sentence_around(flat, m.start(), m.end()))), None)
+                       _sentence_around(flat, m.start(), m.end()))
+                   and not has_concrete_evidence(
+                       _preceding_sentence(flat, m.start()))), None)
         if mo:
             out.append(Finding("P1", "credibility", label, _snippet(flat, mo)))
     return out
@@ -1222,6 +1262,101 @@ def scan_lexical_register(m: dict) -> list:
     return out
 
 
+def scan_inline_bold(text: str, nwords: int) -> list:
+    """Flag boldface used for emphasis inside running prose.
+
+    Wikipedia's guide lists overuse of boldface among its formatting signs.
+    Three things are deliberately not counted, because each is a structure this
+    ruleset endorses rather than a tic:
+
+    - a bold run opening a paragraph or list item ("**Domain knowledge** is the
+      foundation…", "**2027** — translation begins"), which labels a block;
+    - table cells, where bold marks a header or a key column;
+    - anything the escape hatch masked (fenced code, blockquotes, quotations),
+      so a document quoting heavily-emphasised source material is not charged
+      for someone else's formatting.
+
+    A rate, not a count, and advisory: house styles differ.
+    """
+    if nwords < INLINE_BOLD_MIN_WORDS:
+        return []
+    inline = 0
+    for block in re.split(r"\n\s*\n", text):
+        for i, line in enumerate(block.split("\n")):
+            if re.match(r"^\s*\|", line):          # table row
+                continue
+            body = re.sub(r"^\s*(?:[-*+]|\d+[.)]|>)\s*", "", line)
+            for mo in re.finditer(r"\*\*[^*\n]+\*\*", body):
+                # Only a run opening the *block* is a label. A run opening a
+                # hard-wrapped continuation line is mid-sentence emphasis.
+                opens_block = i == 0 and not body[:mo.start()].strip()
+                if not opens_block:
+                    inline += 1
+    rate = 100.0 * inline / max(1, nwords)
+    if rate > INLINE_BOLD_PER100_MAX:
+        return [Finding("P2", "structural", "inline boldface overuse",
+                        f"{inline} mid-sentence bold runs, {rate:.1f}/100 words "
+                        f"(cap {INLINE_BOLD_PER100_MAX}/100)")]
+    return []
+
+
+_SETEXT_H1 = re.compile(r"^=+\s*$")
+_SETEXT_H2 = re.compile(r"^-{2,}\s*$")
+
+
+def _heading_levels(text: str):
+    """Heading levels in document order, ATX and setext, skipping fenced code.
+
+    The fence tracker matches the opening marker and width, so a ~~~ line inside
+    a ``` block does not close it and a #-comment in a shell sample is not a
+    heading. Setext underlines are read too: without them a `Methods\n-------`
+    section leaves an apparent hole in the outline.
+    """
+    lines = text.split("\n")
+    out, fence = [], None
+    for i, line in enumerate(lines):
+        mo = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if mo:
+            marker = mo.group(1)
+            if fence is None:
+                fence = marker
+            elif marker[0] == fence[0] and len(marker) >= len(fence):
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        atx = re.match(r"^(#{1,6})\s+\S", line)
+        if atx:
+            out.append((len(atx.group(1)), line.strip()))
+            continue
+        if line.strip() and i + 1 < len(lines):
+            nxt = lines[i + 1]
+            if _SETEXT_H1.match(nxt):
+                out.append((1, line.strip()))
+            elif _SETEXT_H2.match(nxt) and not re.match(r"^\s*[-*+]\s", line):
+                out.append((2, line.strip()))
+    return out
+
+
+def scan_heading_structure(text: str) -> list:
+    """Flag a skipped heading level, and more level-1 headings than a document
+    can have titles. Both are on Wikipedia's list. Two level-1 headings is a
+    compilation of two documents, which is ordinary; three or more is overuse.
+    """
+    out, prev = [], None
+    levels = _heading_levels(text)
+    for level, line in levels:
+        if prev is not None and level > prev + 1:
+            out.append(Finding("P2", "structural", "skipped heading level",
+                               f"h{prev} to h{level} — {line[:60]}"))
+        prev = level
+    h1 = sum(1 for level, _ in levels if level == 1)
+    if h1 > H1_MAX:
+        out.append(Finding("P2", "structural", "multiple level-1 headings",
+                           f"{h1} level-1 headings (more than {H1_MAX})"))
+    return out
+
+
 def scan_stylometrics(m: dict) -> list:
     out = []
     if m["words"] >= TTR_MIN_WORDS and m["ttr"] < TTR_MIN:
@@ -1279,6 +1414,8 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_anaphora(scan_text)
         findings += scan_sentence_echo(scan_text)
         findings += scan_question_chain(scan_text)
+        findings += scan_inline_bold(scan_text, m["words"])
+        findings += scan_heading_structure(scan_text)
         findings += scan_abstraction_stacking(scan_text)
         findings += scan_clause_chain(scan_text)
         findings += scan_mixed_metaphor_cluster(scan_text)

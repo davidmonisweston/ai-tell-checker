@@ -85,9 +85,16 @@ or replaced without a stylistic judgment call.
 
 ---
 
-The citation-markup entry covers both export shapes: the prefixed tokens
-(`citeturn0search1`, `contentReference[oaicite:0]`) and the bare ones
-(`turn0search1`, `contentReference`, `oaicite`, `attributableIndex`).
+The citation-markup entry covers the export shapes of several tools:
+`citeturn0search1` and `contentReference[oaicite:0]` (ChatGPT),
+`turn0search1`, `attributableIndex`, `[cite: 1]`, `[cite_start]` and
+`[span_1](start_span)` (Gemini), `〖85†L261-269〗` (DeepSeek),
+`ppl-ai-file-upload` and `[attached_file:0]` (Perplexity), `grok_card`, and
+the `:::writing` fence. Every arm carries its markup punctuation, so an
+ordinary identifier (`The contentReference field stores the parent object
+id`) never fires, and quoted spans of any length are dropped first, so a
+sentence *about* the residue is not itself residue. Note that `【1】` is
+ordinary Japanese punctuation and is deliberately not matched.
 
 ## P1 — High-signal tells (fail the draft)
 
@@ -98,9 +105,12 @@ These are evidence problems, not machine fingerprints:
 - **Vague attribution with no source:** an unnamed authority — experts,
   critics, observers, scholars, analysts, commentators, researchers,
   academics, industry leaders — plus a reporting verb (believe, agree,
-  argue, note, suggest, contend, observe, caution, claim, point out), and
-  the fixed forms "studies show", "research suggests/indicates", "industry
-  reports indicate" — *when nothing concrete shares the sentence*. A number, URL, "et al", parenthetical citation,
+  argue, note, suggest, contend, observe, caution, claim, point out); the
+  fixed forms "studies show", "research suggests/indicates", "industry
+  reports indicate"; and "several/multiple sources confirm/report/say" —
+  *when nothing concrete shares the sentence or the one before it*. A
+  source named in the adjacent sentence anchors the claim ("The sources are
+  identified in Schedule 2. Several sources confirm the dates."). A number, URL, "et al", parenthetical citation,
   or inline code suppresses the flag. → Name the source or cut the claim; never
   invent the missing source.
 - **Speculative gap-fillers:** "it is believed that", "widely
@@ -711,6 +721,32 @@ just stating the content. Any one is often legitimate, so they are advisory
   without naming the alternatives. → State the two sides of the comparison.
   “The difference between A and B” and references to two already-compared
   versions are exempt.
+
+### Wikipedia "Signs of AI writing" shapes — advisory
+Added 2026-08-28; `MAINTENANCE.md` section 8 records what was withdrawn and
+why, including three candidates that a good writer can reasonably mean.
+
+- **Significance inflation:** "set the stage for", "a key/major/defining
+  turning point", "left an indelible mark", "cemented its place/legacy",
+  "its enduring legacy". → Say what changed. Each arm is guarded against its
+  ordinary twin: a bare "turning point" is how historians write, "the stage
+  for the inquiry was set by the earlier review" is passive and literal, and
+  "the mark on the sample was indelible" is chemistry. "pivotal" is a tier-1
+  word and is excluded here so the two never double-flag.
+- **"Additionally," opener:** sentence-initial only, so the mid-sentence
+  adverb ("the costs were additionally borne by the trust") does not fire.
+  Advisory, unlike the tier-1 "moreover" and "furthermore" — see the open
+  question in `MAINTENANCE.md` section 8.
+- **Inline boldface overuse:** more than 3 mid-sentence bold runs per 100
+  words, on documents of 150 words or more. A bold run that *opens* a
+  paragraph or list item is a label, not emphasis, and is never counted —
+  the labelled-block shape is one this ruleset endorses. Table cells and
+  anything the escape hatch masked are excluded too.
+- **Skipped heading level:** an outline that jumps from h2 to h4. Setext
+  headings (`Methods` over `-------`) count as headings; fenced code does
+  not, and the fence tracker matches the opening marker and width.
+- **Multiple level-1 headings:** more than two. Two is a compilation of two
+  documents, which is ordinary.
 
 ### Cliche-highlighter shapes — advisory
 Nine of these sit a tier below where the source tool puts them, because a

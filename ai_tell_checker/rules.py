@@ -49,7 +49,16 @@ MECHANICAL = [
     (r"citeturn\d+search\d+|"
      r"contentReference\[oaicite:\d+\]|\boai_citation[:\-]|\boaicite:\d|"
      r"\bturn\d+(?:search|news|image)\d*\b|\battributableIndex[\"=:]|"
-     r"\[attached_file:\d+\]|ppl-ai-file-upload|grok_card",
+     r"\[attached_file:\d+\]|ppl-ai-file-upload|grok_card|"
+     # Gemini export markup, and the DeepSeek source-span citation. The first
+     # attempt at the DeepSeek arm matched \u3010digits\u3011, which is ordinary
+     # Japanese lenticular punctuation ("\u8a2d\u5b9a\u753b\u9762\u3067\u30101\u3011\u3092\u9078\u3076\u3068") and is not
+     # residue at all; the real export form is tortoise-shell brackets with a
+     # dagger and a line range. Added 2026-08-28 from Wikipedia's "Signs of AI
+     # writing", markup section; corrected the same day after review.
+     r"\[cite:\s*\d+\]|\[cite_start\]|\[span_\d+\]\((?:start|end)_span\)|"
+     r"\u3016\d+\u2020L\d+(?:-\d+)?\u3017|"
+     r"^:::writing\b",
      "chatbot citation-markup leak"),
     (r"utm_source=(chatgpt|copilot|openai|claude)\S*|referrer=grok\.com",
      "AI-tool URL tracking parameter"),
@@ -88,7 +97,15 @@ CREDIBILITY = [
      r"caution|cautions|cautioned|claim|claims|claimed|point\s+out|"
      r"points\s+out|pointed\s+out)\b|"
      r"\bstudies show\b|\bresearch suggests\b|\bresearch indicates\b|"
-     r"\bindustry reports?\s+(?:suggest|indicate|show)\w*\b",
+     r"\bindustry reports?\s+(?:suggest|indicate|show)\w*\b|"
+     # "Several sources confirm the figure" names nobody. A reporting verb is
+     # required, so "the report draws on several sources of administrative
+     # data" — which describes the sources rather than hiding behind them —
+     # does not fire, and a citation in the sentence suppresses it anyway.
+     r"\b(?:several|multiple|various|numerous)\s+"
+     r"(?:sources|publications|outlets|studies|reports)\s+"
+     r"(?:have\s+|had\s+)?"
+     r"(?:confirm|confirms|confirmed|report|reports|reported|say|says|said|suggest|suggests|suggested|show|shows|showed|note|notes|noted|indicate|indicates|indicated)\b",
      "vague attribution (no source in-sentence)"),
     (r"\bit is believed that\b|\bwidely (regarded|considered|believed)\b|"
      r"\bmaintains a low profile\b|\bprefers to stay out of the spotlight\b",
@@ -208,6 +225,17 @@ TIER2 = [
     (r"\bbustling\b", "bustling"),
     (r"\bgarner(?:s|ed|ing)?\b", "garner"),
     (r"\bcommendable\b", "commendable"),
+    # Promotional vocabulary from the same guide (2026-08-28). Tier 2 for the
+    # reason the last batch taught: "the renowned physicist joined the panel"
+    # and "the trial was described as groundbreaking by its authors" are
+    # ordinary sentences. The cluster is the tell.
+    # "groundbreaking" and "renowned" were tried here and withdrawn on
+    # 2026-08-28: "The renowned architect's groundbreaking design replaced a
+    # derelict bus depot with 48 council homes" is good journalism, and two
+    # tier-2 words in one paragraph is a P1. The fixed phrases below are
+    # puffery in a way the bare adjectives are not.
+    (r"\bdiverse array\b", "diverse array"),
+    (r"\bvaluable insights?\b", "valuable insights"),
 ]
 
 TIER3_WORDS = [
@@ -730,6 +758,11 @@ STRUCTURAL = [
      r"\bhidden gem\b|\bmust-(?:visit|see|try)\b|"
      r"\bbreathtaking\b|"
      r"\bstunning\s+(?:views?|scenery|architecture|backdrop|landscapes?)\b|"
+     # "natural beauty" was tried here and withdrawn on 2026-08-28: the
+     # statutory purpose of a National Park is to "conserve and enhance the
+     # natural beauty of the area", and an Area of Outstanding Natural Beauty
+     # is a designation. No determiner guard separates those from brochure
+     # copy, and this rule fails the gate. See MAINTENANCE.md section 8.
      r"\brich\s+(?:cultural|historical)\s+(?:heritage|history)\b",
      "promotional travel-brochure boilerplate"),
     # Scene-setting "landscape". The "ever-evolving" form is a tier-1 word, so
@@ -1147,6 +1180,30 @@ STRUCTURAL = [
      r"underlining)\s+"
      r"(?:its|his|her|their|our|the|how|that|what|why|both)\b",
      "participle sentence tail (\"…, highlighting the …\")"),
+    # Significance asserted rather than shown, from Wikipedia's "Signs of AI
+    # writing" (2026-08-28). Advisory, and each arm is guarded against its
+    # ordinary twin: "turning point" needs the intensifier, because "the 1944
+    # Act was a turning point for secondary education" is how historians
+    # write; "set the stage" must be active and forward-looking, so "the stage
+    # for the inquiry was set by the earlier review" does not fire; and
+    # "indelible" must be adjacent to "mark", leaving the literal sense ("the
+    # mark on the sample was indelible under UV light") alone.
+    (r"\b(?:sets?|setting|set)\s+the\s+stage\s+for\b|"
+     # "pivotal" is omitted: it is a tier-1 word and already flags on sight.
+     r"\ba\s+(?:key|major|critical|defining|significant)\s+"
+     r"turning\s+point\b|"
+     r"\b(?:left|leaving|leaves)\s+an?\s+indelible\s+mark\b|"
+     r"\bcement(?:s|ed|ing)?\s+(?:its|his|her|their|the)\s+"
+     r"(?:place|legacy|status|position|reputation)\b|"
+     r"\b(?:its|his|her|their)\s+enduring\s+legacy\b",
+     "significance inflation"),
+    # Sentence-initial "Additionally," — the stock additive connective. P2,
+    # not tier 1 alongside "moreover" and "furthermore": one use is ordinary
+    # ("Additionally, the sample was small"), and the mid-sentence adverb
+    # ("the costs were additionally borne by the trust") is not this at all.
+    # The inconsistency with those two tier-1 entries is recorded in
+    # MAINTENANCE.md section 8 rather than settled by making this P1.
+    (r"(?:^|[.!?]\s+)additionally,", "\"Additionally,\" opener"),
     # A colon opening onto three or more comma-separated items — the commonest
     # shape LLM prose uses to sound concrete. Noisy in documentation, where a
     # colon into a list is the right punctuation, so advisory only.

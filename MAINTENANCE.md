@@ -315,3 +315,89 @@ There is now one `_SENTENCE_SPLIT` constant that steps over closing quotes and
 brackets, and over opening emphasis, blockquote markers and quotes. On the
 briefing that surfaced it, the document-level P2 count fell from 29 to 26 with
 no change in P0 or P1: three of the findings had been artefacts of the merge.
+
+---
+
+## 8. Wikipedia "Signs of AI writing" catalogue (opened 2026-08-28)
+
+**Status:** eleven rules shipped, three candidates withdrawn, one open question.
+
+The cliche highlighter in section 6 adapts eleven patterns from Wikipedia's
+["Signs of AI writing"](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing).
+The guide itself is much larger. This entry works the rest of it.
+
+**Method — the adversarial pass was built into the process, not bolted on.**
+For each candidate, a corpus of positives *and* adversarial negatives was
+written **before** the rule, in the registers that broke section 6: British
+academic, legal, policy, technical documentation and ordinary journalism. A rule
+could not be made to pass by narrowing its test, because the test predated it.
+A second model then attacked the batch. Both artefacts are worth keeping as a
+template: the first pass killed one candidate before a line was written, and the
+second found fourteen defects in what survived.
+
+### Withdrawn before implementation
+
+- **Copulative avoidance** ("functions as", "operates as", "represents",
+  "features", "maintains", "offers", "refers to"). Every negative in the corpus
+  was a legitimate sentence: "the relay operates as a fail-safe when power is
+  lost", "the school operates as a charitable trust and files accounts
+  accordingly". The guide is right that LLMs avoid plain "is"; no regex
+  separates that from the many honest uses. Wikipedia-specific.
+
+### Withdrawn after the review found a decisive negative
+
+- **"natural beauty"** in the promotional rule. The statutory purpose of a
+  National Park is to "conserve and enhance the natural beauty of the area",
+  and an Area of Outstanding Natural Beauty is a designation. A P1 rule cannot
+  own that wording, and no determiner guard separates it from brochure copy.
+- **"renowned" and "groundbreaking"** in tier 2. Two tier-2 words in one
+  paragraph is a P1, and "The renowned architect's groundbreaking design
+  replaced a derelict bus depot with 48 council homes" is good journalism.
+  The fixed phrases *diverse array* and *valuable insights* stayed.
+
+### Also rejected, as Wikipedia-specific rather than prose defects
+
+Canned notability language ("independent coverage", "cited/featured/profiled
+in", "active social media presence", "trade publications") argues a Wikipedia
+notability case; it says nothing about prose quality elsewhere. **"associated
+with" / "in connection with"** are on the guide's vague-connection list and are
+deliberately not implemented: in evidence writing "was associated with" is the
+correct and precise term for a correlation, and flagging it would push writers
+towards causal language. That is the opposite of what this tool is for.
+
+### What the second review found in the eleven that shipped
+
+Fourteen defects, all reproduced. The two that mattered most were both mine
+being wrong about the world rather than about English:
+
+- **The DeepSeek arm matched the wrong characters.** It flagged `【digits】`,
+  which is ordinary Japanese lenticular punctuation — "設定画面で【1】を選ぶと"
+  is a sentence in a manual — and missed the real export form,
+  `〖85†L261-269〗`. A P0 that fires on Japanese prose is a bad rule; the
+  corpus fixture was corrected too, since it encoded the same error.
+- **A short quotation of a token failed a draft.** `The diagnostic message was
+  "[cite_start]".` is a sentence *about* the residue. `scan_mechanical` now
+  drops quoted spans of any length before scanning, the way `scan_meet_overuse`
+  already did, because the general 20-character hatch is calibrated for prose
+  and not for a token.
+
+The rest: `:::writing` was only found at the start of a document (a line-anchored
+arm inside a larger alternation never reached the unflattened text); the
+credibility window ignored a source named in the previous sentence ("The sources
+are identified in Schedule 2. Several sources confirm the dates."); "pivotal
+turning point" double-flagged against tier 1; and the two new formatting
+detectors mishandled tables, `1)` list markers, hard-wrapped lines, mismatched
+code fences, setext headings, and treated two level-1 headings as overuse when
+that is an ordinary compilation of two documents.
+
+**Open question:** sentence-initial "Additionally," ships at P2 while "moreover"
+and "furthermore" sit in tier 1 at P1. The three are the same move. Either the
+new rule is too lenient or the two old entries are too strict, and the honest
+answer is that neither has been tested against a human corpus. Do not settle it
+by making the new one P1 to match.
+
+**Known limitation:** the "Additionally," rule misses a paragraph that follows a
+markdown heading, because structural scanning flattens the text and the heading
+then sits between the full stop and the word. It is a P2 false negative, which
+is the least harmful class, and fixing it means giving `scan_structural` a
+notion of block boundaries.

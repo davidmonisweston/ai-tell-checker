@@ -2064,5 +2064,194 @@ class TestReducedRelativeGuard(unittest.TestCase):
         self.assertTrue(has_label("The report wants the reader to infer it.",
                                   "volitional verb"))
 
+
+class TestWikipediaSignsBatch(unittest.TestCase):
+    """Wikipedia "Signs of AI writing" catalogue, added 2026-08-28.
+
+    Written against an adversarial corpus drafted BEFORE the rules, in the
+    registers that broke the previous batch: British academic, legal, policy,
+    technical documentation and ordinary journalism. One candidate rule
+    (copulative avoidance — "functions as", "operates as") was dropped because
+    every negative in that corpus was a legitimate sentence; see
+    MAINTENANCE.md section 8.
+    """
+
+    # --- P0 vendor markup ---------------------------------------------------
+
+    def test_gemini_and_deepseek_markup_leaks(self):
+        for text in ("The population grew sharply[cite: 1] over the decade.",
+                     "[cite_start]The figure comes from the 2021 census.",
+                     "See the note [span_1](start_span) for detail.",
+                     "The claim was repeated\u301685\u2020L261-269\u3017.",
+                     ":::writing\nThe draft begins here."):
+            with self.subTest(text=text):
+                _, findings = run(text)
+                self.assertTrue([f for f in findings if f.severity == "P0"])
+
+    def test_writing_fence_is_found_anywhere_in_the_document(self):
+        _, findings = run("Introduction.\n:::writing\nThe draft begins here.")
+        self.assertTrue([f for f in findings if f.severity == "P0"])
+
+    def test_markup_rules_leave_ordinary_text_alone(self):
+        for text in ("Please cite: the census, the ONS bulletin and the return.",
+                     "The span of the bridge is 41 metres.",
+                     # Lenticular brackets are ordinary Japanese punctuation, and
+                     # the first attempt at the DeepSeek arm flagged them.
+                     "\u8a2d\u5b9a\u753b\u9762\u3067\u30101\u3011\u3092\u9078\u3076\u3068\u3001\u8a73\u7d30\u8a2d\u5b9a\u304c\u958b\u304d\u307e\u3059\u3002",
+                     "The Japanese title \u3010\u6559\u80b2\u3011 appears on the cover.",
+                     # A short quotation of the token is a sentence about it.
+                     'The diagnostic message was "[cite_start]".',
+                     "Use ::: for a fenced div in Pandoc."):
+            with self.subTest(text=text):
+                _, findings = run(text)
+                self.assertEqual([f for f in findings if f.severity == "P0"], [])
+
+    # --- credibility --------------------------------------------------------
+
+    def test_several_sources_is_vague_attribution(self):
+        for text in ("Several sources confirm the figure.",
+                     "Several publications reported the change."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "vague attribution"))
+
+    def test_several_sources_described_rather_than_hidden_behind(self):
+        for text in ("The report draws on several sources of administrative data.",
+                     "Several sources were consulted, listed in Annex B (ONS 2024).",
+                     # Named in the sentence before, which is enough.
+                     "The sources are identified in Schedule 2. Several sources "
+                     "confirm the dates."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "vague attribution"))
+
+    # --- significance inflation ---------------------------------------------
+
+    def test_significance_inflation(self):
+        for text in ("The reforms set the stage for a decade of change.",
+                     "It was a key turning point for the sector.",
+                     "She left an indelible mark on the profession.",
+                     "The Act cemented its place in the constitutional settlement."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "significance inflation"))
+
+    def test_significance_inflation_leaves_the_ordinary_twin_alone(self):
+        for text in ("The 1944 Act was a turning point for secondary education.",
+                     "The stage for the inquiry was set by the earlier review.",
+                     "The mark on the sample was indelible under UV light."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "significance inflation"))
+
+    def test_pivotal_turning_point_is_not_double_flagged(self):
+        # "pivotal" is a tier-1 word and owns that wording on its own.
+        self.assertFalse(has_label("It was a pivotal turning point.",
+                                   "significance inflation"))
+
+    # --- promotional register -----------------------------------------------
+
+    def test_promotional_phrases_are_cluster_gated(self):
+        for text in ("A diverse array of schools took part in the pilot.",
+                     "The interviews offered valuable insights into workload."):
+            with self.subTest(text=text):
+                _, findings = run(text)
+                self.assertEqual([f for f in findings if f.severity in ("P0", "P1")],
+                                 [])
+        _, findings = run("The report offered valuable insights across a diverse "
+                          "array of settings.")
+        self.assertIn("lexical.tier2.cluster", [f.rule_id for f in findings])
+
+    def test_renowned_and_groundbreaking_were_withdrawn(self):
+        # Two tier-2 words in a paragraph is a P1, and this is good journalism.
+        _, findings = run("The renowned architect's groundbreaking design "
+                          "replaced a derelict bus depot with 48 council homes.")
+        self.assertEqual([f for f in findings if f.severity in ("P0", "P1")], [])
+
+    def test_natural_beauty_was_withdrawn(self):
+        # The statutory purpose of a National Park, and a designation.
+        for text in ("The statutory purpose is to conserve and enhance the "
+                     "natural beauty of the area.",
+                     "The Area of Outstanding Natural Beauty covers 38 square miles.",
+                     "The region is celebrated for its natural beauty."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "promotional travel-brochure"))
+
+    # --- discourse ----------------------------------------------------------
+
+    def test_additionally_opener(self):
+        self.assertTrue(has_label("Additionally, the sample was small.",
+                                  "Additionally,"))
+
+    def test_additionally_as_a_mid_sentence_adverb_is_not_the_opener(self):
+        for text in ("The costs were additionally borne by the trust.",
+                     "Funding was additionally constrained by the settlement."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "Additionally,"))
+
+    def test_additionally_opener_is_advisory(self):
+        _, findings = run("Additionally, the sample was small.")
+        hit = [f for f in findings if "Additionally," in f.label]
+        self.assertEqual(hit[0].severity, "P2")
+
+    # --- formatting ---------------------------------------------------------
+
+    def test_inline_boldface_overuse(self):
+        text = (("The **review** looked at **forty** trials and found the "
+                 "**effect** was **small** but **real**, which **matters**. ") * 6
+                + "Filler sentence carrying word count without emphasis. " * 14)
+        self.assertTrue(has_label(text, "inline boldface"))
+
+    def test_bold_lead_ins_are_not_emphasis(self):
+        # The labelled-block shape this ruleset endorses must never flag.
+        text = "\n\n".join(
+            f"**Label {i}** introduces a block of ordinary prose that runs on for "
+            "a while so the document clears the word floor without using any "
+            "emphasis inside the sentence itself at all." for i in range(12))
+        self.assertFalse(has_label(text, "inline boldface"))
+
+    def test_bold_rate_not_measured_on_short_passages(self):
+        self.assertFalse(has_label("**All** of **this** is **bold**.",
+                                   "inline boldface"))
+
+    def test_skipped_heading_level(self):
+        self.assertTrue(has_label("## Section\n\n#### Skipped a level\n\nText.",
+                                  "skipped heading level"))
+
+    def test_ordered_headings_are_fine(self):
+        for text in ("## Section\n\n### Sub\n\n#### Sub-sub\n\nText.",
+                     "# Title\n\n## One\n\n## Two\n\nText."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "skipped heading level"))
+
+    def test_multiple_level_one_headings(self):
+        # Two is a compilation of two documents; three or more is overuse.
+        self.assertFalse(has_label("# One\n\nText.\n\n# Two\n\nMore text.",
+                                   "multiple level-1"))
+        self.assertTrue(has_label(
+            "# One\n\nText.\n\n# Two\n\nText.\n\n# Three\n\nText.",
+            "multiple level-1"))
+
+    def test_heading_rules_ignore_fenced_code(self):
+        text = "## Section\n\n```bash\n#### not a heading\n# nor this\n```\n\nText."
+        self.assertFalse(has_label(text, "skipped heading level"))
+        self.assertFalse(has_label(text, "multiple level-1"))
+
+    def test_mismatched_fence_markers_do_not_close_a_block(self):
+        text = "## Section\n\n```text\n~~~\n# one\n# two\n# three\n~~~\n```\n\nText."
+        self.assertFalse(has_label(text, "multiple level-1"))
+
+    def test_setext_headings_are_read(self):
+        # Without setext support "### Sampling" looks like a skipped level.
+        self.assertFalse(has_label(
+            "# Title\n\nMethods\n-------\n\n### Sampling\n\nText.",
+            "skipped heading level"))
+
+    def test_bold_in_tables_and_fenced_blocks_is_not_emphasis(self):
+        prose = "Clear prose explains the result and states each limitation. " * 12
+        table = ("\n\n| No. | Term | Value |\n|---|---|---|\n"
+                 + "\n".join(f"| {i} | **term{i}** | **value{i}** |"
+                             for i in range(1, 7)))
+        self.assertFalse(has_label(prose + table, "inline boldface"))
+        fenced = (prose + "\n\n```md\n"
+                  + "Text **one** and **two** and **three**.\n" * 5 + "```\n")
+        self.assertFalse(has_label(fenced, "inline boldface"))
+
 if __name__ == "__main__":
     unittest.main()

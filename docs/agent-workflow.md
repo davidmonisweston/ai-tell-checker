@@ -51,6 +51,14 @@ Do not edit generated packaging metadata such as `*.egg-info` by hand.
 - Add both positive and negative regression examples for every new or broadened
   rule. Prefer narrow syntactic or contextual guards to large word lists and
   broad regular expressions.
+- **Write the negatives before the rule, and write them in the register the
+  tool is used on.** A test table written after the fact, by the rule's own
+  author, tests what the author already believes. Two rounds of adversarial
+  review in August 2026 found twenty-nine defects that way, almost all of them
+  false positives in British academic, legal and policy prose. See
+  `tests/adversarial_corpus.py` for the template and `MAINTENANCE.md`
+  sections 7 and 8 for what it caught. A rule that cannot survive a plausible,
+  well-written sentence in that register does not ship, or ships at P2.
 - Record the rule's evidence, model or corpus, and date in a nearby comment or
   in `MAINTENANCE.md`. Model habits decay; do not present old observations as
   permanent facts.
