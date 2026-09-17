@@ -812,6 +812,33 @@ Pointer and cadence shapes added in the 2026-08-28 survey (see
   one paragraph. Gated at three rather than the source tool's two, because a
   pair is ordinary in an interview write-up or an FAQ. → Answer one of them.
 
+### Graphite "AI tells" shapes — advisory
+Added 2026-09-17 from Graphite's September 2026 study, which compared 10,000
+articles per model with 10,000 human web articles written before December 2022.
+Its ratios describe that web-article register. `MAINTENANCE.md` section 10
+lists the four candidates withdrawn because careful legal, academic and
+technical prose uses the same wording.
+
+- **Uncontracted negated definition:** "The platform is not merely a
+  marketplace. It is an ecosystem built for creators." The second clause must
+  restate the subject as a noun phrase. A legal test ("the test is not simply
+  whether …; it is whether …") and a stated consequence ("it operates to
+  exclude …") do not fire. The contracted form is the P1 antithesis above.
+  → Say what the thing is and does; drop the lesser definition unless a reader
+  actually holds it.
+- **"Feels less like X and more like Y":** the experiential reframing simile.
+  Only *feel* fires. "The lock behaves less like a mutex and more like a
+  queue" characterises a mechanism, and so does *operates* or *functions*.
+  → Describe the experience directly.
+- **Bare importance flag:** "This matters because …", "Here's why this
+  matters:", "Why does this matter?". A named subject ("The delay matters
+  because") and a sentence carrying a number or citation do not fire.
+  → State the consequence. If the reason is the point, it can usually stand
+  without the flag.
+
+These three rules stop at a paragraph break, heading, list item, blockquote or
+table row, so they never join two blocks into one match.
+
 ### Stylometric signals
 - **Low vocabulary diversity:** on drafts of 200+ words, a type-token ratio
   below 0.40 (unique words ÷ total words) suggests repetitive phrasing. → Vary

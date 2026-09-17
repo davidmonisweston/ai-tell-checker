@@ -1204,6 +1204,39 @@ STRUCTURAL = [
     # The inconsistency with those two tier-1 entries is recorded in
     # MAINTENANCE.md section 8 rather than settled by making this P1.
     (r"(?:^|[.!?]\s+)additionally,", "\"Additionally,\" opener"),
+    # --- Graphite "AI tells" study, surveyed 2026-09-17 ------------------------
+    # Source: graphite.io/five-percent/research/ai-tells (September 2026), which
+    # compared 10,000 articles per model with 10,000 pre-2022 human web
+    # articles. Ratios below are that study's, for its web-article register;
+    # they do not transfer to academic or legal prose, so every arm is advisory.
+    # MAINTENANCE.md section 10 records the four candidates withdrawn. These
+    # arms scan text flattened within blocks only (checker._BLOCK_BOUNDED), so
+    # a heading, list item or paragraph break ends a match.
+    #
+    # Uncontracted negated definition: "is not just/simply/merely X; it is a Y"
+    # (Gemini 3.1 Pro "is not just a _ it is" 153x; GPT-6 Astra "not simply"
+    # 157x). The contracted form is the P1 antithesis above. The second clause
+    # must restate X as a noun phrase: a legal test ("it is whether ...") or a
+    # consequence ("it operates to exclude ...") does not fire.
+    (r"\b(?:is|are)[^\S\n]+not[^\S\n]+(?:just|simply|merely)[^\S\n]+"
+     r"[^.!?;:,\u2013\u2014\n]{1,60}"
+     r"(?:[,;\u2013\u2014]|[.!?])[^\S\n]*(?:it|this|they)[^\S\n]+(?:is|are)[^\S\n]+(?:an?|the)[^\S\n]",
+     "uncontracted negated definition (\"is not simply X; it is a Y\")"),
+    # Experiential reframing simile: "feels less like a chore and more like a
+    # welcome" (Claude Opus 5 "less like a _ and more like" 105x). Restricted to
+    # "feel": "behaves / operates / functions less like X and more like Y" is
+    # how lawyers, engineers and critics characterise a mechanism.
+    (r"\bf(?:eel|eels|elt|eeling)[^\S\n]+less[^\S\n]+like\b[^.!?\n]{1,80}?"
+     r"\band[^\S\n]+more[^\S\n]+like\b",
+     "\"feels less like X and more like Y\" reframing"),
+    # Bare importance flag (GPT-6 Astra "matters because" 357x; Claude Opus 5
+    # 132x). Only a bare pronoun subject, so "This setting matters because" and
+    # "The delay matters because" name what matters; suppressed when the
+    # sentence carries a number or citation.
+    (r"(?:^|[.!?:][^\S\n]+)(?:this|that|it)[^\S\n]+matters[^\S\n]+because\b"
+     r"|\bhere['\u2019]?s[^\S\n]+why[^\S\n]+(?:this|that|it)[^\S\n]+matters[^\S\n]*[:.!]"
+     r"|\bwhy[^\S\n]+does[^\S\n]+(?:this|that|it)[^\S\n]+matter\?",
+     "bare importance flag (\"This matters because\")"),
     # A colon opening onto three or more comma-separated items — the commonest
     # shape LLM prose uses to sound concrete. Noisy in documentation, where a
     # colon into a list is the right punctuation, so advisory only.

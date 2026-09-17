@@ -225,6 +225,10 @@ STRUCTURAL_P2 = {
     # Wikipedia "Signs of AI writing" batch, 2026-08-28.
     "significance inflation",
     "\"Additionally,\" opener",
+    # Graphite "AI tells" batch, 2026-09-17.
+    "uncontracted negated definition (\"is not simply X; it is a Y\")",
+    "\"feels less like X and more like Y\" reframing",
+    "bare importance flag (\"This matters because\")",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -514,6 +518,19 @@ def _flatten(text: str) -> str:
     return re.sub(r"\s+", " ", text)
 
 
+# A line that starts a block: a heading, list item, blockquote or table row.
+_BLOCK_START = re.compile(r"\n(?=[ \t]*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\|))")
+
+
+def _flatten_blocks(text: str) -> str:
+    """Like _flatten, but a paragraph break, heading, list item, blockquote or
+    table row survives as a single newline, so a rule can refuse to match
+    across it. A plain word-wrap still collapses to a space."""
+    text = re.sub(r"[ \t]*\n(?:[ \t]*\n)+", "\x00", text)
+    text = _BLOCK_START.sub("\x00", text)
+    return re.sub(r"\s+", " ", text).replace("\x00", "\n")
+
+
 def _snippet(text, mo, pad=25):
     s = max(0, mo.start() - pad)
     return "…" + text[s:mo.end() + pad].replace("\n", " ").strip() + "…"
@@ -552,11 +569,21 @@ def scan_hidden_unicode(text: str) -> list:
 # flag (slopless's concrete-evidence suppression, its single best FP guard).
 _CONCRETE_EVIDENCE = re.compile(r"\d|https?://|\bet al\b|\([A-Z][^)]{1,60}\)|`")
 
+# STRUCTURAL labels scanned on _flatten_blocks text instead of _flatten text.
+# Added with the Graphite batch (2026-09-17), after review found the negated-
+# definition rule joining a heading to an unrelated sentence below it.
+_BLOCK_BOUNDED = {
+    "uncontracted negated definition (\"is not simply X; it is a Y\")",
+    "\"feels less like X and more like Y\" reframing",
+    "bare importance flag (\"This matters because\")",
+}
+
 # STRUCTURAL labels whose match is suppressed when concrete evidence shares the
 # sentence. Credibility rules apply the same guard in scan_credibility.
 _SUPPRESSIBLE = {
     "evidence-strength claim (show, don't tell)",
     "imputed-intent overclaim",
+    "bare importance flag (\"This matters because\")",
 }
 
 
@@ -767,16 +794,27 @@ def scan_tier3(text: str, nwords: int) -> list:
     return out
 
 
+_NEGATED_DEFINITION = "uncontracted negated definition (\"is not simply X; it is a Y\")"
+_RESTATEMENT = next(p for p, lab in rules.STRUCTURAL
+                    if lab == "cross-sentence antithesis restatement")
+
+
 def scan_structural(text: str, nwords: int) -> list:
     """Line-anchored patterns (heading/list-label shape) scan the original text
     with re.M; everything else scans flattened text so a phrase that word-wraps
     across a line break still matches."""
     out = []
     flat = _flatten(text)
+    blocks = _flatten_blocks(text)
     for pat, label in rules.STRUCTURAL:
         line_anchored = pat.startswith("^")
-        haystack = text if line_anchored else flat
+        haystack = text if line_anchored else blocks if label in _BLOCK_BOUNDED else flat
         matches = list(re.finditer(pat, haystack, re.I | re.M | re.S))
+        if label == _NEGATED_DEFINITION:
+            # The restated-noun-phrase shape has its own rule; flag it once.
+            matches = [m for m in matches
+                       if not re.search(_RESTATEMENT, _sentence_around(haystack, m.start(), m.end())
+                                        + haystack[m.end():m.end() + 120], re.I)]
         if label in _SUPPRESSIBLE:
             matches = [m for m in matches
                        if not has_concrete_evidence(_sentence_around(haystack, m.start(), m.end()))]

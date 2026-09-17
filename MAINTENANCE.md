@@ -426,3 +426,116 @@ Scan the outputs with the checker and have a human editor rate accuracy and
 readability blind. Record whether the literal “use” and hyphen bans degrade
 wording, and whether combining the prompts produces conflicting behaviour.
 Do not add any of the block's phrases to the ruleset on this evidence alone.
+
+---
+
+## 10. Graphite and Bloomberry tell surveys (opened 2026-09-17)
+
+**Status:** three advisory rules shipped, four candidates withdrawn, the
+Bloomberry catalogue recorded without new rules.
+
+### Sources and what their evidence is
+
+**Graphite, "AI tells"** (<https://graphite.io/five-percent/research/ai-tells>,
+September 2026). A frequency study. It compared 10,000 human articles from
+Common Crawl, all published before 30 November 2022, with 10,000 articles from
+each of nine models (GPT-4.1, GPT-5, GPT-5.6 Sol, GPT-6 Astra, Claude Opus 4,
+4.6 and 5, Gemini 2.5 Pro and 3.1 Pro). The models wrote from summaries of the
+human articles, under a system prompt asking for "a professional yet friendly
+tone". A tell needed at least twice the human rate. The page does not say
+whether rates are per article or per token. Some published figures compare two
+models rather than a model with the human baseline ("every single", "single
+most", "may provide"); those are not evidence of a prose defect and were not
+used. The underlying dataset is linked from the page as a Google Drive folder
+and has not been examined here.
+
+Two cautions carry over to any rule taken from it. The baseline is web
+articles, which is not the register this tool is used on. And the study itself
+reports that eleven established tells fell by 41 to 86% across model versions,
+and that 65% of tells are unique to one model family.
+
+**Bloomberry, "AI Sentence DNA"**
+(<https://www.bloomberry.ai/research/ai-writing-patterns>, version 1.0, June
+2026, CC BY 4.0; technical report PDF and a 141-entry JSON sample). An
+inventory, not a frequency study. It counts 7,622 entries from the vendor's
+own production blocklists, regex surface-form expansions, and 612 entries
+collected from published lists (Kobak et al. 2025, Wikipedia's "Signs of AI
+writing", Slopwash, Embryo, and a 300-word ChatGPT list). Apart from the
+Kobak ratios it cites, it publishes no frequencies, and its hook patterns were
+drawn from LinkedIn-style social posts. The report says that single entries
+are not diagnostic and that formal academic and business writers score high
+without model involvement.
+
+### Coverage on 2026-09-17
+
+Each phrase was probed in a neutral sentence. Of 39 Graphite phrases, 3 were
+already flagged ("furthermore", "additionally", "comprehensive"). Of 93
+Bloomberry phrases and hooks probed, 27 were already flagged. Most Bloomberry
+misses come from sources already worked in sections 6 and 8, or from the
+LinkedIn hook register.
+
+### Shipped, all P2
+
+Positives and negatives for seven candidates were written by a separate agent
+before any rule existed. They are in `tests/adversarial_corpus.py` under
+`GRAPHITE_CANDIDATES`.
+
+- **Uncontracted negated definition** ("is not simply X; it is a Y"). The
+  second clause must restate the subject with an article, which excludes a
+  legal test ("it is whether") and a consequence ("it operates to"). Known
+  cost, accepted at P2: doctrinal recharacterisation such as "The duty is not
+  merely contractual; it is a statutory obligation" fires.
+- **"Feels less like X and more like Y."** Restricted to *feel*. Every
+  negative for "is / behaves / operates / functions less like" was a
+  legitimate characterisation, so those forms stay silent.
+- **Bare importance flag** ("This matters because", "Here's why this
+  matters:", "Why does this matter?"). Bare pronoun subject only, suppressed by
+  concrete evidence. Known cost: an ordinary cohesive "This matters because
+  the burden lies with the applicant" still fires.
+
+### Withdrawn before implementation
+
+- **"rather than merely / simply"** (Claude Opus 5, 160x). All ten negatives
+  had the same syntax; only the grandeur of the verbs differed.
+- **Tradeoff denial**, "without sacrificing / losing / compromising"
+  (2.6–22x). Technical and legal prose states real tradeoffs in this frame.
+- **Stock transitions**, "another dimension", "together, these", "looking
+  ahead", "what comes next" (28–117x). "Together, these findings" and
+  "Looking ahead, the next chapter" are ordinary academic signposting.
+- **"absolutely essential / crucial / vital / critical"** (Gemini 3.1 Pro,
+  32x). The negatives state the consequence that justifies the intensifier,
+  and no deterministic guard separates them.
+
+Also not attempted: the evaluative adjectives ("dependable", "deliberate",
+"profound", "immense", "incredibly"). They are single words tied to one model
+version each, which section 2 says decays fastest, and "deliberate" is a legal
+term of art.
+
+### What the second review found
+
+A second agent attacked the three shipped rules. Four defects were fixed:
+the negated-definition rule missed a spaced en dash, the British house form;
+"Here's why this matters" missed a typographic apostrophe; both the negated
+definition and the "feels" rule could join a heading or list item to the next
+block, because structural scanning flattens all whitespace; and a restated
+noun phrase double-flagged with `cross-sentence antithesis restatement`. The
+three rules now scan text flattened within blocks only
+(`checker._flatten_blocks`).
+
+**Open defect, found in passing and not fixed here:** the existing P1
+antithesis patterns (`it'?s not`, `isn'?t just`) accept only a straight
+apostrophe, so "It’s not a tool, it’s a partner." with typographic
+apostrophes does not fire. Fixing it raises P1 findings on text that passes
+today, so it needs its own change and negatives.
+
+**Also observed:** the tier-1 `serves as / stands as` and `in order to`
+entries fire at P1 on "The hall serves as a polling station" and "The council
+cut fees in order to attract shoppers". Both are recorded choices, not
+defects, but they are the plainest P1 false positives the probe sentences
+produced.
+
+**What would change our mind:** the Graphite dataset. If its per-article
+counts show "matters because" or the negated definition at similar rates in
+the human articles most like policy or academic prose, demote or withdraw the
+rule. If "rather than merely" or "absolutely essential" turn out to be rare
+there, reconsider them with a density gate.

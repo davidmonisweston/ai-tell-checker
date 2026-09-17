@@ -2253,5 +2253,102 @@ class TestWikipediaSignsBatch(unittest.TestCase):
                   + "Text **one** and **two** and **three**.\n" * 5 + "```\n")
         self.assertFalse(has_label(fenced, "inline boldface"))
 
+
+class TestGraphiteBatch(unittest.TestCase):
+    """Graphite "AI tells" study (September 2026), added 2026-09-17.
+
+    The positives and negatives in tests/adversarial_corpus.py were written by a
+    separate agent before the rules existed. Four of seven candidates were
+    withdrawn against them; see MAINTENANCE.md section 10.
+    """
+
+    NEGATED = "uncontracted negated definition"
+    FEELS = "feels less like X and more like Y"
+    IMPORTANCE = "bare importance flag"
+
+    # Positives that are deliberately silent, by index. Each is explained in
+    # the corpus comment above its candidate.
+    SILENT = {"negated.definition": {3}, "feels.less.like": {1, 3, 4},
+              "importance.flag": {2}}
+
+    def _corpus(self):
+        from adversarial_corpus import GRAPHITE_CANDIDATES
+        return GRAPHITE_CANDIDATES
+
+    def _check(self, key, fragment):
+        entry = self._corpus()[key]
+        for i, text in enumerate(entry["pos"]):
+            with self.subTest(pos=text):
+                self.assertEqual(has_label(text, fragment),
+                                 i not in self.SILENT[key])
+        for text in entry["neg"]:
+            with self.subTest(neg=text):
+                self.assertFalse(has_label(text, fragment))
+
+    def test_negated_definition_against_corpus(self):
+        self._check("negated.definition", self.NEGATED)
+
+    def test_feels_less_like_against_corpus(self):
+        self._check("feels.less.like", self.FEELS)
+
+    def test_importance_flag_against_corpus(self):
+        self._check("importance.flag", self.IMPORTANCE)
+
+    def test_withdrawn_candidates_have_no_rule(self):
+        for key in ("rather.than.merely", "tradeoff.denial",
+                    "stock.transitions", "absolutely.essential"):
+            for text in self._corpus()[key]["neg"]:
+                with self.subTest(neg=text):
+                    self.assertEqual(
+                        [f for f in run(text)[1] if f.severity == "P1"
+                         and f.category == "structural"], [])
+
+    def test_all_three_are_advisory(self):
+        for text, fragment in (
+                ("The app is not just a tool, it is a partner.", self.NEGATED),
+                ("It feels less like a chore and more like a game.", self.FEELS),
+                ("This matters because trust is everything.", self.IMPORTANCE)):
+            _, findings = run(text)
+            hits = [f for f in findings if fragment in f.label]
+            self.assertTrue(hits, text)
+            self.assertTrue(all(f.severity == "P2" for f in hits))
+
+    def test_spaced_en_dash_and_curly_apostrophe(self):
+        # British house style sets a spaced en rule; word processors set a
+        # typographic apostrophe. Both were missed before review.
+        self.assertTrue(has_label(
+            "The app is not simply a tool \u2013 it is a partner.", self.NEGATED))
+        self.assertTrue(has_label(
+            "Here\u2019s why this matters: trust is everything.", self.IMPORTANCE))
+
+    def test_matches_stop_at_headings_list_items_and_paragraphs(self):
+        self.assertFalse(has_label(
+            "## Reform is not just administrative\n\nGuidance explains "
+            "eligibility. It is a straightforward process.", self.NEGATED))
+        self.assertFalse(has_label(
+            "The pilot:\n- feels less like a tweak\n- and more like a rewrite",
+            self.FEELS))
+        self.assertFalse(has_label(
+            "The app is not just a tool.\n\nIt is a partner.", self.NEGATED))
+
+    def test_a_word_wrap_still_matches(self):
+        self.assertTrue(has_label(
+            "The app is not just a tool,\nit is a partner.", self.NEGATED))
+
+    def test_restatement_is_not_double_flagged(self):
+        found = labels("This is not simply the correct test. It is the correct test.")
+        self.assertIn("cross-sentence antithesis restatement", found)
+        self.assertFalse(any(self.NEGATED in lab for lab in found))
+
+    def test_importance_flag_yields_to_concrete_evidence(self):
+        self.assertFalse(has_label(
+            "This matters because the threshold rose to 25,000 in 2021.",
+            self.IMPORTANCE))
+
+    def test_quoted_importance_flag_is_escaped(self):
+        self.assertFalse(has_label(
+            "\"This matters because people died,\" the coroner said.",
+            self.IMPORTANCE))
+
 if __name__ == "__main__":
     unittest.main()
