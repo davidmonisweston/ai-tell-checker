@@ -52,6 +52,13 @@ LATINATE_PCT_MAX = 0.055          # Latinate/nominalised endings (human sample 0
 EMDASH_PER1K_DEFAULT_MAX = 1.0    # cap on CLOSED em-dashes (word—word); total gets 2×
 EMDASH_MIN_WORDS = 200            # punctuation rates are noise on short passages
 ANAPHORA_RUN_MIN = 3              # consecutive sentences opening on the same word
+SENTENCE_ECHO_NGRAM = 4           # shared word-run that makes two sentences an echo
+SENTENCE_ECHO_RUN_MIN = 2         # consecutive sentences sharing it
+SENTENCE_ECHO_MIN_WORDS = 4       # sentences shorter than this are not skeletons
+QUESTION_CHAIN_RUN_MIN = 3        # consecutive question sentences before advisory
+INLINE_BOLD_PER100_MAX = 3.0      # mid-sentence bold runs per 100 words
+INLINE_BOLD_MIN_WORDS = 150       # …measured only once there is enough text
+H1_MAX = 2                        # more than this is overuse, not a compilation
 ABSTRACTION_PROXY_MIN = 2        # distinct abstraction-stacking proxies in one sentence
 # The next three checks were added from a user-adjudicated LLM draft on
 # 2026-08-13; public regression tests use synthetic prose rather than source text.
@@ -137,6 +144,20 @@ HIDDEN_UNICODE = {
     "\u2069": "bidi isolate (PDI)",
 }
 
+# A shared word-run built only from these carries no content: "of the number
+# of" recurs in ordinary prose without the sentences echoing each other. The
+# echo detector requires at least one word outside this set, which is the
+# same cluster-not-instance discipline the anaphora rule uses below.
+ECHO_FUNCTION_WORDS = {
+    "a", "an", "the", "and", "or", "but", "so", "if", "of", "to", "in", "on",
+    "at", "by", "for", "from", "with", "as", "that", "this", "these", "those",
+    "it", "its", "is", "are", "was", "were", "be", "been", "being", "has",
+    "have", "had", "do", "does", "did", "not", "no", "than", "then", "there",
+    "here", "we", "you", "they", "he", "she", "i", "his", "her", "their",
+    "our", "your", "my", "can", "could", "would", "will", "may", "might",
+    "one", "two", "up", "out", "over", "into", "about", "more", "most",
+}
+
 # Common sentence openers whose repetition is ordinary structure, not anaphora
 # (slopless gates its triple-repeat rule the same way, after a human-corpus audit).
 ANAPHORA_STOPWORDS = {
@@ -179,6 +200,35 @@ STRUCTURAL_P2 = {
     "repetitive vague attribution (\"authors say so, and say\")",
     "unclear evidence comparison (\"same count of the evidence\")",
     "vague internal evidence reference (\"evidence we have been describing\")",
+    # Advisory arms of the 2026-08-28 survey (see rules.STRUCTURAL).
+    "\"is the whole/entire X\" pointer",
+    "\"that's the part\" pointer",
+    "\"the only X I trust\" superlative",
+    "\"turns out\" revelation opener",
+    "dev-blog simplicity boilerplate",
+    "\"X is dead\" obituary headline",
+    "\"is real, and …\" affirmation",
+    "\"that's why X mattered\" coda",
+    "stranded auxiliary contrast",
+    "colon into a triple",
+    "participle sentence tail (\"…, highlighting the …\")",
+    # Demoted 2026-08-28 after adversarial review. Each has a plain,
+    # well-written use that a gate-failing rule would wrongly reject:
+    # "The duty applies not merely to ministers but also to civil servants"
+    # extends a scope precisely; "The changing landscape of local government
+    # finance requires a revised funding formula" is a dead metaphor, not an
+    # evidence failure; "No claimant was excluded, no application was delayed,
+    # and no payment was withheld" is ordinary legal parallelism.
+    "negative parallelism (\"not just X, but Y\")",
+    "\"evolving landscape\" scene-setter",
+    "negation comma chain (\"no X, no Y, no Z\")",
+    # Wikipedia "Signs of AI writing" batch, 2026-08-28.
+    "significance inflation",
+    "\"Additionally,\" opener",
+    # Graphite "AI tells" batch, 2026-09-17.
+    "uncontracted negated definition (\"is not simply X; it is a Y\")",
+    "\"feels less like X and more like Y\" reframing",
+    "bare importance flag (\"This matters because\")",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -410,7 +460,7 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
     boosters = boosters or DEFAULT_BOOSTERS
     t = clean(text)
     words = re.findall(r"[A-Za-z][A-Za-z'\-]*", t)
-    sents = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", t.replace("\n", " "))
+    sents = [s for s in _SENTENCE_SPLIT.split(t.replace("\n", " "))
              if len(s.split()) > 1]
     sl = [len(s.split()) for s in sents]
     nw = len(words)
@@ -452,11 +502,33 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
     )
 
 
+# Sentence boundary. A sentence can end inside a closing quote or bracket and
+# the next one can open with markdown emphasis, a blockquote marker or an
+# opening quote, so the lookahead steps over those before it looks for the
+# capital. Without this, "…applied in context.\n\n**Dispositions** govern how
+# …" is one sentence, which inflated the clause-chain word and link counts and
+# hid a run of questions written in quotation marks. (Found 2026-08-28.)
+_SENTENCE_SPLIT = re.compile(r'(?<=[.!?])["”’\')\]]*\s+(?=[*_`>\["“‘(]*[A-Z0-9])')
+
+
 def _flatten(text: str) -> str:
     """Collapse whitespace runs (incl. line wraps) to a single space, so a phrase
     that happens to word-wrap across a line break still matches. Line-anchored
     checks (headings, list labels) must use the unflattened text instead."""
     return re.sub(r"\s+", " ", text)
+
+
+# A line that starts a block: a heading, list item, blockquote or table row.
+_BLOCK_START = re.compile(r"\n(?=[ \t]*(?:#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\|))")
+
+
+def _flatten_blocks(text: str) -> str:
+    """Like _flatten, but a paragraph break, heading, list item, blockquote or
+    table row survives as a single newline, so a rule can refuse to match
+    across it. A plain word-wrap still collapses to a space."""
+    text = re.sub(r"[ \t]*\n(?:[ \t]*\n)+", "\x00", text)
+    text = _BLOCK_START.sub("\x00", text)
+    return re.sub(r"\s+", " ", text).replace("\x00", "\n")
 
 
 def _snippet(text, mo, pad=25):
@@ -497,16 +569,35 @@ def scan_hidden_unicode(text: str) -> list:
 # flag (slopless's concrete-evidence suppression, its single best FP guard).
 _CONCRETE_EVIDENCE = re.compile(r"\d|https?://|\bet al\b|\([A-Z][^)]{1,60}\)|`")
 
+# STRUCTURAL labels scanned on _flatten_blocks text instead of _flatten text.
+# Added with the Graphite batch (2026-09-17), after review found the negated-
+# definition rule joining a heading to an unrelated sentence below it.
+_BLOCK_BOUNDED = {
+    "uncontracted negated definition (\"is not simply X; it is a Y\")",
+    "\"feels less like X and more like Y\" reframing",
+    "bare importance flag (\"This matters because\")",
+}
+
 # STRUCTURAL labels whose match is suppressed when concrete evidence shares the
 # sentence. Credibility rules apply the same guard in scan_credibility.
 _SUPPRESSIBLE = {
     "evidence-strength claim (show, don't tell)",
     "imputed-intent overclaim",
+    "bare importance flag (\"This matters because\")",
 }
 
 
 def has_concrete_evidence(span: str) -> bool:
     return bool(_CONCRETE_EVIDENCE.search(span))
+
+
+def _preceding_sentence(text: str, start: int) -> str:
+    """The sentence before the one containing `start` (empty at the top)."""
+    head = text[:start]
+    bounds = [m.end() for m in re.finditer(r"[.!?]\s+", head)]
+    if len(bounds) < 2:
+        return head[:bounds[0]] if bounds else ""
+    return head[bounds[-2]:bounds[-1]]
 
 
 def _sentence_around(text: str, start: int, end: int) -> str:
@@ -520,12 +611,31 @@ def _sentence_around(text: str, start: int, end: int) -> str:
 
 
 def scan_mechanical(text: str) -> list:
+    """P0 residue. Two escape-hatch details this scan needs and the general
+    hatch does not give it:
+
+    Quoted spans of ANY length are dropped first. The general hatch only
+    masks quotations of 20 characters or more, which is right for prose but
+    wrong for a token: 'The diagnostic message was "[cite_start]".' is a
+    sentence about the residue, and a P0 fails a draft.
+
+    Line-anchored arms are searched against the unflattened text, because
+    flattening removes the newline they anchor to.
+    """
     out = []
-    flat = _flatten(text)
+    unquoted = _QUOTED_ANY.sub(" ", text)
+    flat = _flatten(unquoted)
     for pat, label in rules.MECHANICAL:
+        # Both haystacks, because a line-anchored arm can sit inside a larger
+        # alternation: the pattern as a whole does not start with "^", so
+        # dispatching on that would never reach the unflattened text.
+        haystack = flat
         mo = re.search(pat, flat, re.I | re.S)
+        if not mo:
+            haystack = unquoted
+            mo = re.search(pat, unquoted, re.I | re.M | re.S)
         if mo:
-            out.append(Finding("P0", "mechanical", label, _snippet(flat, mo)))
+            out.append(Finding("P0", "mechanical", label, _snippet(haystack, mo)))
     return out
 
 
@@ -533,10 +643,16 @@ def scan_credibility(text: str) -> list:
     """Find unsupported claims without mislabelling them as machine residue."""
     out = []
     flat = _flatten(text)
+    # The window is the matched sentence plus the one before it: "The sources
+    # are identified in Schedule 2. Several sources confirm the dates." names
+    # its sources, and reading only the second sentence calls that unsourced.
+    # Widening the window can only ever remove findings.
     for pat, label in rules.CREDIBILITY:
         mo = next((m for m in re.finditer(pat, flat, re.I | re.S)
                    if not has_concrete_evidence(
-                       _sentence_around(flat, m.start(), m.end()))), None)
+                       _sentence_around(flat, m.start(), m.end()))
+                   and not has_concrete_evidence(
+                       _preceding_sentence(flat, m.start()))), None)
         if mo:
             out.append(Finding("P1", "credibility", label, _snippet(flat, mo)))
     return out
@@ -678,16 +794,27 @@ def scan_tier3(text: str, nwords: int) -> list:
     return out
 
 
+_NEGATED_DEFINITION = "uncontracted negated definition (\"is not simply X; it is a Y\")"
+_RESTATEMENT = next(p for p, lab in rules.STRUCTURAL
+                    if lab == "cross-sentence antithesis restatement")
+
+
 def scan_structural(text: str, nwords: int) -> list:
     """Line-anchored patterns (heading/list-label shape) scan the original text
     with re.M; everything else scans flattened text so a phrase that word-wraps
     across a line break still matches."""
     out = []
     flat = _flatten(text)
+    blocks = _flatten_blocks(text)
     for pat, label in rules.STRUCTURAL:
         line_anchored = pat.startswith("^")
-        haystack = text if line_anchored else flat
+        haystack = text if line_anchored else blocks if label in _BLOCK_BOUNDED else flat
         matches = list(re.finditer(pat, haystack, re.I | re.M | re.S))
+        if label == _NEGATED_DEFINITION:
+            # The restated-noun-phrase shape has its own rule; flag it once.
+            matches = [m for m in matches
+                       if not re.search(_RESTATEMENT, _sentence_around(haystack, m.start(), m.end())
+                                        + haystack[m.end():m.end() + 120], re.I)]
         if label in _SUPPRESSIBLE:
             matches = [m for m in matches
                        if not has_concrete_evidence(_sentence_around(haystack, m.start(), m.end()))]
@@ -712,7 +839,7 @@ def scan_anaphora(text: str) -> list:
     repeated function-word or enumerator openers are ordinary structure. P2 —
     anaphora is also a deliberate human rhetorical device."""
     flat = _flatten(clean(text))
-    sents = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat) if len(s.split()) > 1]
+    sents = [s for s in _SENTENCE_SPLIT.split(flat) if len(s.split()) > 1]
     out = []
     run_word, run_len = None, 0
     for s in sents + [""]:            # sentinel flushes the final run
@@ -729,6 +856,122 @@ def scan_anaphora(text: str) -> list:
     return out
 
 
+def _paragraph_sentences(text: str):
+    """Sentences of each paragraph, as one list per paragraph.
+
+    Both run detectors below are about *consecutive* sentences, and a paragraph
+    break ends a run: the last sentence of one paragraph and the first of the
+    next are neither an echo nor a stacked interrogation, however alike they
+    read. Sentence splitting follows the convention the other sentence-level
+    scanners use — terminal punctuation, then a capital or a digit.
+    """
+    out = []
+    for para in re.split(r"\n\s*\n", text):
+        flat = _flatten(clean(para))
+        # The lookbehind allows a closing quote or bracket between the
+        # terminal punctuation and the space, so a quoted run of questions
+        # ("Why now?" "Why here?" "Why us?") splits into three sentences.
+        sents = [pt.strip() for pt in
+                 _SENTENCE_SPLIT.split(flat)
+                 if pt.strip()]
+        if sents:
+            out.append(sents)
+    return out
+
+
+def _content_grams(sentence: str, n: int) -> set:
+    """Word n-grams of a sentence, dropping those made only of function words."""
+    words = re.findall(r"[a-z0-9'’-]+", sentence.lower())
+    out = set()
+    for i in range(len(words) - n + 1):
+        gram = words[i:i + n]
+        if any(w not in ECHO_FUNCTION_WORDS for w in gram):
+            out.add(" ".join(gram))
+    return out
+
+
+def scan_sentence_echo(text: str) -> list:
+    """Flag runs of consecutive sentences built on the same skeleton.
+
+    "A shopping cart is an object in the system. A chat room is an object in
+    the system." Each sentence is fine; the run is the tell, because the
+    second sentence restates the first's frame instead of advancing it.
+    Adjacent sentences must share a content-bearing word run of
+    SENTENCE_ECHO_NGRAM words. P2: deliberate parallelism is a real
+    rhetorical device, and a definition list legitimately repeats its frame.
+
+    Adapted 2026-08-28 from tools.simonwillison.net/llm-cliche-highlighter,
+    with the function-word guard added here.
+    """
+    out = []
+    for paragraph in _paragraph_sentences(text):
+        # Short sentences are kept in the sequence and given an empty gram
+        # set, so one of them ENDS a run rather than closing the gap across
+        # it. Filtering them out first made "A shopping cart is an object in
+        # the system. Fine. A chat room is an object in the system." read as
+        # two consecutive echoing sentences, which it is not.
+        sents = paragraph
+        grams = [_content_grams(st, SENTENCE_ECHO_NGRAM)
+                 if len(st.split()) >= SENTENCE_ECHO_MIN_WORDS else set()
+                 for st in sents]
+        i = 0
+        while i < len(sents):
+            j, shared = i, None
+            while j + 1 < len(sents):
+                common = grams[j] & grams[j + 1]
+                if not common:
+                    break
+                shared = max(common, key=len)
+                j += 1
+            run = j - i + 1
+            if run >= SENTENCE_ECHO_RUN_MIN and shared:
+                out.append(Finding("P2", "structural", "echoing sentence run",
+                                   f"{run} consecutive sentences echoing "
+                                   f"\"{shared}\" — {sents[i][:60].strip()}…"))
+                i = j + 1
+            else:
+                i += 1
+    return out
+
+
+_TRAILING_CLOSERS = "\"”’')]}"
+
+
+def _ends_in_question(sentence: str) -> bool:
+    """True when a sentence ends in "?", ignoring any closing quotes or
+    brackets after it — a quoted question is still a question."""
+    return sentence.rstrip(_TRAILING_CLOSERS).endswith("?")
+
+
+def scan_question_chain(text: str) -> list:
+    """Flag runs of consecutive question sentences.
+
+    "Do I know how it works? Where it breaks? Which corners it cut?" — the
+    stacked interrogation performs enquiry rather than answering anything.
+    P2, and gated at three rather than the two the source tool uses: a pair
+    of consecutive questions is ordinary in an interview write-up, an FAQ,
+    or a Socratic paragraph, so two would cost more than it caught.
+
+    Adapted 2026-08-28 from tools.simonwillison.net/llm-cliche-highlighter.
+    """
+    out = []
+    for sents in _paragraph_sentences(text):
+        i = 0
+        while i < len(sents):
+            j = i
+            while j < len(sents) and _ends_in_question(sents[j]):
+                j += 1
+            run = j - i
+            if run >= QUESTION_CHAIN_RUN_MIN:
+                out.append(Finding(
+                    "P2", "structural", "stacked rhetorical questions",
+                    f"{run} questions in a row — {sents[i][:60].strip()}…"))
+                i = j
+            else:
+                i += 1
+    return out
+
+
 def scan_abstraction_stacking(text: str) -> list:
     """Flag a sentence that stacks 2+ distinct abstraction-scaffolding proxies
     (wh-cleft, coined hyphenate, "X rather than Y"). Each proxy alone is
@@ -736,7 +979,7 @@ def scan_abstraction_stacking(text: str) -> list:
     abstractions with nothing concrete to picture. P2, since dense technical
     prose can legitimately trip it."""
     flat = _flatten(text)
-    sents = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat) if len(s.split()) > 3]
+    sents = [s for s in _SENTENCE_SPLIT.split(flat) if len(s.split()) > 3]
     out = []
     for s in sents:
         hits = [label for pat, label in _ABSTRACTION_PROXIES if pat.search(s)]
@@ -754,7 +997,7 @@ def scan_clause_chain(text: str) -> list:
     """
     flat = _flatten(text)
     out = []
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for sentence in _SENTENCE_SPLIT.split(flat):
         nwords = len(re.findall(r"[A-Za-z][A-Za-z'\-]*", sentence))
         links = _CLAUSE_LINK.findall(sentence)
         if nwords >= CLAUSE_CHAIN_MIN_WORDS and len(links) >= CLAUSE_CHAIN_MIN_LINKS:
@@ -774,7 +1017,7 @@ def scan_mixed_metaphor_cluster(text: str) -> list:
     """
     flat = _flatten(text)
     out = []
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for sentence in _SENTENCE_SPLIT.split(flat):
         hits = [label for pattern, label in _METAPHOR_PROXIES if pattern.search(sentence)]
         if len(hits) >= MIXED_METAPHOR_PROXY_MIN:
             out.append(Finding(
@@ -788,7 +1031,7 @@ def scan_unanchored_comparison(text: str) -> list:
     """Find inability to perceive "the difference" when neither side is named."""
     flat = _flatten(text)
     out = []
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for sentence in _SENTENCE_SPLIT.split(flat):
         match = _UNANCHORED_DIFFERENCE.search(sentence)
         if not match:
             continue
@@ -826,7 +1069,7 @@ def scan_pronoun_reference(text: str) -> list:
                            f"×{n} (threshold {BARE_DEMONSTRATIVE_MIN})"))
     competing = re.compile(rules.COMPETING_ANTECEDENT, re.I)
     np_re = re.compile(rules.ANTECEDENT_NP, re.I)
-    for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for s in _SENTENCE_SPLIT.split(flat):
         for mo in competing.finditer(s):
             if len(np_re.findall(s[:mo.start()])) >= COMPETING_NP_MIN:
                 out.append(Finding("P2", "structural",
@@ -849,7 +1092,7 @@ def scan_sentence_clusters(text: str) -> list:
     fam_pats.append((re.compile(rules.COMPETING_ANTECEDENT, re.I), "bare-pronoun-reference"))
     flat = _flatten(text)
     out = []
-    for s in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for s in _SENTENCE_SPLIT.split(flat):
         if len(s.split()) <= 3:
             continue
         fams = {fam for pat, fam in fam_pats if pat.search(s)}
@@ -949,7 +1192,7 @@ def scan_stacked_causal_absolutes(text: str) -> list:
     """Raise stacked, unsupported human/cognitive causal absolutes to P1."""
     flat = _flatten(text)
     out = []
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat):
+    for sentence in _SENTENCE_SPLIT.split(flat):
         if _is_stacked_causal_absolute(sentence):
             terms = _STACKED_ABSOLUTE.findall(sentence)
             out.append(Finding(
@@ -964,7 +1207,7 @@ def scan_absolutes(text: str) -> list:
     """Surface sweeping-absolute hyperbole for review (P2). One finding per
     distinct universal across the piece, so it prompts rather than floods."""
     flat = _flatten(text)
-    sents = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9])", flat)
+    sents = _SENTENCE_SPLIT.split(flat)
     out, seen = [], set()
     for s in sents:
         if _is_stacked_causal_absolute(s):
@@ -1057,6 +1300,101 @@ def scan_lexical_register(m: dict) -> list:
     return out
 
 
+def scan_inline_bold(text: str, nwords: int) -> list:
+    """Flag boldface used for emphasis inside running prose.
+
+    Wikipedia's guide lists overuse of boldface among its formatting signs.
+    Three things are deliberately not counted, because each is a structure this
+    ruleset endorses rather than a tic:
+
+    - a bold run opening a paragraph or list item ("**Domain knowledge** is the
+      foundation…", "**2027** — translation begins"), which labels a block;
+    - table cells, where bold marks a header or a key column;
+    - anything the escape hatch masked (fenced code, blockquotes, quotations),
+      so a document quoting heavily-emphasised source material is not charged
+      for someone else's formatting.
+
+    A rate, not a count, and advisory: house styles differ.
+    """
+    if nwords < INLINE_BOLD_MIN_WORDS:
+        return []
+    inline = 0
+    for block in re.split(r"\n\s*\n", text):
+        for i, line in enumerate(block.split("\n")):
+            if re.match(r"^\s*\|", line):          # table row
+                continue
+            body = re.sub(r"^\s*(?:[-*+]|\d+[.)]|>)\s*", "", line)
+            for mo in re.finditer(r"\*\*[^*\n]+\*\*", body):
+                # Only a run opening the *block* is a label. A run opening a
+                # hard-wrapped continuation line is mid-sentence emphasis.
+                opens_block = i == 0 and not body[:mo.start()].strip()
+                if not opens_block:
+                    inline += 1
+    rate = 100.0 * inline / max(1, nwords)
+    if rate > INLINE_BOLD_PER100_MAX:
+        return [Finding("P2", "structural", "inline boldface overuse",
+                        f"{inline} mid-sentence bold runs, {rate:.1f}/100 words "
+                        f"(cap {INLINE_BOLD_PER100_MAX}/100)")]
+    return []
+
+
+_SETEXT_H1 = re.compile(r"^=+\s*$")
+_SETEXT_H2 = re.compile(r"^-{2,}\s*$")
+
+
+def _heading_levels(text: str):
+    """Heading levels in document order, ATX and setext, skipping fenced code.
+
+    The fence tracker matches the opening marker and width, so a ~~~ line inside
+    a ``` block does not close it and a #-comment in a shell sample is not a
+    heading. Setext underlines are read too: without them a `Methods\n-------`
+    section leaves an apparent hole in the outline.
+    """
+    lines = text.split("\n")
+    out, fence = [], None
+    for i, line in enumerate(lines):
+        mo = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if mo:
+            marker = mo.group(1)
+            if fence is None:
+                fence = marker
+            elif marker[0] == fence[0] and len(marker) >= len(fence):
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        atx = re.match(r"^(#{1,6})\s+\S", line)
+        if atx:
+            out.append((len(atx.group(1)), line.strip()))
+            continue
+        if line.strip() and i + 1 < len(lines):
+            nxt = lines[i + 1]
+            if _SETEXT_H1.match(nxt):
+                out.append((1, line.strip()))
+            elif _SETEXT_H2.match(nxt) and not re.match(r"^\s*[-*+]\s", line):
+                out.append((2, line.strip()))
+    return out
+
+
+def scan_heading_structure(text: str) -> list:
+    """Flag a skipped heading level, and more level-1 headings than a document
+    can have titles. Both are on Wikipedia's list. Two level-1 headings is a
+    compilation of two documents, which is ordinary; three or more is overuse.
+    """
+    out, prev = [], None
+    levels = _heading_levels(text)
+    for level, line in levels:
+        if prev is not None and level > prev + 1:
+            out.append(Finding("P2", "structural", "skipped heading level",
+                               f"h{prev} to h{level} — {line[:60]}"))
+        prev = level
+    h1 = sum(1 for level, _ in levels if level == 1)
+    if h1 > H1_MAX:
+        out.append(Finding("P2", "structural", "multiple level-1 headings",
+                           f"{h1} level-1 headings (more than {H1_MAX})"))
+    return out
+
+
 def scan_stylometrics(m: dict) -> list:
     out = []
     if m["words"] >= TTR_MIN_WORDS and m["ttr"] < TTR_MIN:
@@ -1112,6 +1450,10 @@ def run(text: str, profile=None, quick: bool = False):
         findings += scan_tier2_clusters(scan_text)
         findings += scan_tier3(scan_text, m["words"])
         findings += scan_anaphora(scan_text)
+        findings += scan_sentence_echo(scan_text)
+        findings += scan_question_chain(scan_text)
+        findings += scan_inline_bold(scan_text, m["words"])
+        findings += scan_heading_structure(scan_text)
         findings += scan_abstraction_stacking(scan_text)
         findings += scan_clause_chain(scan_text)
         findings += scan_mixed_metaphor_cluster(scan_text)

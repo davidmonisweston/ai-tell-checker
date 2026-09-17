@@ -85,15 +85,32 @@ or replaced without a stylistic judgment call.
 
 ---
 
+The citation-markup entry covers the export shapes of several tools:
+`citeturn0search1` and `contentReference[oaicite:0]` (ChatGPT),
+`turn0search1`, `attributableIndex`, `[cite: 1]`, `[cite_start]` and
+`[span_1](start_span)` (Gemini), `〖85†L261-269〗` (DeepSeek),
+`ppl-ai-file-upload` and `[attached_file:0]` (Perplexity), `grok_card`, and
+the `:::writing` fence. Every arm carries its markup punctuation, so an
+ordinary identifier (`The contentReference field stores the parent object
+id`) never fires, and quoted spans of any length are dropped first, so a
+sentence *about* the residue is not itself residue. Note that `【1】` is
+ordinary Japanese punctuation and is deliberately not matched.
+
 ## P1 — High-signal tells (fail the draft)
 
 ### Credibility warnings
 
 These are evidence problems, not machine fingerprints:
 
-- **Vague attribution with no source:** "experts believe", "studies show",
-  "research suggests/indicates", "industry leaders agree" — *when nothing
-  concrete shares the sentence*. A number, URL, "et al", parenthetical citation,
+- **Vague attribution with no source:** an unnamed authority — experts,
+  critics, observers, scholars, analysts, commentators, researchers,
+  academics, industry leaders — plus a reporting verb (believe, agree,
+  argue, note, suggest, contend, observe, caution, claim, point out); the
+  fixed forms "studies show", "research suggests/indicates", "industry
+  reports indicate"; and "several/multiple sources confirm/report/say" —
+  *when nothing concrete shares the sentence or the one before it*. A
+  source named in the adjacent sentence anchors the claim ("The sources are
+  identified in Schedule 2. Several sources confirm the dates."). A number, URL, "et al", parenthetical citation,
   or inline code suppresses the flag. → Name the source or cut the claim; never
   invent the missing source.
 - **Speculative gap-fillers:** "it is believed that", "widely
@@ -123,6 +140,43 @@ fact that → because · underscore → show · robust → strong/reliable · sh
 show · delve into → look at · a testament to → shows.*
 
 ### Structural tells — a tell on sight
+- **Didactic hedging:** "it's important to note", "it's worth noting", "it
+  should be noted", "it's worth remembering/mentioning". → Delete the frame
+  and write the sentence so the point lands on its own. *Pausing,
+  considering* and *asking* are deliberately excluded: "It was worth asking
+  whether the estimate included informal care" is ordinary deliberation.
+- **Challenges-and-outlook boilerplate:** "despite these challenges", "faces
+  several challenges", "remains to be seen", "time will tell", and
+  "challenges remain" *as a bare closer*. → Name the specific obstacle, or
+  cut the paragraph. "Challenges remain in estimating X" names one and is
+  not flagged.
+- **Promotional travel-brochure register:** "hidden gem", "must-visit",
+  "breathtaking", "stunning views/scenery", "rich cultural heritage", and
+  "in the heart of" *followed by a place*. → Say what is actually there.
+  ("nestled", "boasts" and "tapestry" are tier-1 words. The metaphorical
+  "in the heart of the debate" is not flagged.)
+- **"Sit with that":** the reflective imperative — "sit with that", "sitting
+  with the discomfort". → State what the reader should conclude, or cut.
+  (Third-person narration — "she sits with the discomfort" — is not flagged.)
+- **"You already know":** "you already know the answer", "you already know
+  what to do", or the bare sentence-final form. → Flattery is not an
+  argument; make the claim. ("You already know how the parser handles X" is
+  a real object and is not flagged.)
+- **"The punchline is":** "the punchline is *that* …", "the punchline:",
+  "the punchline?". → Land the point instead of announcing one is coming.
+  (Discussing an actual joke's punchline is not flagged.)
+- **"That's not nothing":** the litotes closing beat. → Say what it is worth.
+- **"Don't take my word for it":** the stock invitation to verify, which
+  rarely arrives with anything to verify against. → Give the source.
+- **"Don't VERB it — VERB it":** "Don't call it a rewrite. Call it a
+  migration." The same verb returns with the same object. → Use the second
+  framing and drop the first.
+- **Announced candor:** "I'll be honest", "I won't pretend", "to be
+  blunt/real", and sentence-initial "Honestly," / "Frankly," / "Look,".
+  Sincerity announced rather than demonstrated. → Be candid in the sentence
+  itself. ("Let's be honest" belongs to the "let's"-opener rule, "let me be
+  clear" to throat-clearing, and *to be clear* is excluded entirely — it
+  usually narrows a claim rather than advertising sincerity.)
 - **Antithesis:** "It's not X — it's Y" / "This isn't about X, it's about Y" /
   "X isn't just Y — it's Z". → The positive claim, made directly.
 - **Evidence-strength claims (show, don't tell):** telling the reader how strong
@@ -419,7 +473,10 @@ quintessential · "a symphony of" · substrate (metaphorical — "the substrate 
 X"; the literal chem/bio/electronics sense is fine) · concede / concession
 (the "steelman then concede" essay tic; literal debate/negotiation use is fine) ·
 binding constraint (imported economics/optimization jargon — "the binding
-constraint is talent"; a genuine quantitative use is fine)
+constraint is talent"; a genuine quantitative use is fine) · bustling ·
+garner · commendable (moved here from tier 1 on 2026-08-28 — "the market
+square was bustling", "failed to garner enough support" and "found the
+response commendable" are all ordinary English on their own)
 
 The fix for a tripped cluster: rewrite the paragraph to remove enough of these
 words to break the cluster, favouring concrete verbs and nouns.
@@ -664,6 +721,123 @@ just stating the content. Any one is often legitimate, so they are advisory
   without naming the alternatives. → State the two sides of the comparison.
   “The difference between A and B” and references to two already-compared
   versions are exempt.
+
+### Wikipedia "Signs of AI writing" shapes — advisory
+Added 2026-08-28; `MAINTENANCE.md` section 8 records what was withdrawn and
+why, including three candidates that a good writer can reasonably mean.
+
+- **Significance inflation:** "set the stage for", "a key/major/defining
+  turning point", "left an indelible mark", "cemented its place/legacy",
+  "its enduring legacy". → Say what changed. Each arm is guarded against its
+  ordinary twin: a bare "turning point" is how historians write, "the stage
+  for the inquiry was set by the earlier review" is passive and literal, and
+  "the mark on the sample was indelible" is chemistry. "pivotal" is a tier-1
+  word and is excluded here so the two never double-flag.
+- **"Additionally," opener:** sentence-initial only, so the mid-sentence
+  adverb ("the costs were additionally borne by the trust") does not fire.
+  Advisory, unlike the tier-1 "moreover" and "furthermore" — see the open
+  question in `MAINTENANCE.md` section 8.
+- **Inline boldface overuse:** more than 3 mid-sentence bold runs per 100
+  words, on documents of 150 words or more. A bold run that *opens* a
+  paragraph or list item is a label, not emphasis, and is never counted —
+  the labelled-block shape is one this ruleset endorses. Table cells and
+  anything the escape hatch masked are excluded too.
+- **Skipped heading level:** an outline that jumps from h2 to h4. Setext
+  headings (`Methods` over `-------`) count as headings; fenced code does
+  not, and the fence tracker matches the opening marker and width.
+- **Multiple level-1 headings:** more than two. Two is a compilation of two
+  documents, which is ordinary.
+
+### Cliche-highlighter shapes — advisory
+Nine of these sit a tier below where the source tool puts them, because a
+good writer can mean them; see `MAINTENANCE.md` section 7 for the sentence
+that demoted each one.
+Pointer and cadence shapes added in the 2026-08-28 survey (see
+`MAINTENANCE.md` §6). A writer can mean every one of them, so all are P2.
+
+- **Negative parallelism:** "not just X, but Y" / "not merely X but also Y" —
+  a construction that promises a correction and often delivers a restatement.
+  Advisory, because it also extends a scope precisely ("the duty applies not
+  merely to ministers but also to civil servants"). ("not only … but also"
+  is a tier-1 entry, so the two never double-flag.)
+- **Negation comma chain:** "No fluff, no filler, no jargon", "did not argue,
+  did not complain, did not stall" — three or more items. Advisory and
+  separate from the gate-failing *fragment* runs ("No fluff. No filler."),
+  because the comma form is ordinary legal and policy parallelism.
+- **"Evolving landscape" scene-setter:** "the evolving / changing / shifting
+  landscape of X" — a dead metaphor rather than an evidence failure.
+  ("ever-evolving" is a tier-1 word.)
+- **"Is the whole/entire X" pointer:** "that's the whole point", "the entire
+  business model is …". The whole/entire twin of the "is the point" pointer.
+  → Say what the point is. (A concrete noun — "the entire team is
+  exhausted" — is not flagged.)
+- **"That's the part" pointer:** "that's the part a counter can't reach",
+  "the part that makes me trust the rest", "my favourite part of". → Name
+  the detail.
+- **"The only X I trust" superlative:** "the only marketing I trust", "the
+  only number that matters". → Say why, or drop the superlative.
+- **"Turns out" opener:** the casual-revelation lead-in, usually bolted to a
+  tidy conclusion. → Give the finding without the reveal.
+- **Dev-blog simplicity boilerplate:** "small enough to hold in your head",
+  "batteries included", "it just works", "zero config", "sane defaults".
+  Advisory rather than gate-failing because several are established terms of
+  art in Python and CLI documentation, where they are the accurate word.
+- **"X is dead" obituary headline:** "peer code review is dead", "long live
+  X". Fires only as a short complete sentence; the mid-sentence form is
+  usually literal. → State what changed.
+- **"Is real, and …" affirmation:** "the risk is real, and it will not go
+  away". → Show that it is real. ("real estate" / "real time" are excluded
+  by the required coordination rather than by a carve-out list.)
+- **"That's why X mattered" coda:** significance assigned retroactively to
+  something already described. → Let the description carry it.
+- **Stranded auxiliary contrast:** a clause landing on a bare *negated*
+  auxiliary for the reversal — "The tool died; the data didn't." A real
+  rhetorical move, so advisory; a run of them is the signal.
+- **Colon into a triple:** a colon opening onto three or more
+  comma-separated items. The commonest shape LLM prose uses to sound
+  concrete, and genuinely noisy in documentation, where a colon into a list
+  is the right punctuation.
+- **Participle sentence tail:** ", highlighting / illustrating / reinforcing
+  the …" — significance bolted to a sentence end. Requires a definite or
+  wh- object, so "reflecting a weaker pound" (a real cause) and ordinary
+  result clauses ("collapsed, killing three people") are not flagged.
+  → Make the claim its own sentence, or cut it.
+- **Echoing sentence run:** two or more consecutive sentences in one
+  paragraph sharing a four-word content-bearing run — "A shopping cart is an
+  object in the system. A chat room is an object in the system." The run is
+  the tell, not either sentence. A shared run of pure function words does
+  not count, and a paragraph break ends a run. → Advance the idea, or
+  collapse the sentences into one.
+- **Stacked rhetorical questions:** three or more consecutive questions in
+  one paragraph. Gated at three rather than the source tool's two, because a
+  pair is ordinary in an interview write-up or an FAQ. → Answer one of them.
+
+### Graphite "AI tells" shapes — advisory
+Added 2026-09-17 from Graphite's September 2026 study, which compared 10,000
+articles per model with 10,000 human web articles written before December 2022.
+Its ratios describe that web-article register. `MAINTENANCE.md` section 10
+lists the four candidates withdrawn because careful legal, academic and
+technical prose uses the same wording.
+
+- **Uncontracted negated definition:** "The platform is not merely a
+  marketplace. It is an ecosystem built for creators." The second clause must
+  restate the subject as a noun phrase. A legal test ("the test is not simply
+  whether …; it is whether …") and a stated consequence ("it operates to
+  exclude …") do not fire. The contracted form is the P1 antithesis above.
+  → Say what the thing is and does; drop the lesser definition unless a reader
+  actually holds it.
+- **"Feels less like X and more like Y":** the experiential reframing simile.
+  Only *feel* fires. "The lock behaves less like a mutex and more like a
+  queue" characterises a mechanism, and so does *operates* or *functions*.
+  → Describe the experience directly.
+- **Bare importance flag:** "This matters because …", "Here's why this
+  matters:", "Why does this matter?". A named subject ("The delay matters
+  because") and a sentence carrying a number or citation do not fire.
+  → State the consequence. If the reason is the point, it can usually stand
+  without the flag.
+
+These three rules stop at a paragraph break, heading, list item, blockquote or
+table row, so they never join two blocks into one match.
 
 ### Stylometric signals
 - **Low vocabulary diversity:** on drafts of 200+ words, a type-token ratio

@@ -21,7 +21,9 @@ author-specific calibration. It can be installed directly with
   Claude"), unfilled placeholders, hidden zero-width/bidi unicode
   (obfuscation or copy/paste residue), and reasoning-chain artifacts. These
   indicate an unfinished or contaminated draft, not the authorship of the rest.
-- **Credibility (P1):** unsourced vague attribution and speculative gap-fillers,
+- **Credibility (P1):** unsourced vague attribution (an unnamed authority —
+  experts, critics, analysts, observers, scholars — plus a reporting verb)
+  and speculative gap-fillers,
   suppressed when a digit, URL, citation, or code shares the sentence. These are
   substantive evidence problems and are deliberately not labelled machine
   fingerprints.
@@ -32,6 +34,11 @@ author-specific calibration. It can be installed directly with
   2+ appear in the same paragraph (harness, foster, empower, crucial,
   ecosystem, substrate, "binding constraint", …); Tier-3 words and boilerplate
   phrases flagged only by density.
+- **Run detectors (P2):** consecutive sentences built on the same skeleton
+  ("A shopping cart is an object in the system. A chat room is an object in
+  the system."), three or more consecutive questions, and three or more
+  sentences opening on the same word. All are scoped to a single paragraph,
+  since a paragraph break ends a run.
 - **Structural (P1/P2):** antithesis ("it's not X — it's Y"), hedge-stacked
   predictions, "let's" transition openers, throat-clearing openers ("here's the
   thing:"), emphasis crutches ("Full stop."), colon-dramatic reveals ("The best
@@ -67,7 +74,16 @@ author-specific calibration. It can be installed directly with
   formulas ("the lifeblood of"), list-label periods, title-case headings, emoji
   in headings, rule-of-three triad density, generic future-narrative closers,
   social endorsement closers, cross-sentence antithesis restatements,
-  draft-process self-reference, and em-dash frequency. Em-dashes are advisory P2
+  draft-process self-reference, negation chains written as one comma run
+  ("No fluff, no filler, no jargon."), the challenges-and-outlook wrap-up
+  ("despite these challenges", "time will tell"), travel-brochure register
+  ("hidden gem", "breathtaking"), the essayistic formula shapes ("sit with
+  that", "you already know the answer", "the punchline is", "that's not
+  nothing", "don't take my word for it", "don't call it X — call it Y"),
+  advisory pointer and cadence shapes ("that's the whole point", "that's the
+  part", "the only X I trust", "turns out", "X is dead", the colon into a
+  triple, the stranded negated auxiliary, participle sentence tails),
+  and em-dash frequency. Em-dashes are advisory P2
   only and are not measured below 200 words; punctuation is strongly dependent
   on model version, genre, region, and house style.
 - **Stylometric (P2):** type-token ratio (vocabulary diversity), paragraph-length
@@ -139,7 +155,9 @@ rather than parsing human-readable labels.
 
 For work before generation, use the ready-to-paste
 [up-front writing specification](prompts/upfront-writing-spec.md), optionally
-followed by the [editorial overlay](prompts/editorial-overlay.md).
+followed by the [editorial overlay](prompts/editorial-overlay.md). For short
+answers and explanations, the [concise response block](prompts/concise-response-block.md)
+is a shorter alternative with anecdotal support.
 For corpus construction and evaluation, use the
 [extraction prompt](prompts/extract-human-edits.md)
 and [human-edit corpus guide](docs/human-edit-corpus.md).
@@ -192,6 +210,20 @@ popular open-source AI-slop tools. Credit where it's due:
   independently converged on the same 3-tier/P0-P1-P2 design as this tool.
 - **[tbhb/vale-ai-tells](https://github.com/tbhb/vale-ai-tells)** — the
   AI-attribution-leak category ("Co-Authored-By: Claude" residue in prose).
+- **[Simon Willison's LLM cliche
+  highlighter](https://tools.simonwillison.net/llm-cliche-highlighter)** —
+  surveyed 2026-08-28 and the source of the essayistic formula shapes ("sit
+  with that", "the punchline is", "that's not nothing", "don't take my word
+  for it", the whole/entire and "that's the part" pointers), the sentence-echo
+  and stacked-question run detectors, and — via its "Signs of AI writing"
+  group, adapted from
+  [Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) —
+  the challenges-and-outlook boilerplate, participle sentence tails,
+  travel-brochure register, and the widened vague-attribution and
+  didactic-hedging rules. Where this ruleset is narrower than that tool (a
+  three-item floor on the negation chains and question runs, a negated
+  auxiliary required for the stranded-contrast rule), `MAINTENANCE.md` §6
+  records why.
 
 Rules those projects tried and reverted after false-positive audits (e.g.
 wall-of-text regexes, bare vague-quantifier flagging) were deliberately left

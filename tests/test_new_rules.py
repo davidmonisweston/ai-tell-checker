@@ -1597,5 +1597,758 @@ class TestRegressions(unittest.TestCase):
         self.assertEqual([f for f in findings if f.severity in ("P0", "P1")], [])
 
 
+
+class TestClicheHighlighterCoverage(unittest.TestCase):
+    """Positive/negative pairs for the rules added or widened on 2026-08-28
+    after a coverage comparison against Simon Willison's LLM cliche
+    highlighter (tools.simonwillison.net/llm-cliche-highlighter), whose second
+    pattern group is itself adapted from Wikipedia's "Signs of AI writing".
+
+    Every entry names a formulaic construction. None of them says anything
+    about who or what wrote the sentence.
+    """
+
+    # --- widened existing rules: the rule_id must not move ------------------
+
+    def test_widened_rules_keep_their_identifiers(self):
+        cases = [
+            ("Experts argue the trend will continue.",
+             "credibility.vague-attribution-no-source-in-sentence"),
+            ("It's worth noting that the sample was small.",
+             "structural.it-s-important-to-note"),
+            ("Not a rewrite. Not a patch. Not a workaround.",
+             "structural.negative-listing-run-not-x-not-y"),
+            ("No fluff. No filler. No jargon.",
+             "structural.tailing-negation-run-no-x-no-y"),
+            ("I'll be honest, the data was thin.",
+             "structural.self-qualifying-honest-announced-candor"),
+            ("That loss is real and it's worth naming.",
+             "structural.meta-rhetorical-precision-naming-worth-being-precise"),
+            ("The paper underscoring the point was never published.",
+             "lexical.tier1.underscore"),
+            ("turn0search1 was left in the paste.",
+             "mechanical.chatbot-citation-markup-leak"),
+        ]
+        for text, rule_id in cases:
+            with self.subTest(text=text):
+                _, findings = run(text)
+                self.assertIn(rule_id, [f.rule_id for f in findings])
+
+    def test_vague_attribution_widened_subjects_and_verbs(self):
+        for text in ("Experts argue the trend will continue.",
+                     "Some critics have noted the gap in coverage.",
+                     "Analysts suggest the market will cool.",
+                     "Observers point out that turnout fell.",
+                     "Industry reports indicate a slowdown."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "vague attribution"))
+
+    def test_vague_attribution_still_suppressed_by_evidence(self):
+        self.assertFalse(has_label(
+            "Analysts at the IFS argue (Johnson 2025) that the effect is under 2%.",
+            "vague attribution"))
+
+    def test_didactic_hedge_variants(self):
+        for text in ("It's worth noting that the sample was small.",
+                     "It should be noted that the sample was small.",
+                     "It is also important to remember the base rate."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "it's important to note"))
+
+    def test_didactic_hedge_leaves_a_literal_worth_alone(self):
+        self.assertFalse(has_label(
+            "It is worth 40 pence to note the difference in the ledger.",
+            "it's important to note"))
+
+    def test_didactic_hedge_leaves_deliberation_alone(self):
+        # "pause", "consider" and "ask" are outside the gate-failing arm.
+        for text in ("It was worth asking whether the estimate included informal care.",
+                     "It is worth considering the cost before committing."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "it's important to note"))
+
+    def test_negation_comma_chains_need_three_items(self):
+        for text in ("He did not argue, did not complain, did not stall.",
+                     "No fluff, no filler, no jargon."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "negation comma chain"))
+        # Two items is ordinary English, and "no pain, no gain" is an idiom.
+        for text in ("He did not ask, did not care.", "No pain, no gain."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "negation comma chain"))
+
+    def test_negation_comma_chain_is_advisory(self):
+        # Ordinary legal parallelism must not fail the gate.
+        _, findings = run("No claimant was excluded, no application was delayed, "
+                          "and no payment was withheld.")
+        hit = [f for f in findings if "negation comma chain" in f.label]
+        self.assertTrue(hit)
+        self.assertEqual(hit[0].severity, "P2")
+
+    def test_fragment_negation_runs_keep_their_own_rules(self):
+        self.assertTrue(has_label("Not a rewrite. Not a patch. Not a workaround.",
+                                  "negative-listing run"))
+        self.assertTrue(has_label("No fluff. No filler. No jargon.",
+                                  "tailing-negation run"))
+
+    def test_announced_candor_variants(self):
+        for text in ("I'll be honest, the data was thin.",
+                     "I won't pretend the rollout went well.",
+                     "To be blunt, we missed the deadline.",
+                     "Look, the numbers are bad."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "announced candor"))
+
+    def test_to_be_clear_is_a_scope_clarification_not_a_candor_claim(self):
+        self.assertFalse(has_label(
+            "To be clear, section 4 applies only to claims filed after 1 April.",
+            "announced candor"))
+
+    def test_announced_candor_does_not_double_flag_lets_be_honest(self):
+        # "Let's be honest" belongs to the "let's" transition-opener rule.
+        self.assertFalse(has_label("Let's be honest, the data was thin.",
+                                   "announced candor"))
+
+    def test_worth_naming_copular_and_opener(self):
+        for text in ("That loss is real and it's worth naming.",
+                     "Worth naming: the review never had a control group."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "precision/naming"))
+
+    def test_worth_naming_leaves_naming_names_alone(self):
+        self.assertFalse(has_label("The report is worth naming names over.",
+                                   "precision/naming"))
+
+    def test_new_vocabulary_is_cluster_gated(self):
+        # One use is ordinary English; the cluster is the tell.
+        for text in ("By noon, the market square was bustling with shoppers.",
+                     "The campaign failed to garner enough support.",
+                     "The inspector found the response commendable.",
+                     "Garner scored twice in the second half."):
+            with self.subTest(text=text):
+                _, findings = run(text)
+                self.assertEqual([f for f in findings if f.severity in ("P0", "P1")],
+                                 [])
+        _, findings = run("The bustling ecosystem garnered commendable support.")
+        cluster = [f for f in findings if f.rule_id == "lexical.tier2.cluster"]
+        self.assertTrue(cluster)
+        for word in ("bustling", "garner", "commendable"):
+            self.assertIn(word, cluster[0].label)
+
+    def test_didactic_hedge_keeps_the_missing_apostrophe(self):
+        # The rule this widened already matched "its important to note".
+        self.assertTrue(has_label("Its important to note that the sample was small.",
+                                  "it's important to note"))
+
+    # --- new P1 shapes ------------------------------------------------------
+
+    def test_negative_parallelism(self):
+        self.assertTrue(has_label("This is not just a refactor, but a rethink.",
+                                  "negative parallelism"))
+
+    def test_negative_parallelism_leaves_not_only_to_tier1(self):
+        # "not only … but also" is a tier-1 entry; the structural rule must not
+        # produce a second finding for the same words.
+        self.assertFalse(has_label("It is not only faster but also cheaper.",
+                                   "negative parallelism"))
+
+    def test_challenges_and_outlook_boilerplate(self):
+        for text in ("Despite these challenges, the project shipped.",
+                     "The programme faces several challenges.",
+                     "Challenges remain.",
+                     "Whether it scales remains to be seen.",
+                     "Only time will tell."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "challenges-and-outlook"))
+
+    def test_challenges_and_outlook_leaves_a_named_challenge_alone(self):
+        for text in ("The team faced the challenge of migrating 40TB in one weekend.",
+                     "Challenges remain in estimating the prevalence of unreported "
+                     "offences."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "challenges-and-outlook"))
+
+    def test_promotional_boilerplate(self):
+        for text in ("The cafe is a hidden gem.",
+                     "It is a must-visit destination.",
+                     "The views are breathtaking.",
+                     "The hotel sits in the heart of Barcelona.",
+                     "The inn is in the heart of the old town."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "promotional travel-brochure"))
+
+    def test_promotional_boilerplate_leaves_metaphorical_heart_alone(self):
+        for text in ("The cafe sits in the heart of the machine room.",
+                     "That question is in the heart of the debate."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "promotional travel-brochure"))
+
+    def test_evolving_landscape(self):
+        self.assertTrue(has_label("In the evolving landscape of retail, margins fell.",
+                                  "evolving landscape"))
+        self.assertTrue(has_label("The ever-changing landscape of search is a myth.",
+                                  "evolving landscape"))
+
+    def test_evolving_landscape_leaves_ever_evolving_to_tier1(self):
+        self.assertFalse(has_label("In the ever-evolving landscape of retail, margins fell.",
+                                   "evolving landscape"))
+
+    def test_sit_with_that(self):
+        self.assertTrue(has_label("Sit with that for a moment.", "sit with that"))
+        self.assertTrue(has_label("Try sitting with the discomfort.", "sit with that"))
+
+    def test_sit_with_leaves_the_literal_sense_alone(self):
+        for text in ("She sat with it for a while before answering.",
+                     "The committee will sit with the trustees on Tuesday."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "sit with that"))
+
+    def test_you_already_know(self):
+        for text in ("You already know the answer.",
+                     "You already know what to do.",
+                     "The decision is simple. You already know."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "you already know"))
+
+    def test_you_already_know_leaves_a_real_object_alone(self):
+        self.assertFalse(has_label(
+            "You already know how the parser handles trailing commas, so I will skip it.",
+            "you already know"))
+
+    def test_punchline_reveal(self):
+        for text in ("The punchline is that nobody used it.",
+                     "The punchline: nobody used it."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "punchline"))
+
+    def test_punchline_leaves_the_ordinary_noun_alone(self):
+        self.assertFalse(has_label("The punchline of the joke fell flat.", "punchline"))
+
+    def test_not_nothing_understatement(self):
+        self.assertTrue(has_label("It saved four hours a week. That's not nothing.",
+                                  "not nothing"))
+        self.assertFalse(has_label("Four hours a week is not enough.", "not nothing"))
+
+    def test_take_my_word(self):
+        self.assertTrue(has_label("You don't have to take my word for it.",
+                                  "take my word"))
+        self.assertFalse(has_label("Take my word on the timings.", "take my word"))
+
+    def test_dont_verb_it_reframing(self):
+        self.assertTrue(has_label("Don't call it a rewrite. Call it a migration.",
+                                  "VERB it"))
+
+    def test_dont_verb_it_needs_the_verb_to_return(self):
+        self.assertFalse(has_label("Don't call it a rewrite. Ship it on Friday.",
+                                   "VERB it"))
+
+    # --- new P2 shapes ------------------------------------------------------
+
+    def test_whole_entire_pointer(self):
+        for text in ("That's the whole point of the exercise.",
+                     "The subscription revenue is the entire business model.",
+                     "The entire point of the pilot is to test onboarding.",
+                     "Here's the whole trick."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "is the whole/entire X"))
+
+    def test_whole_entire_pointer_leaves_concrete_nouns_alone(self):
+        for text in ("The entire team is exhausted after the release.",
+                     "The whole building is scheduled for demolition."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "is the whole/entire X"))
+
+    def test_thats_the_part_pointer(self):
+        for text in ("That's the part a counter can't reach.",
+                     "It's the part that makes me trust the rest.",
+                     "My favourite part of the release was the changelog."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "that's the part"))
+
+    def test_thats_the_part_leaves_an_ordinary_part_alone(self):
+        self.assertFalse(has_label("The part of the engine that failed was the seal.",
+                                   "that's the part"))
+
+    def test_only_x_i_trust(self):
+        for text in ("Word of mouth is the only marketing I trust.",
+                     "It is the only number that matters."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "the only X I trust"))
+
+    def test_only_x_leaves_an_ordinary_only_alone(self):
+        self.assertFalse(has_label("The only thing left was to wait.",
+                                   "the only X I trust"))
+
+    def test_turns_out_opener(self):
+        self.assertTrue(has_label("Turns out the disk was the bottleneck.", "turns out"))
+        self.assertTrue(has_label("It turns out that the disk was slow.", "turns out"))
+
+    def test_turns_out_leaves_the_literal_verb_alone(self):
+        self.assertFalse(has_label("The shaft turns out of true after ten degrees.",
+                                   "turns out"))
+
+    def test_dev_blog_simplicity_boilerplate(self):
+        for text in ("It is small enough to hold in your head.",
+                     "It just works.",
+                     "Sane defaults, zero config."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "dev-blog simplicity"))
+
+    def test_dev_blog_boilerplate_leaves_plain_description_alone(self):
+        self.assertFalse(has_label("The default configuration is sensible.",
+                                   "dev-blog simplicity"))
+
+    def test_x_is_dead_headline(self):
+        self.assertTrue(has_label("Peer code review is dead.", "X is dead"))
+        self.assertTrue(has_label("Long live continuous review.", "X is dead"))
+
+    def test_x_is_dead_leaves_a_mid_sentence_report_alone(self):
+        self.assertFalse(has_label(
+            "The patient is dead, the coroner confirmed, and the inquest opens Monday.",
+            "X is dead"))
+
+    def test_is_real_affirmation(self):
+        self.assertTrue(has_label("The risk is real, and it will not go away.",
+                                  "is real, and"))
+
+    def test_is_real_leaves_fixed_compounds_alone(self):
+        for text in ("Real estate is real property under the statute.",
+                     "Response time is real-time in the streaming path."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "is real, and"))
+
+    def test_thats_why_it_mattered(self):
+        self.assertTrue(has_label(
+            "That's why being able to open the environment mattered.",
+            "that's why X mattered"))
+
+    def test_thats_why_without_the_significance_claim(self):
+        self.assertFalse(has_label("That is why we shipped early.",
+                                   "that's why X mattered"))
+
+    def test_stranded_auxiliary_contrast(self):
+        self.assertTrue(has_label("The tool died; the data didn't.",
+                                  "stranded auxiliary"))
+
+    def test_stranded_auxiliary_needs_the_negation(self):
+        self.assertFalse(has_label("The tool died; the data survived.",
+                                   "stranded auxiliary"))
+
+    def test_colon_into_a_triple(self):
+        self.assertTrue(has_label(
+            "It separates three things: the ports, the processes, and local state.",
+            "colon into a triple"))
+
+    def test_colon_into_a_pair_is_not_a_triple(self):
+        self.assertFalse(has_label("It needs two things: a queue and a worker.",
+                                   "colon into a triple"))
+
+    # --- new run detectors --------------------------------------------------
+
+    def test_echoing_sentence_run(self):
+        text = ("A shopping cart is an object in the system. "
+                "A chat room is an object in the system.")
+        self.assertTrue(has_label(text, "echoing sentence run"))
+
+    def test_echo_requires_content_words(self):
+        # The only run these two share is "one of the most" — all function
+        # words, so the sentences are not echoing each other's skeleton.
+        text = ("Drainage is one of the most difficult problems on the site. "
+                "Rain is one of the most reliable signals we have.")
+        self.assertFalse(has_label(text, "echoing sentence run"))
+
+    def test_echo_does_not_span_a_paragraph_break(self):
+        text = ("A shopping cart is an object in the system.\n\n"
+                "A chat room is an object in the system.")
+        self.assertFalse(has_label(text, "echoing sentence run"))
+
+    def test_echo_leaves_ordinary_prose_alone(self):
+        self.assertFalse(has_label(
+            "The build failed twice on Tuesday. Sam fixed the flaky test and "
+            "wrote up what broke.", "echoing sentence run"))
+
+    def test_stacked_rhetorical_questions(self):
+        self.assertTrue(has_label(
+            "Do I know how it works? Where it breaks? Which corners it cut?",
+            "stacked rhetorical questions"))
+
+    def test_two_questions_are_not_a_stack(self):
+        self.assertFalse(has_label("What did it cost? Who paid for it?",
+                                   "stacked rhetorical questions"))
+
+    def test_question_run_does_not_span_a_paragraph_break(self):
+        text = "Why now? Why here?\n\nWhy us?"
+        self.assertFalse(has_label(text, "stacked rhetorical questions"))
+
+    # --- severity contract --------------------------------------------------
+
+    def test_new_advisories_are_absent_from_quick_mode(self):
+        advisory = ("That's the whole point of the exercise. "
+                    "Turns out the disk was the bottleneck. "
+                    "It just works.")
+        _, findings = run(advisory, quick=True)
+        self.assertTrue(all(f.severity in ("P0", "P1") for f in findings))
+
+    def test_third_person_sit_with_is_narration(self):
+        self.assertFalse(has_label(
+            "She sits with the discomfort for a moment before answering.",
+            "sit with that"))
+
+    def test_punchline_needs_the_complementiser(self):
+        self.assertFalse(has_label(
+            "In this version of the joke, the punchline is deliberately withheld.",
+            "punchline"))
+
+    def test_new_gate_rules_are_p1(self):
+        for text, fragment in (
+                ("Sit with that for a moment.", "sit with that"),
+                ("The punchline is that nobody used it.", "punchline"),
+                ("Despite these challenges, the project shipped.",
+                 "challenges-and-outlook")):
+            with self.subTest(text=text):
+                _, findings = run(text)
+                match = [f for f in findings if fragment in f.label]
+                self.assertTrue(match)
+                self.assertEqual(match[0].severity, "P1")
+
+
+class TestReducedRelativeGuard(unittest.TestCase):
+    """A verb-shaped word after an abstract noun is only a tell when it is the
+    finite verb of the clause. Found 2026-08-28 when the physical-verb rule
+    flagged "no harm from a version built to withhold answers" in a real
+    briefing — ordinary academic English, and the participle heads a reduced
+    relative clause rather than an abstraction doing any building.
+    """
+
+    def test_object_of_a_preposition_is_not_a_subject(self):
+        for text in ("The trial found no harm from a version built to withhold answers.",
+                     "Gains came from a programme built for schools.",
+                     "We saw it in a system built last year."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "physical verb"))
+
+    def test_purpose_infinitive_marks_a_reduced_relative(self):
+        for text in ("A version built to withhold answers produced larger gains.",
+                     "The funding handed to schools arrived late."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "physical verb"))
+
+    def test_the_finite_verb_still_flags(self):
+        for text in ("The strategy reaches 37% of branches.",
+                     "The report walks the reader through the method.",
+                     "The framework hands teachers a script.",
+                     "The initiative pushes schools into early adoption."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "physical verb"))
+
+    def test_transitive_past_forms_are_deliberately_silent(self):
+        # Every -ed/-t form of a passive-capable verb is a homograph of the past
+        # participle. The rule gives up the past-tense tell rather than flag
+        # "a framework built around local accountability".
+        for text in ("A framework built around local accountability improved delivery.",
+                     "The initiative pushed schools into early adoption."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "physical verb"))
+
+    def test_intransitive_past_forms_still_flag(self):
+        # No passive, so no reduced-relative reading to confuse it with.
+        for text in ("The initiative died with the programme.",
+                     "The consultation waited three months for a reply."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "physical verb"))
+
+    def test_volitional_rule_gets_the_same_guard(self):
+        self.assertFalse(has_label(
+            "The finding came from a report wanting nothing of the sort.",
+            "volitional verb"))
+        self.assertTrue(has_label("The report wants the reader to infer it.",
+                                  "volitional verb"))
+
+
+class TestWikipediaSignsBatch(unittest.TestCase):
+    """Wikipedia "Signs of AI writing" catalogue, added 2026-08-28.
+
+    Written against an adversarial corpus drafted BEFORE the rules, in the
+    registers that broke the previous batch: British academic, legal, policy,
+    technical documentation and ordinary journalism. One candidate rule
+    (copulative avoidance — "functions as", "operates as") was dropped because
+    every negative in that corpus was a legitimate sentence; see
+    MAINTENANCE.md section 8.
+    """
+
+    # --- P0 vendor markup ---------------------------------------------------
+
+    def test_gemini_and_deepseek_markup_leaks(self):
+        for text in ("The population grew sharply[cite: 1] over the decade.",
+                     "[cite_start]The figure comes from the 2021 census.",
+                     "See the note [span_1](start_span) for detail.",
+                     "The claim was repeated\u301685\u2020L261-269\u3017.",
+                     ":::writing\nThe draft begins here."):
+            with self.subTest(text=text):
+                _, findings = run(text)
+                self.assertTrue([f for f in findings if f.severity == "P0"])
+
+    def test_writing_fence_is_found_anywhere_in_the_document(self):
+        _, findings = run("Introduction.\n:::writing\nThe draft begins here.")
+        self.assertTrue([f for f in findings if f.severity == "P0"])
+
+    def test_markup_rules_leave_ordinary_text_alone(self):
+        for text in ("Please cite: the census, the ONS bulletin and the return.",
+                     "The span of the bridge is 41 metres.",
+                     # Lenticular brackets are ordinary Japanese punctuation, and
+                     # the first attempt at the DeepSeek arm flagged them.
+                     "\u8a2d\u5b9a\u753b\u9762\u3067\u30101\u3011\u3092\u9078\u3076\u3068\u3001\u8a73\u7d30\u8a2d\u5b9a\u304c\u958b\u304d\u307e\u3059\u3002",
+                     "The Japanese title \u3010\u6559\u80b2\u3011 appears on the cover.",
+                     # A short quotation of the token is a sentence about it.
+                     'The diagnostic message was "[cite_start]".',
+                     "Use ::: for a fenced div in Pandoc."):
+            with self.subTest(text=text):
+                _, findings = run(text)
+                self.assertEqual([f for f in findings if f.severity == "P0"], [])
+
+    # --- credibility --------------------------------------------------------
+
+    def test_several_sources_is_vague_attribution(self):
+        for text in ("Several sources confirm the figure.",
+                     "Several publications reported the change."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "vague attribution"))
+
+    def test_several_sources_described_rather_than_hidden_behind(self):
+        for text in ("The report draws on several sources of administrative data.",
+                     "Several sources were consulted, listed in Annex B (ONS 2024).",
+                     # Named in the sentence before, which is enough.
+                     "The sources are identified in Schedule 2. Several sources "
+                     "confirm the dates."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "vague attribution"))
+
+    # --- significance inflation ---------------------------------------------
+
+    def test_significance_inflation(self):
+        for text in ("The reforms set the stage for a decade of change.",
+                     "It was a key turning point for the sector.",
+                     "She left an indelible mark on the profession.",
+                     "The Act cemented its place in the constitutional settlement."):
+            with self.subTest(text=text):
+                self.assertTrue(has_label(text, "significance inflation"))
+
+    def test_significance_inflation_leaves_the_ordinary_twin_alone(self):
+        for text in ("The 1944 Act was a turning point for secondary education.",
+                     "The stage for the inquiry was set by the earlier review.",
+                     "The mark on the sample was indelible under UV light."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "significance inflation"))
+
+    def test_pivotal_turning_point_is_not_double_flagged(self):
+        # "pivotal" is a tier-1 word and owns that wording on its own.
+        self.assertFalse(has_label("It was a pivotal turning point.",
+                                   "significance inflation"))
+
+    # --- promotional register -----------------------------------------------
+
+    def test_promotional_phrases_are_cluster_gated(self):
+        for text in ("A diverse array of schools took part in the pilot.",
+                     "The interviews offered valuable insights into workload."):
+            with self.subTest(text=text):
+                _, findings = run(text)
+                self.assertEqual([f for f in findings if f.severity in ("P0", "P1")],
+                                 [])
+        _, findings = run("The report offered valuable insights across a diverse "
+                          "array of settings.")
+        self.assertIn("lexical.tier2.cluster", [f.rule_id for f in findings])
+
+    def test_renowned_and_groundbreaking_were_withdrawn(self):
+        # Two tier-2 words in a paragraph is a P1, and this is good journalism.
+        _, findings = run("The renowned architect's groundbreaking design "
+                          "replaced a derelict bus depot with 48 council homes.")
+        self.assertEqual([f for f in findings if f.severity in ("P0", "P1")], [])
+
+    def test_natural_beauty_was_withdrawn(self):
+        # The statutory purpose of a National Park, and a designation.
+        for text in ("The statutory purpose is to conserve and enhance the "
+                     "natural beauty of the area.",
+                     "The Area of Outstanding Natural Beauty covers 38 square miles.",
+                     "The region is celebrated for its natural beauty."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "promotional travel-brochure"))
+
+    # --- discourse ----------------------------------------------------------
+
+    def test_additionally_opener(self):
+        self.assertTrue(has_label("Additionally, the sample was small.",
+                                  "Additionally,"))
+
+    def test_additionally_as_a_mid_sentence_adverb_is_not_the_opener(self):
+        for text in ("The costs were additionally borne by the trust.",
+                     "Funding was additionally constrained by the settlement."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "Additionally,"))
+
+    def test_additionally_opener_is_advisory(self):
+        _, findings = run("Additionally, the sample was small.")
+        hit = [f for f in findings if "Additionally," in f.label]
+        self.assertEqual(hit[0].severity, "P2")
+
+    # --- formatting ---------------------------------------------------------
+
+    def test_inline_boldface_overuse(self):
+        text = (("The **review** looked at **forty** trials and found the "
+                 "**effect** was **small** but **real**, which **matters**. ") * 6
+                + "Filler sentence carrying word count without emphasis. " * 14)
+        self.assertTrue(has_label(text, "inline boldface"))
+
+    def test_bold_lead_ins_are_not_emphasis(self):
+        # The labelled-block shape this ruleset endorses must never flag.
+        text = "\n\n".join(
+            f"**Label {i}** introduces a block of ordinary prose that runs on for "
+            "a while so the document clears the word floor without using any "
+            "emphasis inside the sentence itself at all." for i in range(12))
+        self.assertFalse(has_label(text, "inline boldface"))
+
+    def test_bold_rate_not_measured_on_short_passages(self):
+        self.assertFalse(has_label("**All** of **this** is **bold**.",
+                                   "inline boldface"))
+
+    def test_skipped_heading_level(self):
+        self.assertTrue(has_label("## Section\n\n#### Skipped a level\n\nText.",
+                                  "skipped heading level"))
+
+    def test_ordered_headings_are_fine(self):
+        for text in ("## Section\n\n### Sub\n\n#### Sub-sub\n\nText.",
+                     "# Title\n\n## One\n\n## Two\n\nText."):
+            with self.subTest(text=text):
+                self.assertFalse(has_label(text, "skipped heading level"))
+
+    def test_multiple_level_one_headings(self):
+        # Two is a compilation of two documents; three or more is overuse.
+        self.assertFalse(has_label("# One\n\nText.\n\n# Two\n\nMore text.",
+                                   "multiple level-1"))
+        self.assertTrue(has_label(
+            "# One\n\nText.\n\n# Two\n\nText.\n\n# Three\n\nText.",
+            "multiple level-1"))
+
+    def test_heading_rules_ignore_fenced_code(self):
+        text = "## Section\n\n```bash\n#### not a heading\n# nor this\n```\n\nText."
+        self.assertFalse(has_label(text, "skipped heading level"))
+        self.assertFalse(has_label(text, "multiple level-1"))
+
+    def test_mismatched_fence_markers_do_not_close_a_block(self):
+        text = "## Section\n\n```text\n~~~\n# one\n# two\n# three\n~~~\n```\n\nText."
+        self.assertFalse(has_label(text, "multiple level-1"))
+
+    def test_setext_headings_are_read(self):
+        # Without setext support "### Sampling" looks like a skipped level.
+        self.assertFalse(has_label(
+            "# Title\n\nMethods\n-------\n\n### Sampling\n\nText.",
+            "skipped heading level"))
+
+    def test_bold_in_tables_and_fenced_blocks_is_not_emphasis(self):
+        prose = "Clear prose explains the result and states each limitation. " * 12
+        table = ("\n\n| No. | Term | Value |\n|---|---|---|\n"
+                 + "\n".join(f"| {i} | **term{i}** | **value{i}** |"
+                             for i in range(1, 7)))
+        self.assertFalse(has_label(prose + table, "inline boldface"))
+        fenced = (prose + "\n\n```md\n"
+                  + "Text **one** and **two** and **three**.\n" * 5 + "```\n")
+        self.assertFalse(has_label(fenced, "inline boldface"))
+
+
+class TestGraphiteBatch(unittest.TestCase):
+    """Graphite "AI tells" study (September 2026), added 2026-09-17.
+
+    The positives and negatives in tests/adversarial_corpus.py were written by a
+    separate agent before the rules existed. Four of seven candidates were
+    withdrawn against them; see MAINTENANCE.md section 10.
+    """
+
+    NEGATED = "uncontracted negated definition"
+    FEELS = "feels less like X and more like Y"
+    IMPORTANCE = "bare importance flag"
+
+    # Positives that are deliberately silent, by index. Each is explained in
+    # the corpus comment above its candidate.
+    SILENT = {"negated.definition": {3}, "feels.less.like": {1, 3, 4},
+              "importance.flag": {2}}
+
+    def _corpus(self):
+        from adversarial_corpus import GRAPHITE_CANDIDATES
+        return GRAPHITE_CANDIDATES
+
+    def _check(self, key, fragment):
+        entry = self._corpus()[key]
+        for i, text in enumerate(entry["pos"]):
+            with self.subTest(pos=text):
+                self.assertEqual(has_label(text, fragment),
+                                 i not in self.SILENT[key])
+        for text in entry["neg"]:
+            with self.subTest(neg=text):
+                self.assertFalse(has_label(text, fragment))
+
+    def test_negated_definition_against_corpus(self):
+        self._check("negated.definition", self.NEGATED)
+
+    def test_feels_less_like_against_corpus(self):
+        self._check("feels.less.like", self.FEELS)
+
+    def test_importance_flag_against_corpus(self):
+        self._check("importance.flag", self.IMPORTANCE)
+
+    def test_withdrawn_candidates_have_no_rule(self):
+        for key in ("rather.than.merely", "tradeoff.denial",
+                    "stock.transitions", "absolutely.essential"):
+            for text in self._corpus()[key]["neg"]:
+                with self.subTest(neg=text):
+                    self.assertEqual(
+                        [f for f in run(text)[1] if f.severity == "P1"
+                         and f.category == "structural"], [])
+
+    def test_all_three_are_advisory(self):
+        for text, fragment in (
+                ("The app is not just a tool, it is a partner.", self.NEGATED),
+                ("It feels less like a chore and more like a game.", self.FEELS),
+                ("This matters because trust is everything.", self.IMPORTANCE)):
+            _, findings = run(text)
+            hits = [f for f in findings if fragment in f.label]
+            self.assertTrue(hits, text)
+            self.assertTrue(all(f.severity == "P2" for f in hits))
+
+    def test_spaced_en_dash_and_curly_apostrophe(self):
+        # British house style sets a spaced en rule; word processors set a
+        # typographic apostrophe. Both were missed before review.
+        self.assertTrue(has_label(
+            "The app is not simply a tool \u2013 it is a partner.", self.NEGATED))
+        self.assertTrue(has_label(
+            "Here\u2019s why this matters: trust is everything.", self.IMPORTANCE))
+
+    def test_matches_stop_at_headings_list_items_and_paragraphs(self):
+        self.assertFalse(has_label(
+            "## Reform is not just administrative\n\nGuidance explains "
+            "eligibility. It is a straightforward process.", self.NEGATED))
+        self.assertFalse(has_label(
+            "The pilot:\n- feels less like a tweak\n- and more like a rewrite",
+            self.FEELS))
+        self.assertFalse(has_label(
+            "The app is not just a tool.\n\nIt is a partner.", self.NEGATED))
+
+    def test_a_word_wrap_still_matches(self):
+        self.assertTrue(has_label(
+            "The app is not just a tool,\nit is a partner.", self.NEGATED))
+
+    def test_restatement_is_not_double_flagged(self):
+        found = labels("This is not simply the correct test. It is the correct test.")
+        self.assertIn("cross-sentence antithesis restatement", found)
+        self.assertFalse(any(self.NEGATED in lab for lab in found))
+
+    def test_importance_flag_yields_to_concrete_evidence(self):
+        self.assertFalse(has_label(
+            "This matters because the threshold rose to 25,000 in 2021.",
+            self.IMPORTANCE))
+
+    def test_quoted_importance_flag_is_escaped(self):
+        self.assertFalse(has_label(
+            "\"This matters because people died,\" the coroner said.",
+            self.IMPORTANCE))
+
 if __name__ == "__main__":
     unittest.main()
