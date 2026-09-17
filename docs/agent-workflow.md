@@ -35,6 +35,8 @@ to the task:
 - `ai-tell-reference.md` for the rule catalogue and examples.
 - `prompts/upfront-writing-spec.md` before asking a model to draft prose.
 - `prompts/editorial-overlay.md` for an optional concise analytical register.
+- `prompts/concise-response-block.md` for a short instruction block aimed at
+  conversational answers; read its usage notes before pasting it.
 - `docs/human-edit-corpus.md` and `prompts/extract-human-edits.md` when building
   or evaluating a human-edit corpus.
 

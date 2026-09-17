@@ -401,3 +401,28 @@ markdown heading, because structural scanning flattens the text and the heading
 then sits between the full stop and the word. It is a P2 false negative, which
 is the least harmful class, and fixing it means giving `scan_structural` a
 notion of block boundaries.
+
+---
+
+## 9. Concise response block (opened 2026-09-16)
+
+A maintainer supplied a short instruction block for models that answer
+questions, reporting that it works well in general and seemed to work
+especially well with OpenAI's gpt-6-astra. It is recorded in
+`prompts/concise-response-block.md` as reported, with usage notes.
+
+**Evidence:** one maintainer's impression, one model family, no corpus and no
+comparison with `prompts/upfront-writing-spec.md`. Treat it as a candidate.
+
+**Known conflicts with existing guidance:** it bans “use”, hyphenated
+adjectives, and every “X, not Y” construction. The first contradicts its own
+request for familiar words, the second catches established compounds, and the
+third catches contrasts the baseline specification itself relies on. The usage
+notes suggest narrower readings, but those readings are untested.
+
+**What would settle it:** draft the same set of tasks with the baseline
+specification, with this block, and with both, on at least two model families.
+Scan the outputs with the checker and have a human editor rate accuracy and
+readability blind. Record whether the literal “use” and hyphen bans degrade
+wording, and whether combining the prompts produces conflicting behaviour.
+Do not add any of the block's phrases to the ruleset on this evidence alone.

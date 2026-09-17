@@ -155,7 +155,9 @@ rather than parsing human-readable labels.
 
 For work before generation, use the ready-to-paste
 [up-front writing specification](prompts/upfront-writing-spec.md), optionally
-followed by the [editorial overlay](prompts/editorial-overlay.md).
+followed by the [editorial overlay](prompts/editorial-overlay.md). For short
+answers and explanations, the [concise response block](prompts/concise-response-block.md)
+is a shorter alternative with anecdotal support.
 For corpus construction and evaluation, use the
 [extraction prompt](prompts/extract-human-edits.md)
 and [human-edit corpus guide](docs/human-edit-corpus.md).
