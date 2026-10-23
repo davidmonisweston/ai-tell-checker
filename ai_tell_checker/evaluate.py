@@ -19,6 +19,19 @@ CLASSIFICATIONS = {
 CONFIDENCE = {"high", "medium", "low"}
 CONFIDENCE_RANK = {"low": 0, "medium": 1, "high": 2}
 EDIT_ORIGINS = {"human_typed", "human_directed", "mixed_human_model", "unknown"}
+# Where the "before" text came from. Model-generated and model-edited text
+# leave different traces (Shan, Lee & Hao, arXiv:2608.27855, EMNLP 2026: a
+# model editing human prose mainly lowers lexical density, while generation
+# raises entropy and lexical diversity), so results are reported per origin
+# rather than pooled. Optional; defaults to "model_generated", which is what
+# this corpus has always recorded.
+DRAFT_ORIGINS = {"model_generated", "model_edited_human", "unknown"}
+# Metrics whose before/after change is reported as stylistic drift. A model
+# revision can shift register and stance while fixing findings (Abdulhai et
+# al., arXiv:2603.18161; Sourati et al., Nature Human Behaviour, 2026), so the
+# evaluator shows how far each kind of edit moved them.
+DRIFT_METRICS = ("sent_cv", "lexical_density", "latinate_pct", "long_word_pct",
+                 "comma_per1k", "ttr")
 STYLE_CLASSES = {"style_only", "mixed", "structure", "deletion"}
 REQUIRED = {
     "schema_version", "repository", "source_path", "before_revision",
@@ -59,6 +72,12 @@ def _validate(record: dict, line_number: int) -> None:
     if edit_origin not in EDIT_ORIGINS:
         raise CorpusError(
             f"{prefix}: edit_origin must be one of {', '.join(sorted(EDIT_ORIGINS))}")
+    draft_origin = record.get("draft_origin", "model_generated")
+    if draft_origin not in DRAFT_ORIGINS:
+        raise CorpusError(
+            f"{prefix}: draft_origin must be one of {', '.join(sorted(DRAFT_ORIGINS))}")
+    if "meaning_preserved" in record and not isinstance(record["meaning_preserved"], bool):
+        raise CorpusError(f"{prefix}: meaning_preserved must be a boolean")
     if record["before"] == record["after"]:
         raise CorpusError(f"{prefix}: before and after text are identical")
 
@@ -107,9 +126,15 @@ def example_id(record: dict) -> str:
 
 
 def _finding_counts(text: str):
-    findings = run(text)[1]
+    m, findings = run(text)
     return (Counter(finding.rule_id for finding in findings),
-            {finding.rule_id: finding.severity for finding in findings})
+            {finding.rule_id: finding.severity for finding in findings},
+            m)
+
+
+def _origin_key(record: dict) -> str:
+    return (f"{record.get('draft_origin', 'model_generated')}/"
+            f"{record.get('edit_origin', 'unknown')}")
 
 
 def evaluate(records: list, include_unconfirmed: bool = False,
@@ -127,12 +152,16 @@ def evaluate(records: list, include_unconfirmed: bool = False,
     repositories = Counter()
     edit_origins = Counter()
     tendency_coverage = defaultdict(Counter)
+    by_origin = defaultdict(lambda: {"examples": 0, "fewer_P0_P1": 0, "same_P0_P1": 0,
+                                     "more_P0_P1": 0, "meaning_not_preserved": 0,
+                                     "drift": defaultdict(list)})
     results = []
     gate_better = gate_same = gate_worse = style_misses = 0
 
     for record in selected:
-        before, before_severity = _finding_counts(record["before"])
-        after, after_severity = _finding_counts(record["after"])
+        before, before_severity, before_m = _finding_counts(record["before"])
+        after, after_severity, after_m = _finding_counts(record["after"])
+        drift = {name: round(after_m[name] - before_m[name], 4) for name in DRIFT_METRICS}
         removed = before - after
         added = after - before
         unchanged = before & after
@@ -165,6 +194,13 @@ def evaluate(records: list, include_unconfirmed: bool = False,
             gate_same += 1
         if record["classification"] in STYLE_CLASSES and not removed and not added:
             style_misses += 1
+        group = by_origin[_origin_key(record)]
+        group["examples"] += 1
+        group["fewer_P0_P1" if delta < 0 else "more_P0_P1" if delta > 0 else "same_P0_P1"] += 1
+        if record.get("meaning_preserved") is False:
+            group["meaning_not_preserved"] += 1
+        for name, value in drift.items():
+            group["drift"][name].append(value)
 
         results.append({
             "example_id": example_id(record),
@@ -176,6 +212,7 @@ def evaluate(records: list, include_unconfirmed: bool = False,
             "authorship_confidence": record["authorship_confidence"],
             "human_edit_confirmed": record["human_edit_confirmed"],
             "edit_origin": record.get("edit_origin", "unknown"),
+            "draft_origin": record.get("draft_origin", "model_generated"),
             "tendencies": record.get("tendencies", []),
             "before_rule_counts": dict(sorted(before.items())),
             "after_rule_counts": dict(sorted(after.items())),
@@ -183,6 +220,7 @@ def evaluate(records: list, include_unconfirmed: bool = False,
             "added_rule_counts": dict(sorted(added.items())),
             "unchanged_rule_counts": dict(sorted(unchanged.items())),
             "gate_finding_delta": delta,
+            "metric_drift": drift,
         })
 
     return {
@@ -210,6 +248,16 @@ def evaluate(records: list, include_unconfirmed: bool = False,
             "more_P0_P1_after_edit": gate_worse,
             "style_examples_with_no_finding_change": style_misses,
         },
+        "by_origin": {
+            key: {
+                **{k: v for k, v in group.items() if k != "drift"},
+                "mean_metric_drift": {
+                    name: round(sum(values) / len(values), 4)
+                    for name, values in sorted(group["drift"].items())
+                },
+            }
+            for key, group in sorted(by_origin.items())
+        },
         "rules_removed_by_human_edits": dict(removed_counts.most_common()),
         "rules_added_by_human_edits": dict(added_counts.most_common()),
         "examples": results,
@@ -227,6 +275,16 @@ def _print_text(report: dict) -> None:
     print(f"  more P0/P1 after edit:  {summary['more_P0_P1_after_edit']}")
     print("  style examples with no finding change: "
           f"{summary['style_examples_with_no_finding_change']}")
+    if len(report["by_origin"]) > 1 or any(
+            group["meaning_not_preserved"] for group in report["by_origin"].values()):
+        print("\nBy draft/edit origin:")
+        for key, group in report["by_origin"].items():
+            print(f"  {key}: {group['examples']} example(s), fewer/same/more P0-P1 "
+                  f"{group['fewer_P0_P1']}/{group['same_P0_P1']}/{group['more_P0_P1']}, "
+                  f"meaning not preserved {group['meaning_not_preserved']}")
+            drift = ", ".join(f"{name} {value:+.3f}"
+                              for name, value in group["mean_metric_drift"].items())
+            print(f"    mean drift: {drift}")
     if report["rules_removed_by_human_edits"]:
         print("\nRules most often removed by human edits:")
         for rule_id, count in report["rules_removed_by_human_edits"].items():

@@ -4,7 +4,7 @@
 Use the library interface when supplying an author-specific profile.
 
 Usage:
-    python3 -m ai_tell_checker <draft.txt> [--quick] [--json]
+    python3 -m ai_tell_checker <draft.txt> [--quick] [--json] [--profile NAME]
 
 Exit code 0 if no P0/P1 findings, 1 otherwise (P2-only findings do not fail the gate).
 """
@@ -14,6 +14,7 @@ import sys
 
 from . import __version__
 from .checker import run
+from .profiles import PROFILES
 
 
 def main(argv=None):
@@ -21,10 +22,15 @@ def main(argv=None):
     ap.add_argument("file")
     ap.add_argument("--quick", action="store_true", help="return P0+P1 findings only")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument("--profile", choices=sorted(PROFILES),
+                    help="built-in register profile, e.g. technical-agent for "
+                         "commit messages, PR descriptions and agent reports")
     args = ap.parse_args(argv)
 
-    text = open(args.file, encoding="utf-8", errors="ignore").read()
-    m, findings = run(text, profile=None, quick=args.quick)
+    with open(args.file, encoding="utf-8", errors="ignore") as fh:
+        text = fh.read()
+    profile = PROFILES[args.profile] if args.profile else None
+    m, findings = run(text, profile=profile, quick=args.quick)
     p0 = [f for f in findings if f.severity == "P0"]
     p1 = [f for f in findings if f.severity == "P1"]
     p2 = [f for f in findings if f.severity == "P2"]
@@ -33,6 +39,7 @@ def main(argv=None):
         print(json.dumps(dict(
             schema_version=1,
             checker_version=__version__,
+            profile=args.profile,
             metrics=m,
             summary=dict(P0=len(p0), P1=len(p1), P2=len(p2),
                          gate_passed=not bool(p0 or p1)),

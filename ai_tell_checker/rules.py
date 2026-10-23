@@ -11,9 +11,9 @@ the same shape a Profile can override:
   substantive writing problems rather than machine fingerprints, so they are
   reported separately at P1.
 - TIER1: words that are fine in isolation but disproportionately common in
-  LLM output. Flagged on sight by default (P1); a Profile may move any of
-  these to `soft` (rate-gated) or `allow` (never flagged) if the author is
-  verified to use them.
+  LLM output. Flagged on sight by default (P1, or P2 for the entries in
+  TIER1_ADVISORY); a Profile may move any of these to `soft` (rate-gated) or
+  `allow` (never flagged) if the author is verified to use them.
 - TIER2: legitimate words individually; flagged only when 2+ distinct TIER2
   words land in the same paragraph (P1).
 - TIER3_WORDS / TIER3_PHRASES: normal vocabulary, flagged only by density —
@@ -166,6 +166,27 @@ TIER1 = [
     (r"\bnot only\b[^.?!]{0,70}\bbut also\b", "not only… but also"),
 ]
 
+# Tier-1 entries reported at P2 rather than P1. The label, category and
+# rule_id are unchanged, so integrations keyed on lexical.tier1.<slug> keep
+# working; only the severity moves.
+#
+# "moreover" (demoted 2026-10-23). Thelwall & Kousha, arXiv:2604.07565 (1.25m
+# MDPI full texts, 2021-2025), find LLMs *avoid* "moreover" and "thus", and in
+# the Graphite parallel corpus (9,974 pre-2022 human web articles against
+# Opus 5.5 and GPT-6 Astra on the same topics) human articles use it more
+# often than either current model. A P1 on a word models avoid and academic
+# writers use is a false positive, which is the reason MAINTENANCE.md section 2
+# accepts for demotion. "furthermore" stays at P1: it is now a Gemini habit
+# (Gemini 3.1 Pro 0.55 per 1,000 words against 0.02 human, 27x) even though
+# current GPT and Claude models have dropped it.
+#
+# "in order to" (demoted 2026-10-23). It fired on 8.4% of clean human articles
+# in the same corpus and on at most 0.3% of any current model's, the plainest
+# P1 false positive MAINTENANCE.md section 10 recorded ("The council cut fees
+# in order to attract shoppers"). It remains a concision prompt.
+# See MAINTENANCE.md sections 8, 10 and 12.
+TIER1_ADVISORY = {"moreover", "in order to"}
+
 TIER2 = [
     (r"\bharness(es|ed|ing)?\b", "harness"),
     (r"\bnavigat\w*\b", "navigate"),
@@ -249,6 +270,11 @@ TIER3_WORDS = [
     # checker.scan_lexical_register), which keeps working as the fashion moves.
     r"\bincreasingly\b", r"\bconsequences?\b",
     r"\bsignificant(ly)?\b", r"\binnovat\w+\b", r"\beffective(ly)?\b",
+    # Graphite, Opus 5.5 update (October 2026), re-measured on its parallel
+    # corpus: "meaningful" in 24-33% of current model articles against 2.8% of
+    # human ones, "dependable" in 7-17% against 0.3%. Density only: "meaningful
+    # vote" and "a dependable bus service" are ordinary. Added 2026-10-23.
+    r"\bmeaningful(ly)?\b", r"\bdependab\w+\b",
     r"\bdynamic(s)?\b", r"\bcompelling\b", r"\bunprecedented\b",
     r"\bexceptional(ly)?\b", r"\bremarkabl\w+\b", r"\bsophisticated\b",
     r"\binstrumental\b", r"\bworld[- ]class\b", r"\bstate[- ]of[- ]the[- ]art\b",
@@ -260,6 +286,14 @@ TIER3_PHRASES = [
     (r"\blong[- ]term sustainability\b", "long-term sustainability"),
     (r"\buser engagement\b", "user engagement"),
     (r"\bemerging (sector|space|category)\b", "emerging sector/space"),
+    # Withdrawn as stand-alone rules on 2026-09-17 because one use is ordinary
+    # academic signposting ("Looking ahead, the next chapter turns to ...").
+    # Reinstated here on 2026-10-23, where only a repeat or a cluster fires:
+    # the Graphite corpus puts each in 3-10% of current model articles and
+    # 0.1-0.2% of human ones. See MAINTENANCE.md section 12.
+    (r"\blooking ahead\b", "looking ahead"),
+    (r"\brather than (?:simply|merely)\b", "rather than simply/merely"),
+    (r"\bwhat comes next\b", "what comes next"),
 ]
 
 # --- Shared fragments for the "abstract noun as actor" rules ----------------
@@ -391,6 +425,9 @@ STRUCTURAL = [
      "\"it's important to note\""),
     (r"\bin conclusion\b|\bto summarize\b|\bin summary\b", "\"in conclusion\" wrap-up"),
     (r"\bat the end of the day\b", "\"at the end of the day\""),
+    # P2 since 2026-10-23 (checker.STRUCTURAL_P2): it fired on 7.6% of clean
+    # pre-2022 human web articles in the Graphite corpus, more than on any
+    # current model (GPT-6 Astra 0.0%, Opus 5.5 1.4%, Gemini 3.1 Pro 5.8%).
     (r"\bwhen it comes to\b", "\"when it comes to\""),
     (r"\bthat (being )?said\b", "\"that said\""),
     (r"\bplays?\s+an?\s+(vital|key|crucial|pivotal|significant)\s+role\b", "\"plays a … role\""),
@@ -1233,10 +1270,61 @@ STRUCTURAL = [
     # 132x). Only a bare pronoun subject, so "This setting matters because" and
     # "The delay matters because" name what matters; suppressed when the
     # sentence carries a number or citation.
+    # Widened 2026-10-23 (Graphite, Opus 5.5 update: "this matters" 116x,
+    # "why _ matters" 92x) to the headline form "Why governance matters" and
+    # "here's why <noun phrase> matters". The headline arm needs a heading or
+    # sentence start (a heading or list marker may precede it) and refuses a
+    # question ("Why does the order matter?"), a subject clause ("Why timing
+    # matters is the subject of Part III", "Why consent matters to the
+    # analysis is disputed") and the noun ("Why procedural matters now
+    # dominate the docket"). Guards widened after adversarial review.
     (r"(?:^|[.!?:][^\S\n]+)(?:this|that|it)[^\S\n]+matters[^\S\n]+because\b"
-     r"|\bhere['\u2019]?s[^\S\n]+why[^\S\n]+(?:this|that|it)[^\S\n]+matters[^\S\n]*[:.!]"
-     r"|\bwhy[^\S\n]+does[^\S\n]+(?:this|that|it)[^\S\n]+matter\?",
+     r"|\bhere(?:['\u2019]?s|[^\S\n]+is)[^\S\n]+why[^\S\n]+"
+     r"(?:[\w'\u2019-]+[^\S\n]+){1,4}?matters"
+     r"(?:[^\S\n]+(?:to|for)[^\S\n]+[^.!?:\n]{1,40}?)?[^\S\n]*[:.!]"
+     r"|\bwhy[^\S\n]+does[^\S\n]+(?:this|that|it)[^\S\n]+matter\?"
+     r"|(?:^|[.!?:][^\S\n]+)(?:(?:#{1,6}|[-*+]|\d+[.)])[^\S\n]+)?why[^\S\n]+"
+     r"(?!(?:does|do|did|is|are|was|were|should|would|could|it|this|that)\b)"
+     r"(?:[\w'\u2019-]+[^\S\n]+){1,4}?matters?"
+     r"(?=[^\S\n]*(?:[.:!]|\n|$)|[^\S\n]+(?:for|to|more|most)\b)"
+     r"(?![^.!?:\n]{0,80}?\b(?:is|are|was|were|remains?|remained)\b)",
      "bare importance flag (\"This matters because\")"),
+    # "X is more than a Y; it is a Z" (Graphite, Opus 5.5 update: "is more
+    # than a _ it" 98x against pre-2022 human articles). The sibling of the
+    # negated definition above, and guarded the same way: the second clause
+    # must restate the subject as a noun phrase, so "it is reached by bus" or
+    # "it ran to eleven days" does not fire. Quantity nouns are refused ("more
+    # than a mile", "more than a century old"), and a number or citation in the
+    # sentence suppresses it, which keeps a sourced legal recharacterisation
+    # silent. Advisory: "The duty is more than a courtesy; it is a statutory
+    # obligation" is a writer's choice, at the same accepted cost as the
+    # negated definition. Added 2026-10-23; see MAINTENANCE.md section 12.
+    (r"\b(?:is|are|was|were)[^\S\n]+more[^\S\n]+than[^\S\n]+an?[^\S\n]+"
+     r"(?!(?:mile|kilometre|kilometer|metre|meter|yard|foot|inch|acre|hectare|"
+     r"litre|liter|gallon|pint|gram|kilo|kilogram|tonne|ton|pound|penny|euro|"
+     r"dollar|second|minute|hour|day|week|fortnight|month|year|decade|century|"
+     r"third|half|quarter|fifth|tenth|dozen|hundred|thousand|million|billion|"
+     r"percent|fraction|handful|little|bit|few)s?\b)"
+     r"[a-z][\w-]*(?:[^\S\n]+(?:of[^\S\n]+)?[a-z][\w-]*){0,3}?"
+     # Across a full stop only "It"/"This" restates the subject; "They are a
+     # majority now" after "The vote was more than a gesture." does not.
+     r"(?:[^\S\n]*[,;\u2013\u2014][^\S\n]*(?:it|this|they)"
+     r"|[^\S\n]*[.!?][^\S\n]*(?:it|this))"
+     r"(?:[^\S\n]+(?:is|are|was|were)|['\u2019](?:s|re))[^\S\n]+(?:an?|the)[^\S\n]",
+     "\"is more than a X; it is a Y\" reframing"),
+    # "adds another layer of complexity/meaning/nuance" (Graphite, Opus 5.5
+    # update: "adds another layer" 27x). Only the abstract objects fire, so a
+    # literal layer (insulation, varnish), a security layer ("defence in depth
+    # adds another layer of protection") and a regulatory one ("another layer of
+    # reporting") are left alone. Added 2026-10-23.
+    (r"\badd(?:s|ed|ing)?[^\S\n]+(?:yet[^\S\n]+)?(?:another|an[^\S\n]+extra|"
+     r"a[^\S\n]+(?:new|further|deeper|richer))[^\S\n]+layers?[^\S\n]+of[^\S\n]+"
+     # "interest" is absent: "adds an extra layer of interest on late
+     # payments" is finance.
+     r"(?:\w+[^\S\n]+)?(?:complexity|nuance|meaning|depth|richness|intrigue|"
+     r"significance|mystery|texture|emotion|authenticity|"
+     r"sophistication|charm|excitement|fun|poignancy|resonance)\b",
+     "\"adds another layer of\" abstraction"),
     # A colon opening onto three or more comma-separated items — the commonest
     # shape LLM prose uses to sound concrete. Noisy in documentation, where a
     # colon into a list is the right punctuation, so advisory only.
@@ -1277,6 +1365,83 @@ SENTENCE_CLUSTER_FAMILIES = {
 LATINATE_SUFFIX = re.compile(
     r"\w{4,}(?:tion|sion|ment|ity|ities|ance|ence|ism|isation|ization|ivity|ality)s?$",
     re.I)
+
+# --- Processing-cost measures (metrics only; no finding uses them yet) -------
+# Clark, Martin & Mahowald, "Why is AI-generated language so hard to
+# understand?", arXiv:2610.29162 (21 October 2026; data collected September
+# 2026 from Claude Sonnet 5, Opus 5, Opus 5.5 and Fable 5, GPT-5.6 Luna, Terra
+# and Sol, GLM-5 and Kimi K2.5). Against human text and round-trip paraphrases,
+# frontier models overuse reduced object relatives ("the papercut people
+# feel"), stacked nouns, nouns used as verbs and inanimate subjects with verbs
+# that want a living one. The paper measures these with a dependency parser and
+# a classifier. The patterns below are stdlib surface proxies: rough, biased
+# towards undercounting, and exposed in metrics() so they can be calibrated on
+# human text in the target register before any threshold is set. MAINTENANCE.md
+# section 11 records why nothing flags on them.
+
+# Function words, for lexical density (content words / all words). Shan, Lee &
+# Hao, arXiv:2608.27855 (EMNLP 2026), find lower lexical density is the main
+# trace model *editing* leaves on human text, unlike generation.
+FUNCTION_WORDS = frozenset("""
+a about above after again against all am an and any are as at be because been
+before being below between both but by can could did do does doing down during
+each few for from further had has have having he her here hers herself him
+himself his how i if in into is it its itself just me might more most must my
+myself no nor not now of off on once only or other ought our ours ourselves out
+over own same shall she should so some such than that the their theirs them
+themselves then there these they this those through to too under until up upon
+very was we were what when where which while who whom whose why will with would
+you your yours yourself yourselves also however although though yet whether
+may cannot can't don't doesn't didn't isn't aren't wasn't weren't won't
+wouldn't shouldn't couldn't it's i'm you're we're they're that's there's
+""".split())
+
+# A relative clause on a determiner + noun with a pronoun subject, with and
+# without the relativizer: "the book that she wrote" against "the book she
+# wrote". Their ratio is the reduced-relative share. Irregular pasts are listed
+# because "-ed" cannot find them; anything missed lowers both counts alike only
+# for the "that" arm, so the share is an underestimate.
+_REL_HEAD = r"\b(?:the|a|an|every|each|any|this|that|one)\s+[a-z]{3,}\s+"
+_REL_SUBJ = r"(?:i|you|we|they|he|she|people|someone|nobody|everyone)\s+"
+_REL_VERB = (r"(?:['’](?:d|ve|ll)\s+|never\s+|always\s+|just\s+|already\s+|"
+             r"actually\s+|(?:can|could|would|will|should|might|must|did|do|"
+             r"does|had|have)\s+)?"
+             r"(?:[a-z]+ed|wrote|made|said|got|took|saw|knew|found|gave|told|"
+             r"felt|left|kept|built|brought|bought|thought|meant|put|read|ran|"
+             r"chose|feel|need|want|use|see|know|like|hate|love|hear|trust|"
+             r"care|mean|get|make|take|give|keep|find|pick|write|read|ask)\b")
+RELATIVE_THAT = re.compile(_REL_HEAD + r"(?:that|which|whom)\s+" + _REL_SUBJ + _REL_VERB, re.I)
+RELATIVE_BARE = re.compile(_REL_HEAD + _REL_SUBJ + _REL_VERB, re.I)
+
+# A hyphenated modifier heading two further content words that close a noun
+# phrase: "class-time shutdown requirement", "reader-patience budget". A
+# proxy for the paper's stacked nouns (three or more nouns in a modifier
+# chain), which this file cannot see without part-of-speech tags.
+HYPHEN_STACK = re.compile(
+    r"(?<![\w-])[a-z]+(?:-[a-z]+)+\s+(?!(?:and|or|but|the|a|an|of|to|in|on|for|with|is|"
+    r"are|was|were|be|been|that|which|who|it|as|at|by|from)\b)[a-z]{3,}(?<!ly)"
+    r"\s+(?!(?:and|or|but|the|a|an|of|to|in|on|for|with|is|are|was|were|be|"
+    r"been|that|which|who|it|as|at|by|from)\b)[a-z]{3,}(?<!ly)(?<!ing)(?<!ed)\b")
+
+# An inanimate subject with a verb that wants a living one: code and document
+# nouns, discourse abstractions and bare "it/this", with mental, volitional or
+# ingestive verbs. MAINTENANCE.md section 12 records why this is not a rule:
+# "inflation eats into wages", "the tax bites" and "the compiler knows the
+# type" are ordinary English. As a rate it can still be compared across texts.
+ANIMATE_VERB_INANIMATE_SUBJECT = re.compile(
+    r"\b(?:(?:the|this|that|its|their|a|an)\s+(?:\w+\s+){0,2}"
+    r"(?:function|method|parser|docstring|test|check|fallback|branch|script|"
+    r"regex|helper|wrapper|handler|loop|module|config|schema|query|code|"
+    r"conversation|argument|question|asymmetry|difference|policy|report|"
+    r"document|essay|worksheet|plan|rule|objection|framework|approach|system|"
+    r"model|data|evidence|strategy|song|chaos)"
+    r"|(?:^|[.!?;]\s+)(?:it|this))\s+"
+    r"(?:(?:is|was)\s+)?(?:eats|eating|ate|swallows|swallowed|bites|bit|chews|"
+    r"forgets|forgot|promises|promised|hopes|hoped|wants|wanted|knows|knew|"
+    r"misunderstands|misunderstood|insists|insisted|refuses|refused|expects|"
+    r"expected|cares|worries|worried|pretends|pretended|thinks|thought|"
+    r"believes|believed|asks|asked|decides|decided)\b",
+    re.I | re.M)
 
 US_SPELLINGS = [
     r"\borganiz", r"\bcolor\b", r"\bcolors\b", r"\bbehavior", r"\bfavor\b",

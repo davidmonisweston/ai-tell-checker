@@ -279,3 +279,148 @@ GRAPHITE_CANDIDATES = {
         'It is absolutely critical to distinguish between a condition and a warranty here, because only breach of the former entitles the innocent party to terminate.',
    ]),
 }
+
+
+# October 2026 batch. Sources: Graphite "AI Tells: Opus 5.5 Update" (1 October
+# 2026), Clark, Martin & Mahowald, arXiv:2610.29162 (21 October 2026), and the
+# "Claudish" vocabulary described by Waterloo News (8 September 2026). Written
+# BEFORE any rule, in the registers this tool is used on. Graphite ratios are
+# against pre-2022 human web articles; model-to-model ratios are not evidence
+# of a prose defect and were not used. See MAINTENANCE.md section 12.
+OCTOBER_2026_CANDIDATES = {
+ # Shipped at P2. Opus 5.5 'is more than a _ it' 98x. The clause after the
+ # comparison must restate the subject as a noun phrase, the comparison noun
+ # must not be a quantity, and a number or citation in the sentence suppresses
+ # it, so a measured comparison or a sourced legal recharacterisation is silent.
+ "more.than.a": dict(
+   pos=["Mentoring is more than a perk, it is a retention strategy.",
+        "The festival is more than a weekend of music; it is a celebration of the town.",
+        "This is more than a tool — it's a new way of working.",
+        "A garden is more than a hobby. It is a quiet act of hope."],
+   neg=["The house is more than a mile from the station; it is reached by one bus route.",
+        "The penalty is more than a formality; it is a criminal sanction under section 3 of the 1998 Act.",
+        "The delay was more than a week; it ran to eleven working days.",
+        "The building is more than a century old, and it shows.",
+        "The award is more than a token, though it falls short of full compensation.",
+        "The call takes more than a second, so it is moved to a worker thread."]),
+ # Shipped as a widening of the existing P2 importance flag. Opus 5.5
+ # 'why _ matters' 92x. Only a headline or sentence-initial "Why X matters"
+ # that is not a question, and "here's why X matters".
+ "why.x.matters": dict(
+   pos=["## Why governance matters\n\nBoards set budgets.",
+        "Why sleep matters for teenagers.",
+        "Here's why the deadline matters: the grant lapses.",
+        "Here is why consistency matters."],
+   neg=["The committee asked why the delay mattered.",
+        "It is unclear why timing matters to the outcome in this cohort.",
+        "Why does the order matter? Migrations apply in sequence.",
+        "The witness explained why the timing mattered to her.",
+        "Why timing matters is the subject of Part III, which draws on 2019 to 2023 data."]),
+ # Shipped at P2. Opus 5.5 'adds another layer' 27x. Only the abstract
+ # objects fire; a literal, security or regulatory layer is left alone.
+ "another.layer": dict(
+   pos=["The twist adds another layer of complexity to the story.",
+        "Local folklore adds another layer of meaning to the walk.",
+        "This adds another layer of nuance."],
+   neg=["The contractor adds another layer of insulation to the loft.",
+        "Defence in depth adds another layer of protection between the internet and the database.",
+        "Each coat adds another layer of varnish.",
+        "The regulation adds another layer of reporting for small firms."]),
+ # WITHDRAWN 2026-10-23: Opus 5.5 'can help you' 8x, 'is especially helpful'
+ # 12x, 'makes it easier' 6x. The negative below is plain-English public
+ # service guidance, which is what the tool should encourage.
+ "helpfulness": dict(
+   pos=["This app can help you stay on track. It makes it easier to plan, "
+        "and it is especially helpful for busy families."],
+   neg=["The calculator can help you estimate your bill. Filing early makes it "
+        "easier to correct mistakes. This is especially helpful if you are "
+        "self-employed."]),
+ # WITHDRAWN from tier 2 on 2026-10-23: Opus 5.5 'dependable' 23x, 'steady'
+ # 11x, 'thoughtful' 9x, 'meaningful' 8x. Two tier-2 words in a paragraph is a
+ # P1, and "meaningful vote" and "steady state" are terms of art. "meaningful"
+ # and "dependable" went into tier-3 density instead, which no single use trips.
+ "evaluative.adjectives": dict(
+   pos=["The service is dependable, thoughtful and meaningful."],
+   neg=["The Commons was promised a meaningful vote on the deal.",
+        "The reactor reached a steady state after forty minutes.",
+        "A dependable bus service matters more to rural voters than a new road."]),
+ # WITHDRAWN 2026-10-23: Graphite's superlative figures ('perhaps the most',
+ # 'the most powerful', 'one of the best') compare Opus 5.5 with GPT-6 Astra,
+ # not with human writing. Against human articles in the same corpus 'perhaps
+ # the most' is about 8x, but academic prose uses it freely (neg[0]).
+ "superlatives": dict(
+   pos=["It is perhaps the most powerful tool on the market."],
+   neg=["Perhaps the most important finding is that attendance fell in both arms.",
+        "It is one of the best-preserved Roman villas in Britain."]),
+ # WITHDRAWN 2026-10-23 (Clark et al.: inanimate subjects with animate verbs,
+ # all nine frontier models above the human rate). Every ingestive or biting
+ # verb is also a British idiom with an abstract subject.
+ "animate.verb.physical": dict(
+   pos=["The whole conversation is eating its own tail.",
+        "This asymmetry bites in the puzzle patterns."],
+   neg=["Inflation eats into real wages.",
+        "The tax bites at 100,000 pounds.",
+        "The restriction bites only on new claims.",
+        "Rent swallows a third of take-home pay.",
+        "The cap starts to bite in the second year.",
+        "The handler swallows the exception and logs it."]),
+ # WITHDRAWN 2026-10-23 for the technical-agent profile. Human developer prose
+ # gives software minds as a matter of course.
+ "code.subject.mental.verb": dict(
+   pos=["The docstring promises they are skipped.",
+        "The parser wants a list here.",
+        "The fallback hopes the cache is warm."],
+   neg=["The compiler knows the type at this point.",
+        "The linter thinks the import is unused.",
+        "The function expects two arguments.",
+        "The scheduler decides which job runs next.",
+        "The API promises at-least-once delivery.",
+        "The handler refuses connections once the pool is full."]),
+ # Shipped at P2 in the technical-agent profile only ("Claudish"). The
+ # compound "X-gated" arm was withdrawn before implementation: voltage-gated
+ # and ligand-gated channels, clock gating and gated imaging are terms of art.
+ "gated.on": dict(
+   pos=["Deployment is gated on CI.",
+        "Merging is gated on two approvals.",
+        "The release stays gated on the security review."],
+   neg=["Voltage-gated sodium channels open on depolarisation.",
+        "The estate is a gated community.",
+        "The car park is gated at night.",
+        "Access is gated behind single sign-on.",
+        "The clock is gated off when the core is idle."]),
+ # WITHDRAWN 2026-10-23: "byte-identical" is the precise term for two files
+ # that match exactly.
+ "byte.identical": dict(
+   pos=["The fix keeps the output byte-identical."],
+   neg=["The rebuilt archive is byte-identical to the release tarball."]),
+}
+
+
+# Found 2026-10-23 by running the default ruleset over the Graphite parallel
+# corpus (MAINTENANCE.md section 12): the sentence-echo rule fired on a third
+# of clean human articles, against under 7% of model articles, largely because
+# a repeated proper name looks like a repeated sentence frame. Negatives
+# written before the guard; the positive is the rule's original example.
+ECHO_PROPER_NAMES = dict(
+  pos=["A shopping cart is an object in the system. A chat room is an object "
+       "in the system."],
+  neg=["The Addiction Medicine Dual Diagnosis Clinic opened in 2019. Patients "
+       "at the Addiction Medicine Dual Diagnosis Clinic wait about two weeks.",
+       "Keto Low Carb Flatbread takes ten minutes. This Keto Low Carb "
+       "Flatbread also keeps for a week in the fridge.",
+       "The Department for Work and Pensions published the figures on Monday. "
+       "The Department for Work and Pensions said the series would be revised."])
+
+
+# Graphite phrases withdrawn as stand-alone rules on 2026-09-17 and reinstated
+# on 2026-10-23 as tier-3 phrases, which fire only on a repeat (2+) or a
+# cluster of three distinct phrases. A single use, the case the withdrawal
+# protected, stays silent.
+TIER3_REINSTATED = dict(
+  pos=["Looking ahead, brands must adapt. Looking ahead, teams must too.",
+       "We coach rather than simply train. What comes next is growth. "
+       "Looking ahead, we scale."],
+  neg=["Looking ahead, the next chapter turns from doctrinal analysis to the "
+       "empirical evidence gathered in Part III.",
+       "The migration renames the column rather than simply dropping it.",
+       "What comes next depends on whether the administrations agree."])

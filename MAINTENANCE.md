@@ -13,7 +13,9 @@ close it with a note, so the next person can see what was already tried.
 ## 1. Em-dash rule review (opened 2026-08-04)
 
 **Status:** resolved 2026-08-13. The rule is now P2-only and has a 200-word
-measurement floor.
+measurement floor. **Updated 2026-10-23: removed from the default ruleset;
+it now runs only when a profile sets `emdash_per1k_max`.** See the note at the
+end of this section.
 
 The old implementation gated at P1 on more than 1.0 *closed* em-dashes
 (word—word) per 1,000 words, with the total rate warning at 2×. Two pieces of
@@ -50,6 +52,18 @@ Profile can replace it with an author- or publication-specific threshold.
 **Best calibration for a real user:** set `profile.emdash_per1k_max` from
 their own corpus. That path already exists and needs no code change.
 
+**2026-10-23: calibration item 2 came true, and the rule left the defaults.**
+The July claim that "only Claude now exceeds human writers" no longer holds.
+Graphite's parallel corpus (October 2026; section 12) puts Claude Opus 5.5 at
+0.019 em-dashes per 1,000 words, measured here over all 9,974 topics, against
+1.31 for the pre-2022 human articles on the same topics. Opus 5 was at 2.85.
+GPT-6 Astra (0.27), GPT-5.6 Sol (0.23) and Gemini 3.1 Pro (0.03) are all below
+the human rate too. On the clean human subset, the old default cap flagged
+13.3% of human articles and 0.0% of Opus 5.5 ones. A default that mostly
+flags people is not a revision prompt worth keeping, so the advisory now runs
+only through a profile. Item 3 above (closed versus spaced) is moot for the
+default ruleset and stays open only for house-style profiles.
+
 ---
 
 ## 2. Vocabulary lists rot — review them against each new model (opened 2026-08-04)
@@ -76,6 +90,18 @@ not the same problem and must not be treated the same way:
 
 So: trim on false-positive evidence, not on fashion. The July 2026 refresh added
 "increasingly" and "consequences" to Tier-3 and removed nothing.
+
+**2026-10-23:** the first trim on that evidence. "moreover" and "in order to"
+moved from P1 to P2 (rule ids unchanged) because the Graphite corpus shows
+human articles using each more often than any current model; "delve",
+"tapestry" and "underscore" lost recall in the same corpus but stay, per the
+asymmetry. "meaningful" and "dependable" joined Tier-3, and three Graphite
+phrases joined the Tier-3 phrases. Section 12 has the figures. The review
+procedure now has two tools: `python3 -m ai_tell_checker.mine` ranks the
+phrases a model corpus overuses against a reference corpus, so step 2 below no
+longer depends on someone else's published list, and
+`python3 -m ai_tell_checker.provenance` lists rules whose recorded evidence is
+due for review.
 
 **Prefer a rate to a list where you can.** The register measures added in
 `scan_lexical_register` — long-word density and Latinate/nominalisation density
@@ -116,6 +142,13 @@ The right fix is not better constants; it is an author profile built from the
 writer's own corpus, which can range-check every one of these metrics.
 If those numbers ever move to P1, they need a real human corpus behind them
 first — several texts, in the genre being checked.
+
+**2026-10-23: partly addressed.** The thresholds were recalibrated on 2,203
+clean pre-2022 human web articles from the Graphite corpus (section 12), at
+about the 5th or 95th human percentile, so each flags roughly one human
+article in twenty. That is many texts, but one genre, and not the policy and
+academic register this tool is mostly used on. The author profile is still
+the right fix; the defaults are now at least measured.
 
 ---
 
@@ -396,6 +429,22 @@ new rule is too lenient or the two old entries are too strict, and the honest
 answer is that neither has been tested against a human corpus. Do not settle it
 by making the new one P1 to match.
 
+**Resolved 2026-10-23 against a human corpus.** Per 1,000 words in the
+Graphite corpus (all 9,974 topics):
+
+| | human | GPT-6 Astra | GPT-5.6 Sol | Opus 5.5 | Gemini 3.1 Pro |
+|---|---|---|---|---|---|
+| moreover | 0.019 | 0.000 | 0.001 | 0.001 | 0.009 |
+| furthermore | 0.020 | 0.000 | 0.000 | 0.000 | 0.549 |
+| Additionally, | 0.061 | 0.000 | 0.000 | 0.001 | 0.257 |
+
+"moreover" is commoner in human articles than in any current model's, which
+matches Thelwall and Kousha (arXiv:2604.07565), so it moved to P2.
+"furthermore" stays at P1: it is now a Gemini habit, 27 times the human rate,
+though GPT and Claude have dropped it. "Additionally," stays at P2; it too is
+mainly Gemini's. The three are the same move in English, but not in current
+models.
+
 **Known limitation:** the "Additionally," rule misses a paragraph that follows a
 markdown heading, because structural scanning flattens the text and the heading
 then sits between the full stop and the word. It is a P2 false negative, which
@@ -539,3 +588,234 @@ counts show "matters because" or the negated definition at similar rates in
 the human articles most like policy or academic prose, demote or withdraw the
 rule. If "rather than merely" or "absolutely essential" turn out to be rare
 there, reconsider them with a density gate.
+
+**Checked 2026-10-23 (section 12).** On 2,164 clean human articles from the
+Graphite corpus, the importance flag fires on 0.1% and the negated definition
+on 0.0%, against 1-14% and 1-7% of model articles, so both stay. "rather than
+simply/merely" appears in 0.1% of human articles and 3-10% of current model
+ones, so it returned with the repetition gate of the Tier-3 phrases, along
+with "looking ahead" and "what comes next". "absolutely essential" was not
+re-measured. "in order to" moved to P2 (section 2); "serves as / stands as"
+stays at P1, since current models use it at least as often as the human
+articles do (human 4.2%, Opus 5.5 6.9%, Gemini 3.1 Pro 18.1%).
+
+---
+
+## 11. Processing-cost constructions (opened 2026-10-23)
+
+**Status:** metrics added; no rule. Open.
+
+Clark, Martin and Mahowald, "Why is AI-generated language so hard to
+understand?" (arXiv:2610.29162, 21 October 2026), compare nine current models
+(Claude Sonnet 5, Opus 5, Opus 5.5 and Fable 5; GPT-5.6 Luna, Terra and Sol;
+GLM-5; Kimi K2.5; data collected September 2026) with human text and with
+round-trip translations that keep the meaning and change the wording.
+Against both, models overuse constructions known to slow readers down:
+inanimate subjects with verbs that need a living one ("the docstring
+promises", "this asymmetry bites"), word pairs a reference corpus never
+contains, relative clauses without "that", nouns used as verbs ("calendar
+it"), stacked nouns, and long dependencies. The effects are largest in chat
+and agentic coding and smallest in single-shot essays, which are closest to
+this tool's documents. A length-penalty fine-tune reproduced the shift, so the
+authors trace it to training that rewards short output. Opus 5.5 scored lower
+than Opus 5 on 19 of 21 comparisons. Their human baselines are subtitles,
+StackExchange and US school essays, not this tool's register.
+
+**Probe before any change:** of 26 example sentences from the paper, the
+checker caught none of the constructions they illustrate.
+
+**What shipped:** calibration-only metrics, no findings. `lexical_density`,
+`relative_bare`, `relative_that`, `reduced_relative_share`,
+`hyphen_stack_per1k` and `animate_verb_per1k` (rules.py, "Processing-cost
+measures"). They are surface proxies for what the paper measures with a
+dependency parser and a classifier, and they undercount. On the Graphite
+corpus (section 12) the relative-clause and animate-verb proxies are zero for
+the median article from every source, so they are too sparse to separate
+anything at article level; lexical density is the only one with a clear
+gap (median human 0.57, current models 0.60-0.65).
+
+**Withdrawn before implementation, with the sentence that stopped each**
+(`tests/adversarial_corpus.py`, `OCTOBER_2026_CANDIDATES`):
+
+- An ingestive or biting verb on an abstract subject. "Inflation eats into
+  real wages", "the tax bites at £100,000", "rent swallows a third of
+  take-home pay" and "the handler swallows the exception" are all ordinary.
+- A code noun with a mental verb, for the technical profile. "The compiler
+  knows the type" and "the linter thinks the import is unused" are how human
+  developers write.
+
+Because no code-subject rule survived, the escape hatch still masks inline
+code to spaces rather than a placeholder word. Revisit that if a rule ever
+needs to see a code span in subject position.
+
+**Writing guidance changed instead.** `prompts/upfront-writing-spec.md` no
+longer asks for "the shortest wording" without qualification: it asks for the
+shortest wording a reader can follow at first reading, and names the
+constructions. `prompts/concise-response-block.md` carries a usage note on
+concision and the active voice. The paper tested a training penalty, not
+prompts, so this is a precaution rather than a measured effect.
+
+**What would change our mind:** a stdlib way to see clause structure (section
+7's open question), or a human corpus in the target register showing one of the
+proxies separates model from human text at document level.
+
+---
+
+## 12. Current-model research and the Graphite corpus audit (opened 2026-10-23)
+
+**Status:** acted on; several items open.
+
+### Sources
+
+- **Graphite, "AI Tells: Opus 5.5 Update"** (1 October 2026,
+  graphite.io/five-percent/research/ai-tells-opus-5-5-update). The September
+  study (section 10) plus Claude Opus 5.5, released 22 September 2026: 9,974
+  topics, each with a pre-2022 human web article and an article from each of
+  ten models written from a GPT-4.1 summary of it. The corpus is downloadable
+  from the page (the page states no licence; nothing from it is in this
+  repository). Graphite reports Opus 5.5's em-dash rate down 99% from Opus 5,
+  "this matters" at 116 times the human rate, "why _ matters" 92, "is more than
+  a _ it" 98, "adds another layer" 27, consecutive versions sharing only
+  19-46% of their tells, and Claude moving towards human word distributions
+  while GPT moves away. Graphite is a marketing firm; the study is not
+  peer-reviewed, and its "mannered prose" score is judged by Opus 5.
+- **Clark, Martin & Mahowald**, arXiv:2610.29162 (section 11).
+- **Waterloo News, "What is Claudish?"** (8 September 2026): coding-agent
+  jargon such as "gated on", "load-bearing", "X-gated", "byte-identical".
+- **Thelwall & Kousha**, arXiv:2604.07565: LLMs avoid "moreover" and "thus".
+- **Juzek, Ming & Hernandez**, LREC 2026: automated overuse metrics; the
+  model for `ai_tell_checker.mine`.
+- **Shan, Lee & Hao**, arXiv:2608.27855 (EMNLP 2026): generated text is more
+  lexically diverse than human text; model *editing* mainly lowers lexical
+  density. Open models only.
+- **Abdulhai et al.**, arXiv:2603.18161, and **Sourati et al.**, *Nature
+  Human Behaviour* (2026): model revisions shift meaning and stance and narrow
+  stylistic variation. Older models.
+- **Rudnicka & Juzek**, arXiv:2608.06589: each model has its own style, and the
+  2024 and 2026 model generations differ.
+
+### What the corpus audit found
+
+The default ruleset was run over the Graphite corpus: 3,000 random topics,
+then all 2,164 topics whose human article passed a cleanliness filter (lines
+end in sentence punctuation, no repeated lines). About 78% of human articles
+are scraped pages with navigation and repeated headlines, so the clean subset
+is the one quoted here. Per-1,000-word rates are over all 9,974 topics. The
+figures were measured before the review fixes at the end of this section,
+which only narrowed P2 rules and so cannot raise any gate rate.
+
+1. **The gate does not separate human from current-model writing, and was
+   never meant to.** Before this change, 47.0% of clean human articles failed
+   the gate (any P0/P1), against 48.2% for GPT-6 Astra, 48.9% for GPT-5.6 Sol,
+   54.0% for Opus 5.5, 84.8% for Gemini 3.1 Pro and 91.7% for GPT-4.1. After
+   it, 40.5% of human articles fail and model rates are unchanged to within
+   1.6 points. A finding is a revision prompt; this is the measured reason
+   never to read one as evidence of authorship.
+2. **Em-dashes reversed** (section 1): human 1.31 per 1,000 words, Opus 5.5
+   0.02, Astra 0.27, Gemini 3.1 Pro 0.03. Removed from the defaults.
+3. **Commas reversed:** median per 1,000 words, human 49, Opus 5.5 63, Sol 63,
+   Astra 49. The comma signal left the sparse-punctuation rule; semicolons and
+   brackets are still scarcer in model text (human articles with neither:
+   29%; current models: 70-88%), so that rule now needs 600 words.
+4. **Lexical diversity reversed:** median type-token ratio, human 0.48,
+   current models 0.50-0.56. The TTR rule is a repetition check, and its floor
+   moved from 0.40 (17.3% of human articles flagged) to 0.33 (5.2%).
+5. **Four P1 or P2 rules fired more on human articles than on any current
+   model:** "in order to" (human 7.6%, current models at most 0.6%), "when it
+   comes to" (6.5% against at most 6.1%), "moreover" (1.3% against at most
+   0.7%), and the sentence-echo run (32.9% against at most 5.4%). The first
+   three moved to P2 with their rule ids unchanged. The echo rule had a defect
+   (a repeated proper name counted as a repeated frame) and a 4-word run that
+   mostly caught topical repetition; with a name guard and a 6-word run it
+   fires on 6.5% of human articles.
+6. **Register thresholds recalibrated** to about the human 5th or 95th
+   percentile: long words 22% → 27%, Latinate 5.5% → 6.5%, sentence-length CV
+   0.35 → 0.33, short sentences 8% → 5%. Human medians match the Economist
+   sample (section 3). Advisory findings per clean human article fell from
+   3.80 to 2.67; per current-model article from 4.5-5.8 to 3.5-4.6.
+7. **New or widened rules, all P2**, chosen by ratio and checked for human
+   rate: the importance flag now catches "Why X matters" (Astra and Opus 5.5
+   2.2-2.6% → 13.5% of articles; human 0.1%); "is more than a X; it is a Y"
+   (models 0.0-3.6%, human 0.0%); "adds another layer of" an abstraction
+   (models up to 2.9%, human 0.1%); "meaningful" and "dependable" in Tier-3
+   density; "looking ahead", "rather than simply/merely" and "what comes next"
+   as Tier-3 phrases.
+8. **Recall loss, kept by the section 2 asymmetry:** "delve" 0.000 per 1,000
+   words in Astra, Sol and Opus 5.5; "genuinely" fell from 0.61 (Opus 5) to
+   0.07 (Opus 5.5), still seven times the human rate; "underscore" is now
+   mainly a GPT-5/Astra habit.
+9. **Not shipped:** helpfulness phrases ("can help you" 8.2% of Opus 5.5
+   articles against 4.7% human, a weak ratio, and plain-English guidance uses
+   them); superlatives; "does not establish" (Astra 4.5% of articles, human
+   0.0%, but the correct phrase in evidence writing); "byte-identical".
+
+### Other changes in the same update
+
+- **Technical-agent profile** (`--profile technical-agent`, `profiles.py`):
+  spelling advisory off, "robust" allowed, "gated on" at P2. "X-gated" was
+  withdrawn before implementation ("voltage-gated", clock gating). Rate-gating
+  "robust" was the first attempt; review showed the 0.6-per-1,000 soft gate
+  still fails a 40-word commit message on one use.
+- **Provenance table** (`provenance.py`) keyed by `rule_id`, with source,
+  models, date observed and review date. 105 of 202 rules had recorded
+  evidence when it was added; the rest show as undocumented.
+- **Candidate miner** (`mine.py`) for the section 2 review procedure.
+- **Evaluator:** `draft_origin` (`model_generated` or `model_edited_human`),
+  results by origin, and before-to-after drift in six style metrics, because
+  generated and edited text leave different traces (Shan et al.) and model
+  revisions drift (Abdulhai et al.).
+- **Revision workflow:** `docs/agent-workflow.md` now asks for a claim-by-claim
+  and stance comparison before accepting a model-made revision.
+
+### Open
+
+- The clean human subset is web journalism, blogs and marketing from before
+  2022, not policy or academic prose. Repeat the audit on a human corpus in the
+  target register before any threshold moves again, and before anything moves
+  to P1.
+- Human writing is absorbing model style (Sourati et al.; Deng on Claudish), so
+  a pre-2022 baseline flatters human prose by a growing margin. Date every
+  calibration sample.
+- Several advisory rules still fire on a third or more of clean human articles
+  with little or no separation: rule-of-three density (human 60%, models
+  60-92%), sweeping absolutes (32% against 21-52%), and clause-chain overload
+  (16% against under 5% for current models). The last is a readability check
+  rather than a model tell, so its human rate is not by itself a defect, but
+  all three deserve the section 7 treatment.
+- The audit scripts lived outside the repository. If this is repeated, add a
+  small, data-free harness under `tools/`.
+- A numbered list marker ("1. Why timing matters") counts as concrete evidence
+  for the suppressible rules, so it silences them. Stripping the marker before
+  the evidence check would change several older rules; not done here.
+- The older P1 trailing-demonstrative rule fails "The bridge was more than a
+  crossing; it was the only route to the hospital", a good sentence. Found by
+  the review below; it predates this update and needs its own negatives.
+
+### What the second review found
+
+A second agent attacked the batch after it was written, as sections 7 and 8
+require, and reproduced eleven defects; none failed a human draft at P1 under
+the default ruleset. All were fixed with regression tests in
+`tests/test_research_2026.py` (`TestAdversarialReview`):
+
+- The "Why X matters" arm fired on subject clauses ("Why consent matters to
+  the analysis is disputed") and on the noun ("Why procedural matters now
+  dominate the docket"), and missed list items and "Here's why the vote
+  matters to us all."
+- "is more than a X" missed the past tense, let "a pound a day" and "a
+  fortnight at sea" through, accepted "They are …" after a full stop, and
+  double-flagged a P1 trailing-demonstrative sentence.
+- "adds another layer of interest" is finance; the rule also lacked
+  evidence suppression.
+- In the technical-agent profile, rate-gating "robust" still failed a short
+  commit message at P1 (now allowed outright), and "gated on" fired on
+  "ligand-gated" and on clock edges.
+- The hyphen-stack metric backtracked quadratically on long hyphen chains
+  (0.87s on one 15,000-character token); it is now linear.
+- Smaller: punctuation scarcity read rounded rates (one semicolon in 24,000
+  words read as none), lexical density split curly-apostrophe contractions,
+  and the miner raised tracebacks on a missing file or a malformed `--ngram`.
+
+Accepted, not fixed: a six-word echo run misses short frame echoes ("The real
+question is who decides. The real question is who pays."), and the name guard
+hides echoes between Title Case or all-caps sentences.

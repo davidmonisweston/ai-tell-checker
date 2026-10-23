@@ -39,6 +39,19 @@ The block is reproduced as reported. Adjust these parts to the task before use:
   sometimes has to say what was left alone or skipped: a failed test, an
   unaddressed finding, or a preserved qualification. Keep that information
   when the reader depends on it.
+- **Concision and the active voice:** Clark, Martin and Mahowald
+  (arXiv:2610.29162, October 2026) find that current models already overuse
+  compressed constructions that cost the reader effort: relative clauses
+  without "that", stacked nouns, nouns used as verbs, and inanimate subjects
+  doing things that need a mind ("the docstring promises"). They trace this to
+  training that rewards short output. A prompt is not a training penalty and
+  the paper did not test prompts, but "concise" and "favor the active voice"
+  push in the same direction. If answers come back dense, add: "Prefer the
+  wording a reader can follow at first reading; keep optional words such as
+  'that' when they show the structure."
+- **Made-up compounds:** The ban on coined compounds such as "exact-head
+  checks" has independent support: the same paper finds stacked nouns among
+  the constructions models overuse.
 - **The word list:** Keep it short. The checker's full lexicon does not belong
   here, for the reason given under “Recommended use” in the baseline
   specification: a long list teaches synonym swapping.

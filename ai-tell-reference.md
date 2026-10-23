@@ -127,13 +127,19 @@ comprehensive · cutting-edge · leverage · pivotal · underscore · meticulous
 seamless · game-changer · utilize · nestled · vibrant · thriving · showcasing ·
 deep dive / dive into · unpack · intricate / intricacies · holistic ·
 actionable · impactful · learnings · best practices · at its core · synergy ·
-interplay · in order to · due to the fact that · serves as · boasts ·
-genuinely / genuine (as an intensifier) · moreover · furthermore ·
+interplay · in order to (P2) · due to the fact that · serves as · boasts ·
+genuinely / genuine (as an intensifier) · moreover (P2) · furthermore ·
 "not only … but also" · beacon · watershed moment · ever-evolving ·
 thought leader · stands as · **load-bearing** (as metaphor —
-"load-bearing assumption/claim/test"; historically associated with *Claude*. Literal
-construction uses — load-bearing wall/beam/column — are never flagged, and the
-unhyphenated "load bearing" is fine)
+"load-bearing assumption/claim/test"; associated with *Claude*, and still
+current in 2026 agent prose, where Waterloo's "Claudish" glossary lists it.
+Literal construction uses — load-bearing wall/beam/column — are never
+flagged, and the unhyphenated "load bearing" is fine)
+
+"moreover" and "in order to" are reported at P2, not P1, since 2026-10-23: in
+Graphite's parallel corpus, pre-2022 human articles use each more often than
+any current model does (`MAINTENANCE.md` section 12). They remain revision
+prompts; they are no longer evidence of anything.
 
 Typical fixes: *utilize → use · leverage → use · in order to → to · due to the
 fact that → because · underscore → show · robust → strong/reliable · showcase →
@@ -406,7 +412,9 @@ show · delve into → look at · a testament to → shows.*
 - **"In conclusion" / "to summarize" / "in summary" wrap-up.** → End on the
   point itself.
 - **Filler connectives:** "at the end of the day", "when it comes to", "that
-  (being) said". → Cut, or a precise transition.
+  (being) said". → Cut, or a precise transition. ("When it comes to" is P2
+  since 2026-10-23: human articles in the Graphite corpus use it more often
+  than any current model.)
 - **"Plays a vital/key/crucial/pivotal/significant role"** → What it actually does.
 ### Historically ChatGPT-associated patterns
 These habits were frequently observed in ChatGPT/GPT-family output. They overlap
@@ -495,14 +503,17 @@ words to break the cluster, favouring concrete verbs and nouns.
   from a numbered draft. Remove these from finished prose unless revision
   history is genuinely the subject.
 
-### Em-dash frequency
+### Em-dash frequency (profile only)
 
-On passages of at least 200 words, note more than roughly one closed em-dash
-(word—word) per 1,000 words, or more than roughly two total em-dashes per 1,000.
-This is never a failing finding. Raw dash frequency is not a general AI tell:
-current models differ, and unspaced dashes are ordinary British newspaper
-style. The linter's human Economist sample itself scored 7.2 closed dashes per
-1,000 words. Use an author or publication profile where punctuation matters.
+Not part of the default ruleset since 2026-10-23. Raw dash frequency is no
+longer an AI tell in either direction: in Graphite's October 2026 corpus,
+Claude Opus 5.5 writes 0.02 em-dashes per 1,000 words, GPT-6 Astra 0.27 and
+Gemini 3.1 Pro 0.03, against 1.31 for pre-2022 human articles on the same
+topics. Opus 5 was at 2.85. Unspaced dashes are also ordinary British
+newspaper style; the linter's Economist sample scored 7.2 closed dashes per
+1,000 words. Where a house style caps dashes, set `emdash_per1k_max` in a
+profile; the advisory then reports passages of 200+ words above the cap
+(closed dashes) or twice the cap (all dashes), at P2.
 
 ### Tier-3 vocabulary — a tell only by density
 Normal words that only signal AI in bulk. Flagged as **"high Tier-3 density"**
@@ -510,14 +521,26 @@ only when these together make up **3% or more of total words**:
 
 significant(ly) · innovat* · effective(ly) · dynamic(s) · compelling ·
 unprecedented · exceptional(ly) · remarkable · sophisticated · instrumental ·
-world-class · state-of-the-art
+world-class · state-of-the-art · meaningful(ly) · dependable
+
+"meaningful" and "dependable" were added on 2026-10-23. In Graphite's corpus
+they appear in 24–33% and 7–17% of current model articles respectively,
+against 2.8% and 0.3% of human ones. Neither is flagged on sight: "a
+meaningful vote" and "a dependable bus service" are ordinary English.
 
 ### Tier-3 boilerplate phrases — a tell by repetition
 A phrase is flagged if it **repeats 2+ times**; a **"boilerplate cluster"** is
 flagged when **3+ distinct** ones appear anywhere:
 
 "the intersection of X and Y" · "community-driven" · "long-term sustainability"
-· "user engagement" · "emerging sector/space/category"
+· "user engagement" · "emerging sector/space/category" · "looking ahead" ·
+"rather than simply/merely" · "what comes next"
+
+The last three were withdrawn as stand-alone rules in September 2026, because
+one use is ordinary academic signposting ("Looking ahead, the next chapter
+turns to the evidence"). They returned here in October 2026, where only a
+repeat or a cluster fires: each appears in 3–10% of current model articles
+in the Graphite corpus and 0.1–0.2% of human ones.
 
 ### Indicate/address metaphor verbs — a tell only in bulk
 Metaphorical "point(s) to / point the same way / touch(es) on / touch(es) the"
@@ -803,10 +826,14 @@ Pointer and cadence shapes added in the 2026-08-28 survey (see
   result clauses ("collapsed, killing three people") are not flagged.
   → Make the claim its own sentence, or cut it.
 - **Echoing sentence run:** two or more consecutive sentences in one
-  paragraph sharing a four-word content-bearing run — "A shopping cart is an
+  paragraph sharing a six-word content-bearing run — "A shopping cart is an
   object in the system. A chat room is an object in the system." The run is
   the tell, not either sentence. A shared run of pure function words does
-  not count, and a paragraph break ends a run. → Advance the idea, or
+  not count, a repeated capitalised name ("the Addiction Medicine Dual
+  Diagnosis Clinic") does not count, and a paragraph break ends a run. The
+  run was four words until 2026-10-23, when it fired on 28% of clean human
+  web articles, mostly ordinary topical repetition, and on under 5% of
+  current model articles. Treat it as a repetition prompt, not a model habit. → Advance the idea, or
   collapse the sentences into one.
 - **Stacked rhetorical questions:** three or more consecutive questions in
   one paragraph. Gated at three rather than the source tool's two, because a
@@ -839,35 +866,108 @@ technical prose uses the same wording.
 These three rules stop at a paragraph break, heading, list item, blockquote or
 table row, so they never join two blocks into one match.
 
+### Graphite "AI Tells: Opus 5.5 Update" shapes — advisory
+Added 2026-10-23 from Graphite's October 2026 follow-up, which added Claude
+Opus 5.5 to the same comparison, and re-measured here on its published
+corpus (`MAINTENANCE.md` section 12).
+
+- **Bare importance flag, widened:** the headline form "Why governance
+  matters" (Opus 5.5 92 times the human rate) and "Here's why the deadline
+  matters:" now fire alongside "This matters because …" (116 times). A
+  question ("Why does the order matter?") and a subject clause ("Why timing
+  matters is the subject of Part III") do not.
+- **"Is more than a X; it is a Y":** "Mentoring is more than a perk, it is a
+  retention strategy." The sibling of the negated definition, with the same
+  guards: the second clause must restate the subject as a noun phrase, a
+  quantity ("more than a mile", "more than a century old") does not fire, and
+  a number or citation in the sentence suppresses it. → Say what the thing
+  is and does.
+- **"Adds another layer of" an abstraction:** "The twist adds another layer
+  of complexity." Only abstract objects (complexity, meaning, nuance, depth,
+  intrigue …) fire; a layer of insulation, protection or reporting does not.
+  → Name what the extra element is and what it changes.
+
+Considered and not shipped, with the sentence that stopped each, in
+`tests/adversarial_corpus.py` (`OCTOBER_2026_CANDIDATES`): helpfulness
+phrases ("can help you", "makes it easier"), which are also plain-English
+public-service guidance; superlatives ("perhaps the most"), ordinary in
+academic prose; and "does not establish", the correct phrase in evidence
+writing even though GPT-6 Astra uses it heavily.
+
+### Processing-cost constructions — for the human editor
+Clark, Martin and Mahowald ("Why is AI-generated language so hard to
+understand?", arXiv:2610.29162, October 2026) measured nine current models
+against human text and against meaning-preserving paraphrases. Frontier
+models overuse constructions known to slow readers down:
+
+- **Inanimate subjects doing what needs a mind or a body:** "the docstring
+  promises", "this asymmetry bites", "the worksheet hoped to teach".
+- **Rare word pairings:** collocations that never occur in a reference corpus
+  ("reader-patience budget", "verified red").
+- **Relative clauses without "that":** "the papercut people feel"; models
+  also use the version with "that" less often than people do.
+- **Nouns used as verbs and stacked nouns:** "calendar it", "the class-time
+  shutdown requirement".
+- **Long gaps between related words**, mostly in conversation and code
+  review rather than essays.
+
+The authors trace this to training that rewards short output. None of these
+is a rule here: each is also ordinary English in some register ("inflation
+eats into wages", "the tax bites", "the compiler knows the type"), and the
+paper detects them with a dependency parser this tool does not use. The
+checker reports stdlib estimates in its metrics (`reduced_relative_share`,
+`hyphen_stack_per1k`, `animate_verb_per1k`) for calibration only. When a
+passage is hard to read at first pass, these are the first things to look
+for. → Restore the optional "that", unpack the noun stack into a phrase with a
+verb, and give the verb a subject that can do it.
+
+### Technical and agent writing (`--profile technical-agent`)
+Commit messages, pull-request descriptions, code-review replies and agent
+reports follow different conventions from policy prose. The built-in
+technical-agent profile turns off the US-spelling advisory, allows
+"robust" (a term of art), and flags the coding-agent jargon "gated on" at P2
+("Deployment is gated on CI" → "Deployment waits for CI"). "voltage-gated",
+"ligand-gated on binding", "gated on the rising edge", "a gated community"
+and "gated behind single sign-on" do not fire.
+"byte-identical" is not flagged: it is the precise term.
+
 ### Stylometric signals
 - **Low vocabulary diversity:** on drafts of 200+ words, a type-token ratio
-  below 0.40 (unique words ÷ total words) suggests repetitive phrasing. → Vary
-  word choice.
+  below 0.33 (unique words ÷ total words) suggests repetitive phrasing. → Vary
+  word choice. This is a repetition check, not a sign of model writing: every
+  2026 comparison finds model text *more* lexically diverse than human text
+  (median type-token ratio in the Graphite corpus: human 0.48, current models
+  0.50–0.56). The floor was 0.40 until 2026-10-23, which flagged 18% of clean
+  human articles.
 - **Uniform paragraph length:** on 4+ paragraphs, when every paragraph is nearly
   the same length (standard deviation under 15% of the mean), the text reads
   machine-blocked. → Vary paragraph length; let some be short.
 - **Uniform sentence length:** on 10+ sentences, when the variation in sentence
-  length (standard deviation ÷ mean) falls below 0.35. *The Economist*'s July
+  length (standard deviation ÷ mean) falls below 0.33. *The Economist*'s July
   2026 study makes this one of its two headline axes: "Bots' sentences tend to
   be long; paragraphs are rarely interrupted with short, punchy statements. How
-  dull." Their own prose scores 0.61. → Break some sentences. Let one be four
-  words.
-- **No short sentences:** fewer than 8% of sentences under 12 words (the human
-  sample: 20%). The paired signal to the one above, and the easier of the two to
+  dull." Their own prose scores 0.61; clean human web articles have a median
+  of 0.53, and 0.33 is their 5th percentile. → Break some sentences. Let one
+  be four words.
+- **No short sentences:** fewer than 5% of sentences under 12 words (human
+  median: about 21%; 5% is the 5th percentile). The paired signal to the one above, and the easier of the two to
   act on. → Cut a long sentence in half and leave the second half short.
 - **Sparse punctuation:** the one signal here that runs *opposite* to every
   other rule in this document, which all flag excess. LLMs "are very Joycean
   about it: they use fewer commas and semicolons than humans (and hardly any
   parentheses)… in part because they write longer sentences and in part because
   they do not quote experts." Flagged when two or more of these co-occur on
-  250+ words: under 30 commas per 1,000 words (human sample: 48.9), no
-  semicolons at all, under 3 parentheses per 1,000 (human: 11.6), and — on
-  400+ words — nobody quoted anywhere in the piece. → Usually the fix is not
-  punctuation but reporting: quote someone, put an aside in brackets, break the
-  long sentences that made the commas unnecessary.
-- **Long-word and Latinate density:** words of eight letters or more above 22%
-  (human sample: 16.4%), or words ending -tion/-sion/-ment/-ity/-ance/-ence/
-  -ism above 5.5% (human: 3.1%). This is Orwell's "pretentious diction" — he
+  600+ words: no semicolons, no brackets, and nobody quoted anywhere in the
+  piece. The comma half of the quotation no longer holds: current models use
+  *more* commas than human writers (median per 1,000 words: Opus 5.5 63, GPT-5.6
+  Sol 63, human 49), so comma scarcity stopped being a signal on 2026-10-23.
+  → Usually the fix is not punctuation but reporting: quote someone, or put an
+  aside in brackets.
+- **Long-word and Latinate density:** words of eight letters or more above 27%
+  (human median 16.6%), or words ending -tion/-sion/-ment/-ity/-ance/-ence/
+  -ism above 6.5% (human median 2.5%). Both caps are the 95th percentile of
+  clean human web articles; current GPT models exceed the long-word cap in about
+  half their articles, Opus 5.5 in 6%. This is Orwell's "pretentious diction" — he
   railed against writers who "dress up simple statements" with complicated words
   to sound clever, and observed that they believe "Latin or Greek words are
   grander than Saxon ones". Bots agree. It is also what replaced "delve" and
@@ -938,7 +1038,7 @@ P1  tier1 — "leverage" ×3 → use
 P1  tier1 — "utilize" → use
 P1  structural — antithesis "it's not a tool, it's a platform" → state it directly
 P1  tier2-cluster — "empower" + "streamline" in ¶2 → rewrite
-P2  structural — em-dash frequency, 4/1k → review the cadence
+P2  structural — "when it comes to" → cut, or a precise transition
 P2  tier3-density — 3.4% of words → vary vocabulary
 P2  stylometric — uniform paragraph length → vary lengths
 
