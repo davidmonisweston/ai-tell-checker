@@ -56,7 +56,9 @@ Editorial preferences
   heading should organise the document, not paraphrase the sentence below it.
 - Prefer finite verbs and direct clauses to existential scaffolds,
   nominalisations, and strings of participles. Concision is subordinate to
-  accuracy: never compress away a qualification, causal limit, or distinction.
+  accuracy and to first-reading clarity: never compress away a qualification,
+  causal limit, or distinction, and do not save words with noun stacks,
+  dropped "that"s, or nouns used as verbs.
 - Match verbs to their real objects: offload work or effort, develop a skill,
   and distinguish named alternatives. When a sentence contains the sequence,
   mechanism, and consequence of an argument, consider giving each its own

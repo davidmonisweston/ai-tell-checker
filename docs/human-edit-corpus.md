@@ -61,6 +61,14 @@ is `high`, `medium`, or `low`.
 `mixed_human_model`, or `unknown`. Do not train a keystroke-level voice profile
 on `human_directed` or `mixed_human_model` examples.
 
+`draft_origin` records where the `before` text came from: `model_generated`
+(the default, and what this corpus has always held), `model_edited_human` (a
+human draft that a model revised), or `unknown`. Keep the two model origins
+apart. A model editing human prose leaves a different trace from a model
+generating it: Shan, Lee and Hao (arXiv:2608.27855, EMNLP 2026) find editing
+mainly lowers lexical density, while generation raises entropy and lexical
+diversity. `meaning_preserved`, when present, must be a boolean.
+
 `example_id` is also optional for compatibility. The evaluator generates a
 deterministic ID when it is absent, but new audits should supply a short stable
 ID so adjudication can refer to a record without quoting private prose.
@@ -83,7 +91,12 @@ python3 -m ai_tell_checker.evaluate repo-one.jsonl repo-two.jsonl \
 The default excludes unconfirmed records. The report shows rules removed by
 human edits, rules introduced by human edits (possible false-positive
 candidates), per-rule count changes, gate-level direction, editorial tendency
-counts, and style edits to which the checker did not react.
+counts, and style edits to which the checker did not react. It also breaks
+results down by `draft_origin/edit_origin`, counts records marked
+`meaning_preserved: false`, and reports the mean before-to-after change in
+sentence-length variation, lexical density, Latinate and long-word share,
+comma rate and type-token ratio. Large drift from a model-made revision is a
+reason to reread it for voice and stance, not a defect in itself.
 The confidence filter is useful for exploring an audit before confirmation; it
 does not turn an unconfirmed attribution into confirmed evidence.
 

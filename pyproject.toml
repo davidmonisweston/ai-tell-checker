@@ -1,6 +1,6 @@
 [project]
 name = "ai-tell-checker"
-version = "1.1.0"
+version = "1.2.0"
 description = "Deterministic, stdlib-only prose linter for formulaic patterns, unsupported claims, production residue, and stylometric review."
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -9,6 +9,8 @@ dependencies = []
 [project.scripts]
 ai-tell-checker = "ai_tell_checker.cli:main"
 ai-tell-evaluate = "ai_tell_checker.evaluate:main"
+ai-tell-mine = "ai_tell_checker.mine:main"
+ai-tell-provenance = "ai_tell_checker.provenance:main"
 
 [build-system]
 requires = ["setuptools>=61.0"]

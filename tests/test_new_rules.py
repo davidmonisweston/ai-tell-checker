@@ -9,11 +9,13 @@ Run: python3 -m unittest discover tests
 import unittest
 
 from ai_tell_checker.checker import (
+    EMDASH_PER1K_DEFAULT_MAX,
     has_concrete_evidence,
     run,
     scan_hidden_unicode,
     strip_escaped,
 )
+from ai_tell_checker.profiles import Profile
 
 
 def labels(text, quick=False):
@@ -1187,27 +1189,32 @@ class TestSubstrateAndConcession(unittest.TestCase):
 
 
 class TestEmDashGating(unittest.TestCase):
+    """The em-dash advisory is profile-only since 2026-10-23 (MAINTENANCE.md
+    section 1); these tests exercise it through a profile with the old default
+    cap. tests/test_research_2026.py covers the default-off behaviour."""
     BASE = "Here are some ordinary filler words to pad the draft out. " * 20
+    PROFILE = Profile(emdash_per1k_max=EMDASH_PER1K_DEFAULT_MAX)
 
     def test_closed_emdash_is_advisory(self):
         text = self.BASE + "It works—mostly—and the team—wisely—shipped it."
-        _, findings = run(text)
+        _, findings = run(text, profile=self.PROFILE)
         self.assertTrue(any("closed" in f.label and f.severity == "P2" for f in findings))
 
     def test_spaced_emdash_only_p2(self):
         text = self.BASE + "It works — mostly — and the team — wisely — shipped it."
-        _, findings = run(text)
+        _, findings = run(text, profile=self.PROFILE)
         self.assertFalse(any("closed" in f.label for f in findings))
         self.assertTrue(any("em-dash frequency (total)" in f.label and f.severity == "P2"
                             for f in findings))
 
     def test_short_passage_is_not_rate_gated(self):
-        _, findings = run("A careful writer uses one closed—dash in a short paragraph.")
+        _, findings = run("A careful writer uses one closed—dash in a short paragraph.",
+                          profile=self.PROFILE)
         self.assertFalse(any("em-dash" in f.label for f in findings))
 
     def test_few_emdashes_pass(self):
         text = ("word " * 999) + "one em-dash — spaced."
-        _, findings = run(text)
+        _, findings = run(text, profile=self.PROFILE)
         self.assertFalse(any("em-dash" in f.label for f in findings))
 
 
@@ -1454,10 +1461,10 @@ class TestRegisterAndRhythm(unittest.TestCase):
     MACHINE = " ".join(
         [f"The implementation of the transformation programme requires careful "
          f"consideration of the organisational capacity of each participating "
-         f"institution in region {i}." for i in range(1, 13)]
+         f"institution in region {i}." for i in range(1, 19)]
         + [f"The evaluation of the intervention demonstrates the significance of "
            f"the coordination mechanism for the sustainability of provision {i}."
-           for i in range(1, 13)])
+           for i in range(1, 19)])
 
     HUMAN = ("The build failed twice on Tuesday. Sam fixed it. "
              "He had been chasing a flaky test for a week, and it turned out to be "

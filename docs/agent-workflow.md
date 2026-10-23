@@ -62,8 +62,14 @@ Do not edit generated packaging metadata such as `*.egg-info` by hand.
   sections 7 and 8 for what it caught. A rule that cannot survive a plausible,
   well-written sentence in that register does not ship, or ships at P2.
 - Record the rule's evidence, model or corpus, and date in a nearby comment or
-  in `MAINTENANCE.md`. Model habits decay; do not present old observations as
-  permanent facts.
+  in `MAINTENANCE.md`, and add or update its entry in
+  `ai_tell_checker/provenance.py`. Model habits decay; do not present old
+  observations as permanent facts. `python3 -m ai_tell_checker.provenance`
+  lists the rules whose review date has passed.
+- Find candidates by measurement, not by collecting published lists:
+  `python3 -m ai_tell_checker.mine --target <model output> --reference <human
+  prose>` ranks the phrases one corpus overuses. A ratio is a candidate, not a
+  rule; it still needs negatives in the target register.
 - Require stronger evidence and false-positive controls for a generic P1 rule
   than for an advisory P2 rule. Put author-specific preferences in an overlay or
   profile instead of the default ruleset.
@@ -81,7 +87,9 @@ details, or passages copied from non-public material. For corpus work, keep the
 raw corpus outside this repository and publish only generic synthetic examples.
 Exclude unconfirmed edits from a claimed human baseline, and preserve the
 distinction between `human_typed`, `human_directed`, `mixed_human_model`, and
-`unknown` origins in private evaluation data.
+`unknown` origins in private evaluation data, and record `draft_origin`
+(`model_generated` or `model_edited_human`) where it is known: model-edited
+text leaves a different trace from generated text.
 
 Before committing, inspect the complete diff for identifying information and
 confirm that ignored local settings, audit outputs, and environment files have
@@ -96,13 +104,30 @@ entire rule lexicon: that encourages synonym swapping instead of sound writing.
 
 When revising an existing document:
 
-1. Establish which claims, qualifications, citations, terminology, and voice
-   features must be preserved.
+1. Establish which claims, qualifications, citations, terminology, voice
+   features and positions taken must be preserved.
 2. Run the checker and inspect findings in context.
 3. Fix P0 residue first, then investigate P1 credibility findings. Treat P2 as
    prompts for judgement rather than mandatory edits.
-4. Re-read the changed passage for meaning and factual scope. A lower finding
-   count is not an acceptable trade for a substantive error.
+4. Compare the revised passage with the original, claim by claim, before
+   accepting it. Check meaning, factual scope, degree of certainty, and the
+   stance the author took. A lower finding count is not an acceptable trade
+   for a substantive error.
+
+Step 4 matters most when a model makes the fixes. Model revisions shift meaning
+even when told to correct grammar only, turn argued positions into neutral
+surveys, and narrow stylistic variation (Abdulhai et al., arXiv:2603.18161;
+Sourati et al., *Nature Human Behaviour*, 2026). Prefer edits that remove the
+flagged construction to rewrites of the whole passage, and keep the author's
+wording wherever the finding does not require changing it.
+
+For commit messages, pull-request descriptions, code-review replies and
+agent reports, use the technical register profile, which turns off the
+spelling advisory, rate-gates `robust`, and flags `gated on` jargon:
+
+```bash
+python3 -m ai_tell_checker path/to/report.md --profile technical-agent
+```
 
 Use the JSON interface for automation:
 

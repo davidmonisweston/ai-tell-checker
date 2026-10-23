@@ -27,32 +27,44 @@ TIER3_PHRASE_REPEAT_MIN = 2       # same tier-3 phrase repeated this many times
 TIER3_PHRASE_CLUSTER_MIN = 3      # distinct tier-3 phrases anywhere in the piece
 TIER2_CLUSTER_MIN = 2             # distinct tier-2 words in one paragraph
 RULE_OF_THREE_PER1K_MAX = 1.0     # triads are fine occasionally; flag only if they recur
-TTR_MIN = 0.40                    # below this on 200+ words is worth a second look
+# A repetition check, not an AI tell: model text is MORE lexically diverse than
+# human text in every 2026 comparison (Shan et al., arXiv:2608.27855; Graphite
+# parallel corpus, MAINTENANCE.md section 12). 0.33 is the 5th percentile of
+# clean pre-2022 human web articles; 0.40 flagged 18% of them.
+TTR_MIN = 0.33                    # below this on 200+ words is worth a second look
 TTR_MIN_WORDS = 200
 
-# --- Register/rhythm floors (The Economist, July 2026) ----------------------
-# Calibrated against ~1,100 words of the study's own human prose, which scores:
-# sentence-length CV 0.61, 20% short sentences, 48.9 commas/1k, 1.8 semicolons/1k,
-# 11.6 parens/1k, 16.4% long words, 3.1% Latinate. Every threshold below sits a
-# wide margin the AI side of that sample, because it is a SINGLE human text and
-# register varies hugely by genre — a policy paper is Latinate for honest
-# reasons. All of these are advisory (P2), and an author-calibrated
-# A profile-compatible object should override them with the writer's own corpus
-# values, which is what that package exists for.
-SENT_CV_MIN = 0.35                # sd/mean of sentence length (human sample 0.61)
+# --- Register/rhythm floors -------------------------------------------------
+# First set from ~1,100 words of The Economist's human prose (July 2026). Re-
+# calibrated 2026-10-23 on 2,203 clean pre-2022 human web articles from
+# Graphite's parallel corpus, the subset whose lines end in sentence
+# punctuation and do not repeat (MAINTENANCE.md section 12). Each cap or floor
+# is now about the 5th or 95th human percentile, so it flags roughly one human
+# article in twenty. Medians there match the Economist sample (16.6% long
+# words, 2.5% Latinate, 49 commas/1k). Web articles are not policy prose,
+# which is Latinate for honest reasons, so all of these stay advisory (P2) and
+# a profile should override them with the writer's own corpus values.
+SENT_CV_MIN = 0.33                # sd/mean of sentence length (human p5 0.333, p50 0.53)
 SENT_VARIATION_MIN_SENTS = 10     # floor before rhythm checks mean anything
-SHORT_SENT_FRAC_MIN = 0.08        # share of sentences under 12 words (human 0.20)
+SHORT_SENT_FRAC_MIN = 0.05        # share of sentences under 12 words (human p5 0.053)
 REGISTER_MIN_WORDS = 250          # floor for all density-based register checks
-COMMA_PER1K_MIN = 30.0            # human sample 48.9/1k
-PAREN_PER1K_MIN = 3.0             # human sample 11.6/1k
+# Punctuation scarcity. The comma signal was dropped on 2026-10-23: current
+# models use more commas than humans, not fewer (median per 1k: Opus 5.5 63,
+# GPT-5.6 Sol 63, human 49), so The Economist's "fewer commas" finding no
+# longer holds. Semicolons and brackets are still scarcer in model text, but
+# many human articles have neither, so the check waits for a longer text.
+PUNCT_SCARCITY_MIN_WORDS = 600    # fires on 13% of clean human articles, 35-55% of current models
 PUNCT_SCARCITY_SIGNAL_MIN = 2     # distinct scarcity signals before flagging
 QUOTE_MIN_WORDS = 400             # "they do not quote experts" — long pieces only
-LONG_WORD_PCT_MAX = 0.22          # words of 8+ letters (human sample 0.164)
-LATINATE_PCT_MAX = 0.055          # Latinate/nominalised endings (human sample 0.031)
-EMDASH_PER1K_DEFAULT_MAX = 1.0    # cap on CLOSED em-dashes (word—word); total gets 2×
+LONG_WORD_PCT_MAX = 0.27          # words of 8+ letters (human p95 0.273, p50 0.166)
+LATINATE_PCT_MAX = 0.065          # Latinate/nominalised endings (human p95 0.065, p50 0.025)
+EMDASH_PER1K_DEFAULT_MAX = 1.0    # suggested profile cap on CLOSED em-dashes; total gets 2×
 EMDASH_MIN_WORDS = 200            # punctuation rates are noise on short passages
 ANAPHORA_RUN_MIN = 3              # consecutive sentences opening on the same word
-SENTENCE_ECHO_NGRAM = 4           # shared word-run that makes two sentences an echo
+# 6 since 2026-10-23: a 4-word run fired on 28% of clean human web articles,
+# mostly topical repetition ("downstream from the spill"), and on 1-5% of
+# current model articles. A sentence frame shares a longer run.
+SENTENCE_ECHO_NGRAM = 6           # shared word-run that makes two sentences an echo
 SENTENCE_ECHO_RUN_MIN = 2         # consecutive sentences sharing it
 SENTENCE_ECHO_MIN_WORDS = 4       # sentences shorter than this are not skeletons
 QUESTION_CHAIN_RUN_MIN = 3        # consecutive question sentences before advisory
@@ -229,6 +241,12 @@ STRUCTURAL_P2 = {
     "uncontracted negated definition (\"is not simply X; it is a Y\")",
     "\"feels less like X and more like Y\" reframing",
     "bare importance flag (\"This matters because\")",
+    # Graphite "AI Tells: Opus 5.5 Update" batch, 2026-10-23.
+    "\"is more than a X; it is a Y\" reframing",
+    "\"adds another layer of\" abstraction",
+    # Demoted 2026-10-23: commoner in human articles than in any current
+    # model's in the Graphite corpus. See rules.py.
+    "\"when it comes to\"",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -479,6 +497,10 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
     latinate = sum(bool(rules.LATINATE_SUFFIX.match(w)) for w in words)
     paragraphs = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
     para_lens = [len(re.findall(r"[A-Za-z']+", p)) for p in paragraphs] or [0]
+    content = sum(w.lower() not in rules.FUNCTION_WORDS for w in words)
+    flat = re.sub(r"\s+", " ", t)
+    rel_that = len(rules.RELATIVE_THAT.findall(flat))
+    rel_bare = len(rules.RELATIVE_BARE.findall(flat))
     return dict(
         words=nw, sentences=ns, paragraphs=len(paragraphs),
         sent_mean=sent_mean,
@@ -499,6 +521,14 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
         hedges=hed, boosters=boo, ttr=ttr,
         para_len_mean=statistics.mean(para_lens) if para_lens else 0.0,
         para_len_sd=statistics.pstdev(para_lens) if len(para_lens) > 1 else 0.0,
+        # Calibration-only measures, added 2026-10-23 (rules.py, "Processing-
+        # cost measures"). No finding reads them; see MAINTENANCE.md section 11.
+        lexical_density=content / nw if nw else 0.0,
+        relative_that=rel_that, relative_bare=rel_bare,
+        reduced_relative_share=(rel_bare / (rel_bare + rel_that)
+                                if rel_bare + rel_that else 0.0),
+        hyphen_stack_per1k=per1k(len(rules.HYPHEN_STACK.findall(flat))),
+        animate_verb_per1k=per1k(len(rules.ANIMATE_VERB_INANIMATE_SUBJECT.findall(t))),
     )
 
 
@@ -576,6 +606,7 @@ _BLOCK_BOUNDED = {
     "uncontracted negated definition (\"is not simply X; it is a Y\")",
     "\"feels less like X and more like Y\" reframing",
     "bare importance flag (\"This matters because\")",
+    "\"is more than a X; it is a Y\" reframing",
 }
 
 # STRUCTURAL labels whose match is suppressed when concrete evidence shares the
@@ -584,6 +615,7 @@ _SUPPRESSIBLE = {
     "evidence-strength claim (show, don't tell)",
     "imputed-intent overclaim",
     "bare importance flag (\"This matters because\")",
+    "\"is more than a X; it is a Y\" reframing",
 }
 
 
@@ -747,12 +779,13 @@ def scan_tier1(text: str, nwords: int, allow=None, soft=None, soft_rate_max=0.6)
         matches = list(re.finditer(pat, flat, re.I))
         if not matches:
             continue
+        sev = "P2" if label in rules.TIER1_ADVISORY else "P1"
         if label in soft:
             rate = 1000 * len(matches) / max(1, nwords)
             if rate > soft_rate_max:
-                out.append(Finding("P1", "tier1-soft", label, f"×{len(matches)} (rate {rate:.2f}/1k)"))
+                out.append(Finding(sev, "tier1-soft", label, f"×{len(matches)} (rate {rate:.2f}/1k)"))
         else:
-            out.append(Finding("P1", "tier1", label, _snippet(flat, matches[0])))
+            out.append(Finding(sev, "tier1", label, _snippet(flat, matches[0])))
     return out
 
 
@@ -880,12 +913,23 @@ def _paragraph_sentences(text: str):
 
 
 def _content_grams(sentence: str, n: int) -> set:
-    """Word n-grams of a sentence, dropping those made only of function words."""
-    words = re.findall(r"[a-z0-9'’-]+", sentence.lower())
+    """Word n-grams of a sentence, dropping those made only of function words
+    and those whose content words are all part of a capitalised name.
+
+    The name guard was added 2026-10-23 after the Graphite corpus audit
+    (MAINTENANCE.md section 12): "The Addiction Medicine Dual Diagnosis Clinic
+    opened in 2019. Patients at the Addiction Medicine Dual Diagnosis Clinic
+    wait two weeks" repeats a name, not a sentence frame. A capitalised word
+    counts as part of a name unless it opens the sentence on its own."""
+    tokens = re.findall(r"[A-Za-z0-9'’-]+", sentence)
+    words = [t.lower() for t in tokens]
+    named = [t[:1].isupper() and (i > 0 or (len(tokens) > 1 and tokens[1][:1].isupper()))
+             for i, t in enumerate(tokens)]
     out = set()
     for i in range(len(words) - n + 1):
         gram = words[i:i + n]
-        if any(w not in ECHO_FUNCTION_WORDS for w in gram):
+        content = [k for k in range(i, i + n) if words[k] not in ECHO_FUNCTION_WORDS]
+        if content and not all(named[k] for k in content):
             out.add(" ".join(gram))
     return out
 
@@ -1251,23 +1295,24 @@ def scan_sentence_rhythm(m: dict) -> list:
 
 def scan_punctuation_scarcity(m: dict, raw_text: str) -> list:
     """Punctuation *scarcity* (P2) — the one signal that runs opposite to every
-    other rule here, which all flag excess. The same study: LLMs "are very
-    Joycean about it: they use fewer commas and semicolons than humans (and
-    hardly any parentheses)… in part because they do not quote experts."
+    other rule here, which all flag excess. The Economist (July 2026): LLMs
+    "are very Joycean about it: they use fewer commas and semicolons than
+    humans (and hardly any parentheses)… in part because they do not quote
+    experts." The comma half no longer holds for current models (see the
+    constants above), so the signals are no semicolons, no brackets, and
+    nobody quoted.
 
     Cluster-gated at PUNCT_SCARCITY_SIGNAL_MIN, because any one of these is a
     legitimate style — plenty of good writers never reach for a semicolon. The
     quote count runs on the RAW text, since strip_escaped masks long quoted
     spans before anything else sees them."""
-    if m["words"] < REGISTER_MIN_WORDS:
+    if m["words"] < PUNCT_SCARCITY_MIN_WORDS:
         return []
     signals = []
-    if m["comma_per1k"] < COMMA_PER1K_MIN:
-        signals.append(f"commas {m['comma_per1k']}/1k (floor {COMMA_PER1K_MIN})")
     if m["semicolon_per1k"] == 0:
         signals.append("no semicolons")
-    if m["paren_per1k"] < PAREN_PER1K_MIN:
-        signals.append(f"parentheses {m['paren_per1k']}/1k (floor {PAREN_PER1K_MIN})")
+    if m["paren_per1k"] == 0:
+        signals.append("no parentheses")
     if m["words"] >= QUOTE_MIN_WORDS and not re.search(r"[\"“”]", raw_text):
         signals.append("nobody quoted")
     if len(signals) >= PUNCT_SCARCITY_SIGNAL_MIN:
@@ -1434,12 +1479,19 @@ def run(text: str, profile=None, quick: bool = False):
     findings += scan_review_limit_contradictions(scan_text)  # P1: paragraph-level evidence gate
     findings += scan_sentence_clusters(scan_text)   # P1: runs in quick mode too
 
-    # Em-dash frequency is model-, genre-, and house-style-dependent. It is an
-    # advisory cadence observation only, never an authorship verdict or failing
-    # gate. Do not calculate a rate on short passages, where one mark creates an
-    # absurd per-1k result. A Profile may still supply an author-specific cap.
-    emdash_max = profile.emdash_per1k_max if profile else EMDASH_PER1K_DEFAULT_MAX
-    if m["words"] >= EMDASH_MIN_WORDS and m["emdash_closed_per1k"] > emdash_max:
+    # Em-dash frequency runs only when a profile supplies a cap. It was removed
+    # from the default ruleset on 2026-10-23: the last model family it
+    # described, Claude, stopped overusing the mark (Opus 5.5 writes 0.02 per
+    # 1,000 words in Graphite's parallel corpus, against 1.31 for the pre-2022
+    # human articles on the same topics), so a default cap now mostly flags
+    # human writers: 12.6% of clean human articles against 0.0% of Opus 5.5's. An author or
+    # house-style cap remains useful, and short passages are never rated, since
+    # one mark in a short paragraph creates an absurd per-1k figure. See
+    # MAINTENANCE.md sections 1 and 12.
+    emdash_max = getattr(profile, "emdash_per1k_max", None) if profile else None
+    if emdash_max is None:
+        pass
+    elif m["words"] >= EMDASH_MIN_WORDS and m["emdash_closed_per1k"] > emdash_max:
         findings.append(Finding("P2", "structural", "em-dash frequency (closed, word—word)",
                                  f"{m['emdash_closed_per1k']}/1k (cap {emdash_max}/1k)"))
     elif m["words"] >= EMDASH_MIN_WORDS and m["emdash_per1k"] > 2 * emdash_max:
@@ -1487,6 +1539,12 @@ def run(text: str, profile=None, quick: bool = False):
             mo = re.search(pat, flat_scan_text, re.I | re.S)
             if mo:
                 findings.append(Finding("P1", "profile-hard-tell", label, _snippet(flat_scan_text, mo)))
+        # Register-specific advisories (P2), such as the agent-jargon patterns
+        # of the technical-agent profile. Never gate-failing.
+        for pat, label in getattr(profile, "advisory_patterns", lambda: [])():
+            mo = re.search(pat, flat_scan_text, re.I | re.S)
+            if mo:
+                findings.append(Finding("P2", "profile-advisory", label, _snippet(flat_scan_text, mo)))
 
     # Public contract: quick mode returns gate-level findings only. Some shared
     # scanners calculate mixed severities, so enforce the contract once at the

@@ -17,6 +17,8 @@ Ground truth and boundaries
 - If a needed fact is absent, mark the gap plainly or ask for it; do not bridge
   it with “research suggests”, “experts agree”, or plausible filler.
 - Separate reported fact, inference, recommendation, and uncertainty.
+- Keep the position the author or the material takes. Do not soften a stated
+  conclusion into a neutral survey, or add balance the sources do not contain.
 
 Substance and structure
 - Lead with the conclusion, decision, or useful fact—not an announcement that
@@ -34,8 +36,17 @@ Style
 - Match these voice samples: [paste representative human passages or describe
   the house style]. Preserve their level of formality, regional spelling, and
   punctuation conventions.
-- Prefer the shortest wording that retains the intended meaning and useful
-  nuance. Use technical terms when they are the accurate terms.
+- Prefer the shortest wording that a reader can follow at first reading and
+  that keeps the intended meaning and useful nuance. Wording that saves words
+  by making the reader work harder is not concise: keep optional words such
+  as "that" where they show the structure ("the cases that the panel
+  reviewed"), unpack a chain of three or more nouns into a phrase with a verb
+  or preposition, and do not turn a noun into a verb ("calendar it") or coin a
+  compound to save a clause. Use technical terms when they are the accurate
+  terms.
+- Give a verb that needs a mind or a body (wants, knows, promises, forgets,
+  eats) a subject that can do it, unless the usage is established in the
+  register ("the Act provides", "the function returns").
 - Avoid canned transitions, throat-clearing, self-congratulation, and commentary
   about how clear, honest, nuanced, robust, or important the writing is. Show
   the evidence or distinction instead.
@@ -104,9 +115,11 @@ Silent revision pass before answering
 9. Replace agentless interpretations such as `which reads as the mechanism
    working` with the observed result and a calibrated inference. Do not treat
    agreement with the document's own wording as evidence.
-10. Check that no edit has changed the requested claim, degree of certainty, or
-   scope.
-11. Read for cadence, but revise only when the prose is genuinely awkward.
+10. Check that no edit has changed the requested claim, degree of certainty,
+   scope, or the position taken.
+11. Read each sentence once, at reading speed. If you had to go back to find
+   the subject, the verb or what a noun chain modifies, rewrite it.
+12. Read for cadence, but revise only when the prose is genuinely awkward.
 ```
 
 ## Recommended use
