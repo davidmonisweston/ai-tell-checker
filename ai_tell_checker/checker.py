@@ -497,7 +497,10 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
     latinate = sum(bool(rules.LATINATE_SUFFIX.match(w)) for w in words)
     paragraphs = [p for p in re.split(r"\n\s*\n", text) if p.strip()]
     para_lens = [len(re.findall(r"[A-Za-z']+", p)) for p in paragraphs] or [0]
-    content = sum(w.lower() not in rules.FUNCTION_WORDS for w in words)
+    # Curly apostrophes would split "don’t" into two words; normalise them for
+    # the density count so a quote-style edit does not move it.
+    density_words = re.findall(r"[A-Za-z][A-Za-z'\-]*", t.replace("\u2019", "'"))
+    content = sum(w.lower() not in rules.FUNCTION_WORDS for w in density_words)
     flat = re.sub(r"\s+", " ", t)
     rel_that = len(rules.RELATIVE_THAT.findall(flat))
     rel_bare = len(rules.RELATIVE_BARE.findall(flat))
@@ -523,7 +526,8 @@ def metrics(text: str, hedges=None, boosters=None) -> dict:
         para_len_sd=statistics.pstdev(para_lens) if len(para_lens) > 1 else 0.0,
         # Calibration-only measures, added 2026-10-23 (rules.py, "Processing-
         # cost measures"). No finding reads them; see MAINTENANCE.md section 11.
-        lexical_density=content / nw if nw else 0.0,
+        lexical_density=content / len(density_words) if density_words else 0.0,
+        semicolons=t.count(";"), parens=t.count("("),
         relative_that=rel_that, relative_bare=rel_bare,
         reduced_relative_share=(rel_bare / (rel_bare + rel_that)
                                 if rel_bare + rel_that else 0.0),
@@ -616,6 +620,7 @@ _SUPPRESSIBLE = {
     "imputed-intent overclaim",
     "bare importance flag (\"This matters because\")",
     "\"is more than a X; it is a Y\" reframing",
+    "\"adds another layer of\" abstraction",
 }
 
 
@@ -830,6 +835,9 @@ def scan_tier3(text: str, nwords: int) -> list:
 _NEGATED_DEFINITION = "uncontracted negated definition (\"is not simply X; it is a Y\")"
 _RESTATEMENT = next(p for p, lab in rules.STRUCTURAL
                     if lab == "cross-sentence antithesis restatement")
+_MORE_THAN = "\"is more than a X; it is a Y\" reframing"
+_TRAILING_DEMONSTRATIVE = next(p for p, lab in rules.STRUCTURAL
+                               if lab.startswith("trailing demonstrative summary"))
 
 
 def scan_structural(text: str, nwords: int) -> list:
@@ -848,6 +856,12 @@ def scan_structural(text: str, nwords: int) -> list:
             matches = [m for m in matches
                        if not re.search(_RESTATEMENT, _sentence_around(haystack, m.start(), m.end())
                                         + haystack[m.end():m.end() + 120], re.I)]
+        if label == _MORE_THAN:
+            # "The plan is more than a list; it is the strategy." is already the
+            # P1 trailing-demonstrative shape; report the sentence once.
+            matches = [m for m in matches
+                       if not re.search(_TRAILING_DEMONSTRATIVE,
+                                        _sentence_around(haystack, m.start(), m.end()), re.I)]
         if label in _SUPPRESSIBLE:
             matches = [m for m in matches
                        if not has_concrete_evidence(_sentence_around(haystack, m.start(), m.end()))]
@@ -1278,7 +1292,9 @@ def scan_sentence_rhythm(m: dict) -> list:
     Two independent signals, both scale-free so a naturally long-sentence writer
     is not penalised for being one: the coefficient of variation (sd/mean), and
     the share of sentences under 12 words. A human sample of the study's own
-    prose scores 0.61 and 0.20; the floors here are 0.35 and 0.08."""
+    prose scores 0.61 and 0.20; the floors, recalibrated on 2026-10-23 to the
+    5th percentile of clean human web articles, are SENT_CV_MIN and
+    SHORT_SENT_FRAC_MIN."""
     out = []
     if m["sentences"] < SENT_VARIATION_MIN_SENTS:
         return out
@@ -1309,9 +1325,11 @@ def scan_punctuation_scarcity(m: dict, raw_text: str) -> list:
     if m["words"] < PUNCT_SCARCITY_MIN_WORDS:
         return []
     signals = []
-    if m["semicolon_per1k"] == 0:
+    # Raw counts, not the rounded per-1k rates: one semicolon in 24,000 words
+    # rounds to 0.0/1k but is not "no semicolons".
+    if m["semicolons"] == 0:
         signals.append("no semicolons")
-    if m["paren_per1k"] == 0:
+    if m["parens"] == 0:
         signals.append("no parentheses")
     if m["words"] >= QUOTE_MIN_WORDS and not re.search(r"[\"“”]", raw_text):
         signals.append("nobody quoted")

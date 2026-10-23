@@ -109,8 +109,15 @@ def main(argv=None):
     target, reference = _expand(args.target), _expand(args.reference)
     if not target or not reference:
         ap.error("both --target and --reference need at least one .md or .txt file")
-    sizes = tuple(int(n) for n in args.ngram.split(","))
-    rows = compare(read(target), read(reference), sizes=sizes,
+    try:
+        sizes = tuple(int(n) for n in args.ngram.split(","))
+    except ValueError:
+        ap.error(f"--ngram must be comma-separated integers, got {args.ngram!r}")
+    try:
+        target_texts, reference_texts = read(target), read(reference)
+    except OSError as exc:
+        ap.error(str(exc))
+    rows = compare(target_texts, reference_texts, sizes=sizes,
                    min_count=args.min_count, min_docs=args.min_docs,
                    min_ratio=args.min_ratio, top=args.top)
     if args.json:

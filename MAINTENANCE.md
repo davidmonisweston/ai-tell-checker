@@ -700,7 +700,9 @@ The default ruleset was run over the Graphite corpus: 3,000 random topics,
 then all 2,164 topics whose human article passed a cleanliness filter (lines
 end in sentence punctuation, no repeated lines). About 78% of human articles
 are scraped pages with navigation and repeated headlines, so the clean subset
-is the one quoted here. Per-1,000-word rates are over all 9,974 topics.
+is the one quoted here. Per-1,000-word rates are over all 9,974 topics. The
+figures were measured before the review fixes at the end of this section,
+which only narrowed P2 rules and so cannot raise any gate rate.
 
 1. **The gate does not separate human from current-model writing, and was
    never meant to.** Before this change, 47.0% of clean human articles failed
@@ -750,8 +752,10 @@ is the one quoted here. Per-1,000-word rates are over all 9,974 topics.
 ### Other changes in the same update
 
 - **Technical-agent profile** (`--profile technical-agent`, `profiles.py`):
-  spelling advisory off, "robust" rate-gated, "gated on" at P2. "X-gated" was
-  withdrawn before implementation ("voltage-gated", clock gating).
+  spelling advisory off, "robust" allowed, "gated on" at P2. "X-gated" was
+  withdrawn before implementation ("voltage-gated", clock gating). Rate-gating
+  "robust" was the first attempt; review showed the 0.6-per-1,000 soft gate
+  still fails a 40-word commit message on one use.
 - **Provenance table** (`provenance.py`) keyed by `rule_id`, with source,
   models, date observed and review date. 105 of 202 rules had recorded
   evidence when it was added; the rest show as undocumented.
@@ -780,3 +784,38 @@ is the one quoted here. Per-1,000-word rates are over all 9,974 topics.
   all three deserve the section 7 treatment.
 - The audit scripts lived outside the repository. If this is repeated, add a
   small, data-free harness under `tools/`.
+- A numbered list marker ("1. Why timing matters") counts as concrete evidence
+  for the suppressible rules, so it silences them. Stripping the marker before
+  the evidence check would change several older rules; not done here.
+- The older P1 trailing-demonstrative rule fails "The bridge was more than a
+  crossing; it was the only route to the hospital", a good sentence. Found by
+  the review below; it predates this update and needs its own negatives.
+
+### What the second review found
+
+A second agent attacked the batch after it was written, as sections 7 and 8
+require, and reproduced eleven defects; none failed a human draft at P1 under
+the default ruleset. All were fixed with regression tests in
+`tests/test_research_2026.py` (`TestAdversarialReview`):
+
+- The "Why X matters" arm fired on subject clauses ("Why consent matters to
+  the analysis is disputed") and on the noun ("Why procedural matters now
+  dominate the docket"), and missed list items and "Here's why the vote
+  matters to us all."
+- "is more than a X" missed the past tense, let "a pound a day" and "a
+  fortnight at sea" through, accepted "They are …" after a full stop, and
+  double-flagged a P1 trailing-demonstrative sentence.
+- "adds another layer of interest" is finance; the rule also lacked
+  evidence suppression.
+- In the technical-agent profile, rate-gating "robust" still failed a short
+  commit message at P1 (now allowed outright), and "gated on" fired on
+  "ligand-gated" and on clock edges.
+- The hyphen-stack metric backtracked quadratically on long hyphen chains
+  (0.87s on one 15,000-character token); it is now linear.
+- Smaller: punctuation scarcity read rounded rates (one semicolon in 24,000
+  words read as none), lexical density split curly-apostrophe contractions,
+  and the miner raised tracebacks on a missing file or a malformed `--ngram`.
+
+Accepted, not fixed: a six-word echo run misses short frame echoes ("The real
+question is who decides. The real question is who pays."), and the name guard
+hides echoes between Title Case or all-caps sentences.

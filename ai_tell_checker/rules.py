@@ -1273,16 +1273,21 @@ STRUCTURAL = [
     # Widened 2026-10-23 (Graphite, Opus 5.5 update: "this matters" 116x,
     # "why _ matters" 92x) to the headline form "Why governance matters" and
     # "here's why <noun phrase> matters". The headline arm needs a heading or
-    # sentence start and refuses a question ("Why does the order matter?") and
-    # a subject clause ("Why timing matters is the subject of Part III").
+    # sentence start (a heading or list marker may precede it) and refuses a
+    # question ("Why does the order matter?"), a subject clause ("Why timing
+    # matters is the subject of Part III", "Why consent matters to the
+    # analysis is disputed") and the noun ("Why procedural matters now
+    # dominate the docket"). Guards widened after adversarial review.
     (r"(?:^|[.!?:][^\S\n]+)(?:this|that|it)[^\S\n]+matters[^\S\n]+because\b"
      r"|\bhere(?:['\u2019]?s|[^\S\n]+is)[^\S\n]+why[^\S\n]+"
-     r"(?:[\w'\u2019-]+[^\S\n]+){1,4}?matters[^\S\n]*[:.!]"
+     r"(?:[\w'\u2019-]+[^\S\n]+){1,4}?matters"
+     r"(?:[^\S\n]+(?:to|for)[^\S\n]+[^.!?:\n]{1,40}?)?[^\S\n]*[:.!]"
      r"|\bwhy[^\S\n]+does[^\S\n]+(?:this|that|it)[^\S\n]+matter\?"
-     r"|(?:^|[.!?:][^\S\n]+)(?:#{1,6}[^\S\n]+)?why[^\S\n]+"
+     r"|(?:^|[.!?:][^\S\n]+)(?:(?:#{1,6}|[-*+]|\d+[.)])[^\S\n]+)?why[^\S\n]+"
      r"(?!(?:does|do|did|is|are|was|were|should|would|could|it|this|that)\b)"
      r"(?:[\w'\u2019-]+[^\S\n]+){1,4}?matters?"
-     r"(?=[^\S\n]*(?:[.:!]|\n|$)|[^\S\n]+(?:for|to|in|now|more|most)\b)",
+     r"(?=[^\S\n]*(?:[.:!]|\n|$)|[^\S\n]+(?:for|to|more|most)\b)"
+     r"(?![^.!?:\n]{0,80}?\b(?:is|are|was|were|remains?|remained)\b)",
      "bare importance flag (\"This matters because\")"),
     # "X is more than a Y; it is a Z" (Graphite, Opus 5.5 update: "is more
     # than a _ it" 98x against pre-2022 human articles). The sibling of the
@@ -1295,13 +1300,17 @@ STRUCTURAL = [
     # obligation" is a writer's choice, at the same accepted cost as the
     # negated definition. Added 2026-10-23; see MAINTENANCE.md section 12.
     (r"\b(?:is|are|was|were)[^\S\n]+more[^\S\n]+than[^\S\n]+an?[^\S\n]+"
-     r"(?!(?:mile|kilometre|kilometer|metre|meter|yard|foot|inch|second|minute|"
-     r"hour|day|week|month|year|decade|century|third|half|quarter|fifth|tenth|"
-     r"dozen|hundred|thousand|million|billion|percent|fraction|handful|little|"
-     r"bit|few)s?\b)"
+     r"(?!(?:mile|kilometre|kilometer|metre|meter|yard|foot|inch|acre|hectare|"
+     r"litre|liter|gallon|pint|gram|kilo|kilogram|tonne|ton|pound|penny|euro|"
+     r"dollar|second|minute|hour|day|week|fortnight|month|year|decade|century|"
+     r"third|half|quarter|fifth|tenth|dozen|hundred|thousand|million|billion|"
+     r"percent|fraction|handful|little|bit|few)s?\b)"
      r"[a-z][\w-]*(?:[^\S\n]+(?:of[^\S\n]+)?[a-z][\w-]*){0,3}?"
-     r"[^\S\n]*(?:[,;\u2013\u2014]|[.!?])[^\S\n]*(?:it|this|they)"
-     r"(?:[^\S\n]+(?:is|are)|['\u2019](?:s|re))[^\S\n]+(?:an?|the)[^\S\n]",
+     # Across a full stop only "It"/"This" restates the subject; "They are a
+     # majority now" after "The vote was more than a gesture." does not.
+     r"(?:[^\S\n]*[,;\u2013\u2014][^\S\n]*(?:it|this|they)"
+     r"|[^\S\n]*[.!?][^\S\n]*(?:it|this))"
+     r"(?:[^\S\n]+(?:is|are|was|were)|['\u2019](?:s|re))[^\S\n]+(?:an?|the)[^\S\n]",
      "\"is more than a X; it is a Y\" reframing"),
     # "adds another layer of complexity/meaning/nuance" (Graphite, Opus 5.5
     # update: "adds another layer" 27x). Only the abstract objects fire, so a
@@ -1310,8 +1319,10 @@ STRUCTURAL = [
     # reporting") are left alone. Added 2026-10-23.
     (r"\badd(?:s|ed|ing)?[^\S\n]+(?:yet[^\S\n]+)?(?:another|an[^\S\n]+extra|"
      r"a[^\S\n]+(?:new|further|deeper|richer))[^\S\n]+layers?[^\S\n]+of[^\S\n]+"
+     # "interest" is absent: "adds an extra layer of interest on late
+     # payments" is finance.
      r"(?:\w+[^\S\n]+)?(?:complexity|nuance|meaning|depth|richness|intrigue|"
-     r"significance|interest|mystery|texture|emotion|authenticity|"
+     r"significance|mystery|texture|emotion|authenticity|"
      r"sophistication|charm|excitement|fun|poignancy|resonance)\b",
      "\"adds another layer of\" abstraction"),
     # A colon opening onto three or more comma-separated items — the commonest
@@ -1407,7 +1418,7 @@ RELATIVE_BARE = re.compile(_REL_HEAD + _REL_SUBJ + _REL_VERB, re.I)
 # proxy for the paper's stacked nouns (three or more nouns in a modifier
 # chain), which this file cannot see without part-of-speech tags.
 HYPHEN_STACK = re.compile(
-    r"\b[a-z]+(?:-[a-z]+)+\s+(?!(?:and|or|but|the|a|an|of|to|in|on|for|with|is|"
+    r"(?<![\w-])[a-z]+(?:-[a-z]+)+\s+(?!(?:and|or|but|the|a|an|of|to|in|on|for|with|is|"
     r"are|was|were|be|been|that|which|who|it|as|at|by|from)\b)[a-z]{3,}(?<!ly)"
     r"\s+(?!(?:and|or|but|the|a|an|of|to|in|on|for|with|is|are|was|were|be|"
     r"been|that|which|who|it|as|at|by|from)\b)[a-z]{3,}(?<!ly)(?<!ing)(?<!ed)\b")

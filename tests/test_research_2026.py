@@ -220,8 +220,9 @@ class TestTechnicalAgentProfile(unittest.TestCase):
         self.assertTrue(fires(text, "US spelling"))
         self.assertFalse(fires(text, "US spelling", TECHNICAL_AGENT))
 
-    def test_robust_is_rate_gated(self):
-        text = "The retry loop is robust to transient network errors. " + "word " * 2000
+    def test_robust_is_allowed_even_in_a_short_commit_message(self):
+        text = ("Retry 503s with backoff so the client is robust to transient "
+                "upstream failures during deploys.")
         self.assertTrue(fires(text, "robust"))
         self.assertFalse(fires(text, "robust", TECHNICAL_AGENT))
 
@@ -239,6 +240,84 @@ class TestTechnicalAgentProfile(unittest.TestCase):
                                 for f in report["findings"]))
         finally:
             os.unlink(fh.name)
+
+
+class TestAdversarialReview(unittest.TestCase):
+    """Defects reproduced by the second-model review of this batch."""
+
+    def test_importance_flag_refuses_subject_clauses_and_the_noun(self):
+        for text in ("Why consent matters to the analysis is disputed by the parties.",
+                     "The panel considered why. Why none of it matters to the "
+                     "claimant is set out below.",
+                     "Why procedural matters now dominate the docket remains unexplained.",
+                     "Why procedural matters in the county court take longer is unclear."):
+            self.assertFalse(fires(text, "bare importance flag"), text)
+
+    def test_importance_flag_reaches_list_items_and_trailing_phrases(self):
+        # "1. Why timing matters" stays silent: the list number counts as
+        # concrete evidence for the suppressible rules (MAINTENANCE.md 12).
+        for text in ("- Why consent matters\n- Why timing matters",
+                     "* Why timing matters",
+                     "Here's why the vote matters to us all."):
+            self.assertTrue(fires(text, "bare importance flag"), text)
+
+    def test_more_than_a_takes_the_past_tense(self):
+        for text in ("The bridge was more than a crossing; it was a lifeline for the valley.",
+                     "The process was more than a formality — it was the trial itself."):
+            self.assertTrue(fires(text, "is more than a X"), text)
+
+    def test_more_than_a_quantities_and_new_subjects(self):
+        for text in ("The charge is more than a pound a day; it is a significant cost.",
+                     "The voyage is more than a fortnight at sea; it is a long passage.",
+                     "The vote was more than a gesture. They are a majority now."):
+            self.assertFalse(fires(text, "is more than a X"), text)
+
+    def test_more_than_a_does_not_double_flag_trailing_demonstrative(self):
+        self.assertFalse(fires("The plan is more than a list; it is the strategy.",
+                               "is more than a X"))
+
+    def test_layer_of_interest_is_finance(self):
+        for text in ("The new regime adds an extra layer of interest on late payments.",
+                     "Compounding adds a further layer of interest to the debt each month.",
+                     "It adds another layer of complexity to the tax system, as the "
+                     "OBR noted in 2024."):
+            self.assertFalse(fires(text, "adds another layer of"), text)
+
+    def test_gated_on_hyphen_and_clock_edge(self):
+        for text in ("The channel is ligand-gated on binding of acetylcholine.",
+                     "The signal is gated on the rising edge of the clock."):
+            self.assertFalse(fires(text, "gated", TECHNICAL_AGENT), text)
+
+    def test_hyphen_chain_is_linear(self):
+        import time
+        text = "The " + "-".join(["ab"] * 5000) + " end."
+        start = time.perf_counter()
+        metrics(text)
+        self.assertLess(time.perf_counter() - start, 0.5)
+
+    def test_scarcity_counts_raw_marks(self):
+        text = ("The plan was approved and the work began in spring "
+                "and the team finished it before the summer break. ") * 1300
+        text += "One semicolon; one (bracket)."
+        self.assertFalse(fires(text, "sparse punctuation"))
+
+    def test_lexical_density_ignores_apostrophe_style(self):
+        a = metrics("We don’t think it’s what they’re after.")["lexical_density"]
+        b = metrics("We don't think it's what they're after.")["lexical_density"]
+        self.assertAlmostEqual(a, b)
+
+    def test_miner_reports_bad_arguments_cleanly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "a.md").write_text("text", encoding="utf-8")
+            for argv in (["--target", str(Path(tmp, "a.md")), "--reference",
+                          str(Path(tmp, "missing.md"))],
+                         ["--target", str(Path(tmp, "a.md")), "--reference",
+                          str(Path(tmp, "a.md")), "--ngram", "1,,2"]):
+                with self.assertRaises(SystemExit), redirect_stdout(io.StringIO()), \
+                        open(os.devnull, "w") as devnull:
+                    import contextlib
+                    with contextlib.redirect_stderr(devnull):
+                        mine.main(argv)
 
 
 class TestProvenance(unittest.TestCase):

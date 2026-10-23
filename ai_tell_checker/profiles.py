@@ -53,7 +53,9 @@ class Profile:
 # - US spellings are the norm in code-adjacent English ("color", "behavior",
 #   "program" are often identifiers), so the spelling advisory is off.
 # - "robust" is a term of art (robust estimator, robust to retries), so it is
-#   rate-gated rather than flagged on sight.
+#   allowed. Rate-gating it was tried first and did nothing useful: the soft
+#   gate is 0.6 uses per 1,000 words, so one "robust" in a 40-word commit
+#   message is 25 per 1,000 and still a P1.
 # - "gated on" is reported at P2. The negatives in tests/adversarial_corpus.py
 #   (OCTOBER_2026_CANDIDATES["gated.on"]) keep "voltage-gated", "gated
 #   community" and "gated behind SSO" silent. "load-bearing" is already a
@@ -64,10 +66,15 @@ class Profile:
 # compiler knows the type"), so it stays a metric rather than a rule.
 TECHNICAL_AGENT = Profile(
     name="technical-agent",
-    tier1_soft={"robust"},
+    tier1_allow={"robust"},
     us_spellings=[r"(?!)"],
     advisories=[
-        (r"\bgated[^\S\n]+on\b(?![^\S\n]+(?:and|off)\b)",
+        # Not after a hyphen ("ligand-gated on binding") and not on a clock
+        # edge ("gated on the rising edge"), which is electronics.
+        (r"(?<![\w-])gated[^\S\n]+on\b(?![^\S\n]+(?:and|off)\b)"
+         r"(?![^\S\n]+(?:the[^\S\n]+)?(?:rising|falling|leading|trailing|"
+         r"positive|negative)?[^\S\n]*(?:clock|edge)\b)"
+         r"(?![^\S\n]+the[^\S\n]+(?:rising|falling|leading|trailing)\b)",
          "agent jargon: \"gated on\" (say \"waits for\" or \"needs\")"),
     ],
 )

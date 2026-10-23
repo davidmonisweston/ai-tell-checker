@@ -924,10 +924,11 @@ verb, and give the verb a subject that can do it.
 ### Technical and agent writing (`--profile technical-agent`)
 Commit messages, pull-request descriptions, code-review replies and agent
 reports follow different conventions from policy prose. The built-in
-technical-agent profile turns off the US-spelling advisory, rate-gates
+technical-agent profile turns off the US-spelling advisory, allows
 "robust" (a term of art), and flags the coding-agent jargon "gated on" at P2
 ("Deployment is gated on CI" → "Deployment waits for CI"). "voltage-gated",
-"a gated community" and "gated behind single sign-on" do not fire.
+"ligand-gated on binding", "gated on the rising edge", "a gated community"
+and "gated behind single sign-on" do not fire.
 "byte-identical" is not flagged: it is the precise term.
 
 ### Stylometric signals

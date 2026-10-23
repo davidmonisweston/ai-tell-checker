@@ -123,7 +123,7 @@ wording wherever the finding does not require changing it.
 
 For commit messages, pull-request descriptions, code-review replies and
 agent reports, use the technical register profile, which turns off the
-spelling advisory, rate-gates `robust`, and flags `gated on` jargon:
+spelling advisory, allows `robust`, and flags `gated on` jargon:
 
 ```bash
 python3 -m ai_tell_checker path/to/report.md --profile technical-agent
