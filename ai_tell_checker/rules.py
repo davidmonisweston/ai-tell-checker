@@ -11,9 +11,11 @@ the same shape a Profile can override:
   substantive writing problems rather than machine fingerprints, so they are
   reported separately at P1.
 - TIER1: words that are fine in isolation but disproportionately common in
-  LLM output. Flagged on sight by default (P1, or P2 for the entries in
-  TIER1_ADVISORY); a Profile may move any of these to `soft` (rate-gated) or
-  `allow` (never flagged) if the author is verified to use them.
+  LLM output. Each occurrence is reported at P2; three or more distinct ones
+  in one sentence (excluding TIER1_ADVISORY) fail the gate at P1 as
+  `lexical.tier1.stack` (since 2026-11-04, MAINTENANCE.md section 13). A
+  Profile may move any of these to `soft` (rate-gated) or `allow` (never
+  flagged) if the author is verified to use them.
 - TIER2: legitimate words individually; flagged only when 2+ distinct TIER2
   words land in the same paragraph (P1).
 - TIER3_WORDS / TIER3_PHRASES: normal vocabulary, flagged only by density —
@@ -1331,6 +1333,81 @@ STRUCTURAL = [
     (r":\s+[^.!?;:\n]{2,40},\s+[^.!?;:\n]{2,40},\s+(?:and\s+|or\s+)?"
      r"[^.!?;:\n]{2,40}(?=[.!?\n])",
      "colon into a triple"),
+    # --- Ruling set v1, 2026-11-04 (MAINTENANCE.md section 13) -----------------
+    # One editor ruled 82 sentences blind to the checker. The four shapes
+    # below were ruled tells and the checker caught none of them for the right
+    # reason. All advisory: one editor's rulings are not P1 evidence, and each
+    # shape has a plain use somewhere in British prose.
+    #
+    # A physical object or place given speech or memory: "the soil remembers",
+    # "the bones tell a story", "the ground has talked back". The line is the
+    # verb: showing and recording verbs on evidence are conventional ("the
+    # pottery shows", "the inscription records") and are absent by design.
+    # The determiner and adjectives must be lower case, so proper names ("the
+    # Rolling Stones say") stay silent; passive and reduced-relative uses ("the
+    # land said to be cursed", "the stones remembered as the oldest") are
+    # excluded by the lookahead.
+    (r"(?:\b(?:the|these|those|this|that|its|their|our|his|her)\s+"
+     r"(?:(?-i:[a-z][\w-]*)\s+){0,2}"
+     r"(?-i:ground|soil|earth|land|landscape|hills?|mountains?|valleys?|"
+     r"stones?|rocks?|bones|skeletons?|skulls?|walls|ruins|remains|trowels?|"
+     r"spades?|dust|sand|sherds|potsherds|shards|pots|pottery|artefacts?|"
+     r"artifacts?|finds|layers|strata|mounds?|graves|tombs?)"
+     r"|(?:^|[.!?]\s+)(?-i:Hills|Mountains|Stones|Rocks|Bones|Walls|Ruins|"
+     r"Graves|Tombs|Skulls|Skeletons))\s+"
+     r"(?:(?:still|themselves|itself|alone|never|always|often|rarely|now|"
+     r"has|have|had)\s+)?"
+     r"(?:says?|said|speaks?|spoke(?:n)?|tells?|told|talks?|talked|whispers?|"
+     r"whispered|remembers?|remembered|recalls?|recalled|answers?|answered|"
+     r"testif(?:y|ies|ied)|sings?|sang|insists?|insisted|knows?|knew|"
+     r"cries|cried|shouts?|shouted|murmurs?|murmured)\b"
+     r"(?!\s+(?:to\s+(?:be|have)|as|for|by|apart)\b)",
+     "object that speaks (\"the soil remembers\")"),
+    # A second clause that repeats the first clause's subject as "it": "the
+    # theory is influential, and it has critics", "there is a slab, and it is
+    # enormous". The edit is a shared verb ("passed and now goes"), an
+    # appositive ("a phenomenon that frames"), or a new sentence. Dummy "it" is
+    # excluded: extraposition ("it is unclear whether", "it is likely that"),
+    # clefts ("it was not until"), weather and time ("it was raining", "it was
+    # late"), and "it took/takes". The checker also skips a sentence whose
+    # first clause has a personal subject ("We wrote to the council, and it
+    # replied"), where "it" cannot be the same subject.
+    (r",\s+and\s+it\s+"
+     r"(?!(?:is|was|seems|seemed|appears|appeared|remains|remained|becomes|became)"
+     r"\s+(?:not\s+)?(?:\w+\s+)?(?:that|whether|why|how|if|to|until|when|who|what)\b)"
+     r"(?!(?:is|was)\s+(?:still\s+)?(?:raining|snowing|late|early|dark|light|"
+     r"cold|hot|time|midnight|noon|dawn|dusk)\b)"
+     r"(?!(?:rained|snowed|takes|took|will\s+take|would\s+take)\b)"
+     r"(?:\w+n['’]t\s+|(?:also|now|still|then|soon|never|later|quickly|"
+     r"rarely|often)\s+)?[a-z]+\b",
+     "\", and it\" repeated subject"),
+    # Ideas given rivalry or a shared physical space: "two theories compete",
+    # "rival explanations vie", "the tradition and the critical reading share a
+    # place". Name who holds the ideas instead. "Competing" as an adjective,
+    # "agree", "share an assumption" and "frame" are ordinary and absent;
+    # "models" is absent because products compete.
+    (r"\b(?:answers|theor(?:y|ies)|explanations?|ideas?|views|accounts|"
+     r"readings?|interpretations?|hypothes[ie]s|narratives?|traditions?)\s+"
+     r"(?:(?:still|now|often|also|both|all)\s+)?"
+     r"(?:compete[sd]?|vie[sd]?|vying|jostle[sd]?|battle[sd]?|fights?|fought|"
+     r"wrestle[sd]?|"
+     r"share[sd]?\s+(?:a|the)\s+(?:place|stage|space|room|ground|field))\b",
+     "ideas that compete (\"two theories compete\")"),
+    # A correction split into short sentences: "It is not. It is a petition.",
+    # "This is not a funding problem. It is a leadership problem.", "Not
+    # exactly. It was a strike." The same contrast in one sentence ("not cheap,
+    # but quick") or across a semicolon was ruled fine. Subjects are pronouns
+    # only, so a factual pair with a noun subject ("The ruling was not
+    # unanimous. The vote was five to two.") stays silent.
+    (r"(?:^|[.!?]\s+)(?:"
+     r"(?:It|He|She|They|This|That)\s+(?:is|was|are|were)\s+not\b[^.!?;:]{0,50}"
+     r"[.!?]\s+(?:It|He|She|They|This|That)\s+(?:is|was|are|were)\b"
+     r"|(?:It|He|She|They|This|That|We|I)\s+(?:did|does|do|is|was|are|were|has|"
+     r"had|have|can|could|would|will)\s?(?:not|n['’]t)[.!?]\s+"
+     r"(?:It|He|She|They|This|That|We|I)\s+\w+"
+     r"|Not\s+(?:exactly|quite|really|so|at\s+all|any\s+more)[.!?]\s+"
+     r"(?:It|He|She|They|This|That|We|I)\s+\w+)",
+     "split reversal (\"It is not. It is Y.\")"),
 ]
 
 # The three constructions cluster: a single sentence often carries two at once

@@ -41,6 +41,8 @@ GRAPHITE_10 = ("Graphite, 'AI Tells: Opus 5.5 Update' (1 October 2026); parallel
 PRIVATE_AUDIT = "Private human-edit audit (2026-08-13)"
 CLAUDISH = "Waterloo News, 'What is Claudish?' (8 September 2026)"
 THELWALL = "Thelwall & Kousha, arXiv:2604.07565 (April 2026)"
+RULING_SET = ("Blind ruling exercise: one editor, 82 sentences, Tell/Fine/Unsure "
+              "without sight of the checker (4 November 2026; MAINTENANCE.md section 13)")
 
 GRAPHITE_09_MODELS = ("GPT-4.1, GPT-5, GPT-5.6 Sol, GPT-6 Astra, Claude Opus 4, "
                       "4.6 and 5, Gemini 2.5 Pro and 3.1 Pro")
@@ -62,7 +64,7 @@ SCANNER_RULE_IDS = {
     "credibility.quality-conclusion-despite-no-quality-appraisal",
     "credibility.representative-conclusion-from-selectively-included-studies",
     "credibility.stacked-causal-absolutes",
-    "lexical.tier2.cluster", "lexical.tier3.density", "lexical.tier3.phrase-cluster",
+    "lexical.tier1.stack", "lexical.tier2.cluster", "lexical.tier3.density", "lexical.tier3.phrase-cluster",
     "spelling.possible-us-spelling",
     "structural.em-dash-frequency.closed", "structural.em-dash-frequency.total",
     "structural.co-occurring-constructions-in-one-sentence",
@@ -198,6 +200,15 @@ for _rid in ("stylometric.uniform-sentence-length", "stylometric.no-short-senten
     PROVENANCE[_rid] = _entry(ECONOMIST + "; recalibrated on " + GRAPHITE_10,
                               ECONOMIST_MODELS + "; " + GRAPHITE_10_MODELS,
                               "2026-10-23", "2027-04")
+
+# The November 2026 ruling set. One reader's rulings, so a year at most before
+# a second reader or a corpus measurement confirms or withdraws them.
+for _rid in _structural(
+        "object that speaks (\"the soil remembers\")",
+        "\", and it\" repeated subject",
+        "ideas that compete (\"two theories compete\")",
+        "split reversal (\"It is not. It is Y.\")") + ["lexical.tier1.stack"]:
+    PROVENANCE[_rid] = _entry(RULING_SET, "", "2026-11-04", "2027-05")
 
 # The technical-agent profile.
 for _profile in PROFILES.values():

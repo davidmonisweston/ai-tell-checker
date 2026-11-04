@@ -10,7 +10,7 @@ It surfaces revision candidates and production residue; it does not determine
 authorship. No third-party dependencies, no LLM in the loop — every number is
 computed by Python so results are reproducible and auditable.
 """
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 from .checker import Finding, metrics, run, strip_escaped
 

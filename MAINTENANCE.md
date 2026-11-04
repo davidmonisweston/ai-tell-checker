@@ -819,3 +819,74 @@ the default ruleset. All were fixed with regression tests in
 Accepted, not fixed: a six-word echo run misses short frame echoes ("The real
 question is who decides. The real question is who pays."), and the name guard
 hides echoes between Title Case or all-caps sentences.
+
+
+## 13. Blind ruling exercise (opened 2026-11-04)
+
+### What was done
+
+One editor ruled 82 sentences Tell, Fine or Unsure without seeing what the
+checker did with them. Fifty tested ten tier-1 words (`boasts`, `nestled`,
+`embark`, `beacon`, `tapestry`, `realm`, `robust`, `comprehensive`,
+`vibrant`, `serves as`),
+five sentences each across registers from hotel brochures to history
+narration. Thirty-two tested four sentence shapes the editor had flagged by
+ear while revising long-form history scripts. Fourteen of the shape
+sentences came from those scripts and the rest were written for the
+exercise. The ruling workbook and the private sentences stay outside this
+repository; the fixtures here are synthetic restatements.
+
+### What it found
+
+- **Tier-1 words.** 43 Fine, 5 Unsure, 2 Tell, and both Tells were about
+  something else in the sentence (a loosely joined ", and" clause; an
+  abstraction "nestled" in a strategy). The checker failed 49 of the 50 at
+  P1. The editor marked several overclaims ("a beacon of hope") as poor
+  writing but not tells.
+- **Shapes.** 17 Tells; the checker flagged one, and only because the
+  sentence contained "boast". Objects that say, remember or tell a story;
+  ", and it" clauses repeating the subject; ideas that compete or share a
+  place; and corrections split into short sentences were the consistent
+  Tells. "The pottery shows", "the inscription records", "the idea frames"
+  and contrasts joined in one sentence were Fine.
+
+### What changed (checker 1.3.0)
+
+- A single tier-1 word is P2 with its `rule_id` unchanged. Three or more
+  distinct tier-1 words in one sentence fail at P1 as `lexical.tier1.stack`.
+  Two was tried first and failed a sentence ruled Fine ("The town boasts a
+  thriving arts scene"), so the threshold is three. Stacking itself was not
+  ruled on: the exercise's only stacked sentence was the worked example.
+- Four P2 shapes: object that speaks, ", and it" repeated subject, ideas
+  that compete, split reversal. Fixtures in `tests/adversarial_corpus.py`
+  (`RULING_SET_2026_11`) were written before the rules; tests in
+  `tests/test_ruling_set_2026_11.py`.
+- `prompts/upfront-writing-spec.md` gained the matching drafting
+  instructions, so a model is told the principle before drafting and the
+  checker tests for it afterwards.
+
+Scored against the 82 rulings after the change: the checker catches 11 of
+the 17 shape Tells (was 0 for the right reason), and no sentence ruled Fine
+fails the gate except one holiday-let sentence caught by the older
+travel-brochure boilerplate rule, which this exercise did not revisit.
+
+### Open
+
+- **One reader.** Every rule here rests on one editor's rulings. Have a
+  second reader rule the Unsure rows and a fresh set before any of these
+  moves to P1. Provenance review date: 2027-05.
+- **Stacking** needs its own ruling set: two, three and four stock words in
+  one sentence, in and out of register.
+- **Ambiguous quantifiers.** ", and most now combine them" was ruled a Tell
+  where "most" could point at either of two plural nouns, and Fine where it
+  could only mean the 40 schools just surveyed. A rule would need plural-noun
+  counting the competing-antecedent scanner does not yet do.
+- **Vague referents.** "the original what?", "later than what?": a
+  comparison or noun left without its object. Ruled very AI-like; no rule
+  yet.
+- **Disagreement with an existing rule.** "The policy reaches only a third of
+  eligible families" was ruled Fine, but the abstract-subject physical-verb
+  rule flags "reaches" at P2. Not changed on one ruling.
+- **Not measured on a corpus.** The four shapes have not been run over the
+  Graphite parallel corpus (section 12); do that before relying on their
+  rates.

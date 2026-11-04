@@ -28,6 +28,8 @@ def rule_id_for(category: str, label: str) -> str:
         return f"credibility.{_slug(label)}"
     if category in ("tier1", "tier1-soft"):
         return f"lexical.tier1.{_slug(label)}"
+    if category == "tier1-stack":
+        return "lexical.tier1.stack"
     if category == "tier2-cluster":
         return "lexical.tier2.cluster"
     if category == "tier3-density":

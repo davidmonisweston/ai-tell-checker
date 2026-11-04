@@ -27,11 +27,13 @@ author-specific calibration. It can be installed directly with
   suppressed when a digit, URL, citation, or code shares the sentence. These are
   substantive evidence problems and are deliberately not labelled machine
   fingerprints.
-- **Tiered vocabulary (P1/P2):** Tier-1 words flagged on sight (delve, leverage,
-  robust, seamless, utilize, …; `high-leverage` is exempted as an established
+- **Tiered vocabulary (P1/P2):** Tier-1 words (delve, leverage, robust,
+  seamless, utilize, …; `high-leverage` is exempted as an established
   adjective; plus the Claude-associated "load-bearing" metaphor, with a
-  construction-noun carve-out; "moreover" and "in order to" report at P2,
-  because human writers now use them more than current models do); Tier-2 words flagged only when
+  construction-noun carve-out) are reported at P2 one at a time and fail the
+  draft (P1, `lexical.tier1.stack`) only when three or more distinct ones land
+  in the same sentence. In a blind ruling exercise a single stock word read as
+  fine in 43 of 50 sentences (`MAINTENANCE.md` section 13). Tier-2 words flagged only when
   2+ appear in the same paragraph (harness, foster, empower, crucial,
   ecosystem, substrate, "binding constraint", …); Tier-3 words and boilerplate
   phrases flagged only by density.

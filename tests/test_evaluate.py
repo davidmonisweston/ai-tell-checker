@@ -81,17 +81,19 @@ class TestCorpusEvaluation(unittest.TestCase):
         self.assertEqual(report["records_excluded"], 1)
 
     def test_reports_rules_removed_and_false_positive_candidates(self):
+        # Three stock words in one sentence, because a single tier-1 word is
+        # advisory since 2026-11-04 and this test counts P0/P1 changes.
+        stacked = "We leverage robust, seamless systems."
         records = [
-            record(),
-            record(before="We use the system.", after="We leverage the system.",
+            record(before=stacked),
+            record(before="We use the system.", after=stacked,
                    classification="meaning_only"),
         ]
         report = evaluate(records)
-        self.assertEqual(report["rules_removed_by_human_edits"],
-                         {"lexical.tier1.leverage": 1,
-                          "lexical.tier1.robust": 1})
-        self.assertEqual(report["rules_added_by_human_edits"],
-                         {"lexical.tier1.leverage": 1})
+        expected = {"lexical.tier1.leverage": 1, "lexical.tier1.robust": 1,
+                    "lexical.tier1.seamless": 1, "lexical.tier1.stack": 1}
+        self.assertEqual(report["rules_removed_by_human_edits"], expected)
+        self.assertEqual(report["rules_added_by_human_edits"], expected)
         self.assertEqual(report["directional_summary"]["fewer_P0_P1_after_edit"], 1)
         self.assertEqual(report["directional_summary"]["more_P0_P1_after_edit"], 1)
 

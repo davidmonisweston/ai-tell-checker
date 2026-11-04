@@ -118,9 +118,15 @@ These are evidence problems, not machine fingerprints:
   of the spotlight". The same evidence suppression applies. → Replace with a
   sourced fact or cut.
 
-### Tier-1 vocabulary — a tell on sight
-Fine once in a blue moon, but wildly over-represented in LLM output. Each
-occurrence is a flag, and the fix is a plainer word.
+### Tier-1 vocabulary — a prompt on sight, a tell when stacked
+Over-represented in LLM output, but usually fine one at a time in the right
+register: "the hotel boasts an indoor pool" in a hotel brochure, "the village
+lay nestled below the ridge" in a history. Each occurrence is reported at P2
+as a prompt to check the word earns its place. Three or more distinct ones in
+one sentence ("Nestled among rolling hills, the retreat boasts a vibrant range
+of experiences") fail the gate at P1. Until 2026-11-04 every occurrence was a
+P1; a blind ruling exercise found a single word read as fine in 43 of 50
+sentences (`MAINTENANCE.md` section 13).
 
 delve · tapestry · realm · paradigm · embark · testament to · robust ·
 comprehensive · cutting-edge · leverage · pivotal · underscore · meticulous ·
@@ -894,6 +900,41 @@ public-service guidance; superlatives ("perhaps the most"), ordinary in
 academic prose; and "does not establish", the correct phrase in evidence
 writing even though GPT-6 Astra uses it heavily.
 
+### Ruling-set shapes — advisory
+Added 2026-11-04 from a blind ruling exercise in which one editor marked 82
+sentences Tell, Fine or Unsure without seeing the checker (`MAINTENANCE.md`
+section 13). The checker had caught none of the shapes below for the right
+reason. All four are P2: they rest on one reader's judgement, and each has a
+plain use somewhere.
+
+- **Object that speaks:** a physical object or place given speech or memory
+  — "the soil remembers every army", "the bones tell a story", "the ground
+  has talked back", "the hills say otherwise". The line is the verb. Objects
+  may *show*, and objects that carry writing may *record* ("the inscription
+  records a victory"); nothing inanimate says, remembers or talks. → Name the
+  people who found or argued the thing, or give the object a verb it can do
+  ("the soil bears traces of", "the X-rays suggest").
+- **", and it" repeated subject:** a second clause that repeats the first
+  clause's subject as "it" — "the theory is influential, and it has critics",
+  "there is a slab, and it is enormous". → Share the verb ("passed its
+  second reading and now goes to committee"), use an appositive ("a
+  phenomenon that frames"), or start a new sentence. Dummy "it" (it is
+  unclear whether, it was not until, it was raining, it took a year) and a
+  personal first subject ("We wrote to the council, and it replied") do not
+  fire.
+- **Ideas that compete:** theories, answers or explanations given rivalry
+  or a shared space — "two theories compete", "rival explanations vie", "the
+  two readings share a place". → Name who holds them: "scholars are divided
+  between two theories". "Competing theories", "the accounts agree" and
+  "both theories share an assumption" are ordinary and do not fire.
+- **Split reversal:** a correction broken into short sentences — "It is
+  not. It is a petition.", "This is not a funding problem. It is a
+  leadership problem.", "Not exactly. It was a strike." → Join it: "not
+  cheap, but quick", or a semicolon with the reason ("It was not; it applied
+  a principle the court had used since 1932"). Subjects are pronouns only,
+  so a factual pair with a noun subject ("The ruling was not unanimous. The
+  vote was five to two.") does not fire.
+
 ### Processing-cost constructions — for the human editor
 Clark, Martin and Mahowald ("Why is AI-generated language so hard to
 understand?", arXiv:2610.29162, October 2026) measured nine current models
@@ -1034,8 +1075,8 @@ Verdict: substantial revision needed — 1 P0, 5 P1, 3 P2
 
 P0  mechanical — "I hope this helps!" (closing line) → delete
 P1  credibility — "studies show" with no source → name it or cut
-P1  tier1 — "leverage" ×3 → use
-P1  tier1 — "utilize" → use
+P1  tier1-stack — "leverage" + "robust" + "seamless" in one sentence → use plain words
+P2  tier1 — "utilize" → use
 P1  structural — antithesis "it's not a tool, it's a platform" → state it directly
 P1  tier2-cluster — "empower" + "streamline" in ¶2 → rewrite
 P2  structural — "when it comes to" → cut, or a precise transition

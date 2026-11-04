@@ -26,6 +26,8 @@ TIER3_MIN_WORDS = 200             # …measured only once there are enough words
 TIER3_PHRASE_REPEAT_MIN = 2       # same tier-3 phrase repeated this many times
 TIER3_PHRASE_CLUSTER_MIN = 3      # distinct tier-3 phrases anywhere in the piece
 TIER2_CLUSTER_MIN = 2             # distinct tier-2 words in one paragraph
+TIER1_STACK_MIN = 3              # distinct tier-1 stock words in one sentence before P1
+                                  # (two was ruled fine: "boasts a thriving arts scene")
 RULE_OF_THREE_PER1K_MAX = 1.0     # triads are fine occasionally; flag only if they recur
 # A repetition check, not an AI tell: model text is MORE lexically diverse than
 # human text in every 2026 comparison (Shan et al., arXiv:2608.27855; Graphite
@@ -247,6 +249,11 @@ STRUCTURAL_P2 = {
     # Demoted 2026-10-23: commoner in human articles than in any current
     # model's in the Graphite corpus. See rules.py.
     "\"when it comes to\"",
+    # Ruling set v1, 2026-11-04 (MAINTENANCE.md section 13).
+    "object that speaks (\"the soil remembers\")",
+    "\", and it\" repeated subject",
+    "ideas that compete (\"two theories compete\")",
+    "split reversal (\"It is not. It is Y.\")",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -784,13 +791,24 @@ def scan_tier1(text: str, nwords: int, allow=None, soft=None, soft_rate_max=0.6)
         matches = list(re.finditer(pat, flat, re.I))
         if not matches:
             continue
-        sev = "P2" if label in rules.TIER1_ADVISORY else "P1"
         if label in soft:
+            sev = "P2" if label in rules.TIER1_ADVISORY else "P1"
             rate = 1000 * len(matches) / max(1, nwords)
             if rate > soft_rate_max:
                 out.append(Finding(sev, "tier1-soft", label, f"×{len(matches)} (rate {rate:.2f}/1k)"))
         else:
-            out.append(Finding(sev, "tier1", label, _snippet(flat, matches[0])))
+            # A single stock word is advisory since 2026-11-04: in a blind
+            # ruling exercise one in a sentence read as fine in 43 of 50
+            # cases (MAINTENANCE.md section 13). Stacking is the gate below.
+            out.append(Finding("P2", "tier1", label, _snippet(flat, matches[0])))
+    stackable = [(pat, label) for pat, label in rules.TIER1
+                 if label not in allow and label not in soft
+                 and label not in rules.TIER1_ADVISORY]
+    for sent in _SENTENCE_SPLIT.split(flat):
+        hits = sorted({label for pat, label in stackable if re.search(pat, sent, re.I)})
+        if len(hits) >= TIER1_STACK_MIN:
+            out.append(Finding("P1", "tier1-stack", "+".join(hits),
+                               sent[:80].strip() + ("…" if len(sent) > 80 else "")))
     return out
 
 
@@ -836,6 +854,7 @@ _NEGATED_DEFINITION = "uncontracted negated definition (\"is not simply X; it is
 _RESTATEMENT = next(p for p, lab in rules.STRUCTURAL
                     if lab == "cross-sentence antithesis restatement")
 _MORE_THAN = "\"is more than a X; it is a Y\" reframing"
+_AND_IT = "\", and it\" repeated subject"
 _TRAILING_DEMONSTRATIVE = next(p for p, lab in rules.STRUCTURAL
                                if lab.startswith("trailing demonstrative summary"))
 
@@ -862,6 +881,23 @@ def scan_structural(text: str, nwords: int) -> list:
             matches = [m for m in matches
                        if not re.search(_TRAILING_DEMONSTRATIVE,
                                         _sentence_around(haystack, m.start(), m.end()), re.I)]
+        if label == _AND_IT:
+            # "We wrote to the council, and it replied": a personal subject in
+            # the first clause means "it" is a different referent.
+            # Where two noun phrases precede "it", the competing-antecedent
+            # rule already reports the sentence; flag it once.
+            kept = []
+            for m in matches:
+                sent = _sentence_around(haystack, m.start(), m.end())
+                if re.match(r"\s*(?:I|We|You|He|She|They)\b", sent):
+                    continue
+                cut = sent.find(m.group(0).strip())
+                if (re.search(rules.COMPETING_ANTECEDENT, sent[max(cut, 0):], re.I)
+                        and len(re.findall(rules.ANTECEDENT_NP, sent[:max(cut, 0)], re.I))
+                        >= COMPETING_NP_MIN):
+                    continue
+                kept.append(m)
+            matches = kept
         if label in _SUPPRESSIBLE:
             matches = [m for m in matches
                        if not has_concrete_evidence(_sentence_around(haystack, m.start(), m.end()))]

@@ -28,7 +28,9 @@ Substance and structure
 - Name the actor when agency matters. Prefer concrete subjects and active verbs,
   while retaining passive voice where the actor is unknown or irrelevant.
 - State contrasts directly. Do not manufacture “not X but Y” antitheses merely
-  to add rhetorical force.
+  to add rhetorical force. When you do correct a reading, do it in one
+  sentence (“not cheap, but quick”; “It was not; it applied an older
+  principle”), not as a run of short sentences (“It is not. It is Y.”).
 - Use headings and lists only when they expose real structure. Do not turn every
   paragraph into a labelled section or every trio of points into a rule of three.
 
@@ -47,6 +49,20 @@ Style
 - Give a verb that needs a mind or a body (wants, knows, promises, forgets,
   eats) a subject that can do it, unless the usage is established in the
   register ("the Act provides", "the function returns").
+- Physical evidence may show, and an object that carries writing may record
+  or state. Nothing inanimate says, remembers, tells a story or talks back:
+  write “archaeologists found”, “the X-rays suggest” or “the soil bears
+  traces of”, not “the ground tells us”. Ideas do not compete, vie or share a
+  place; name the people who hold them (“scholars are divided between two
+  theories”).
+- When a second clause has the same subject as the first, share the verb
+  (“The bill passed its second reading and now goes to committee”), use an
+  appositive (“a phenomenon that frames the rest”), or start a new sentence.
+  Do not repeat the subject as “…, and it …”.
+- Complete every reference and comparison: “the original wording”, not “the
+  original”; “later than the letter it copies”, not “later”.
+- One accurate descriptive word is fine in its register. Do not stack several
+  stock descriptive words in one sentence; give one specific detail instead.
 - Avoid canned transitions, throat-clearing, self-congratulation, and commentary
   about how clear, honest, nuanced, robust, or important the writing is. Show
   the evidence or distinction instead.
@@ -103,7 +119,9 @@ Silent revision pass before answering
    “the claim is hedged, and the hedge is the point”). State the qualification
    once and explain its consequence if that consequence matters.
 4. Replace ambiguous pronouns and agentless abstractions where they obstruct the
-   meaning.
+   meaning. Check that every object and idea has a verb it can actually do,
+   and rewrite each “…, and it …” clause and each short sentence that only
+   negates the one before it.
 5. Resolve every `most`, `many`, `few`, and `same count`: name the population,
    denominator, countable unit, and comparison where the source supplies them.
 6. Check that review conclusions respect eligibility criteria and quality

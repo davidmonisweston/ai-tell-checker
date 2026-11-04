@@ -424,3 +424,87 @@ TIER3_REINSTATED = dict(
        "empirical evidence gathered in Part III.",
        "The migration renames the column rather than simply dropping it.",
        "What comes next depends on whether the administrations agree."])
+
+
+# Written 2026-11-04, before the rules, from a blind ruling exercise: one
+# editor ruled 82 sentences Tell / Fine / Unsure without seeing the checker
+# (MAINTENANCE.md section 13). Positives restate the shapes ruled Tell;
+# negatives restate the shapes ruled Fine, plus the register traps a regex for
+# each shape would plausibly hit. All sentences are synthetic.
+RULING_SET_2026_11 = {
+ # Physical objects given speech or memory. Text-bearing objects may record or
+ # state; showing verbs are conventional for evidence and stay silent.
+ "object.speaks": dict(
+   pos=["The soil remembers every army that crossed this valley.",
+        "The bones tell a story of hard labour and poor diet.",
+        "Over the last century the ground has talked back.",
+        "The hills say otherwise.",
+        "These stones whisper of a forgotten kingdom."],
+   neg=["The pottery shows that the villages traded with the coast.",
+        "The inscription records a victory over the Moabites.",
+        "The rock layers record a long dry period.",
+        "The Rolling Stones say they will tour again next year.",
+        "Pilgrims avoided the land said to be cursed.",
+        "The stones remembered as the oldest in the circle were moved in 1920.",
+        "If these walls could talk, they would tell of three centuries of trade.",
+        "Survivors told the inquiry that the walls had cracked.",
+        "The bones were found beneath the chapel floor."]),
+ # A second clause that repeats the first clause's subject as "it". Dummy
+ # "it" (weather, time, extraposition, cleft) and clauses whose first subject
+ # is a person are the negatives.
+ "and.it": dict(
+   pos=["Beneath the floor there is a stone slab, and it is enormous.",
+        "The theory is influential, and it has critics.",
+        "The report was published in May, and it frames the rest of the debate.",
+        "The city was burned, and it did not recover."],
+   neg=["The trust surveyed 40 schools, and most reported staff shortages.",
+        "The bill was delayed, and it is unclear whether it will return.",
+        "The review was thorough, and it is likely that the board will accept it.",
+        "Ministers delayed the vote, and it was not until March that the bill passed.",
+        "The meeting overran, and it took a further hour to agree the minutes.",
+        "The roads were closed, and it was raining heavily.",
+        "We wrote to the council, and it replied within a week.",
+        "She sent the manuscript to the press, and it accepted the book in a month.",
+        "The ledger, the seal and it were all lost in the fire."]),
+ # Ideas given rivalry or a shared physical space. "Agree", "share an
+ # assumption", "frame" and "competing" as an adjective are ordinary.
+ "ideas.compete": dict(
+   pos=["Two theories compete to explain the decline.",
+        "Several answers compete, and most scholars now combine them.",
+        "Rival explanations vie for attention in the literature.",
+        "The tradition and the critical reading share a place in modern accounts."],
+   neg=["Scholars favour one of two competing theories.",
+        "The idea frames the rest of the report.",
+        "The two accounts agree on the date of the fire.",
+        "Both theories share an assumption about rational choice.",
+        "Theories of how firms compete remain contested.",
+        "The models compete on price and range."]),
+ # A correction split into short sentences. The same contrast joined in one
+ # sentence, or with a semicolon, was ruled Fine.
+ "split.reversal": dict(
+   pos=["It is easy to read the letter as a confession. It is not. It is a petition.",
+        "Many assume the decline began in the 1980s. It did not. It began a decade earlier.",
+        "This is not a funding problem. It is a leadership problem.",
+        "He was not a soldier. He was a clerk.",
+        "Was it a revolt? Not exactly. It was a strike."],
+   neg=["The scheme was not cheap, but it was quick.",
+        "Critics called the ruling radical. It was not; it applied a principle "
+        "the court had used since 1932.",
+        "He was not a soldier, and he was never paid as one.",
+        "The ruling was not unanimous. The vote was five to two.",
+        "It is not clear whether the bill will return. It may be reintroduced "
+        "in the autumn.",
+        "She did not reply. She had already left for Leeds.",
+        "Did it work? Not really. The pilot ended after a term."]),
+ # Tier-1 stock words: one in a sentence was ruled Fine in 43 of 50 cases, so
+ # a single word is advisory; three or more in one sentence fail the gate.
+ # Two was ruled fine ("boasts a thriving arts scene"), so the gate is three.
+ "tier1.stack": dict(
+   pos=["Nestled among rolling hills, the retreat boasts a vibrant range of experiences.",
+        "This comprehensive guide serves as a beacon for new teachers."],
+   neg=["She attended the local comprehensive before going to Durham.",
+        "The results were robust to changes in the sample and the controls.",
+        "The review was comprehensive. The bridge design was robust.",
+        "The hotel boasts an indoor pool, a spa and a restaurant with views over the bay.",
+        "The town boasts a thriving arts scene and a rich culinary heritage."]),
+}

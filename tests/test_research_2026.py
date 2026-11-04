@@ -72,9 +72,12 @@ class TestMoreoverDemotion(unittest.TestCase):
         self.assertEqual([(f.severity, f.rule_id) for f in hit],
                          [("P2", "lexical.tier1.moreover")])
 
-    def test_furthermore_stays_p1(self):
+    def test_furthermore_alone_is_advisory(self):
+        # Since 2026-11-04 every single tier-1 word is advisory; stacking is
+        # the gate (MAINTENANCE.md section 13). The rule_id is unchanged.
         hit = fires("Furthermore, the sample was small.", "furthermore")
-        self.assertEqual([f.severity for f in hit], ["P1"])
+        self.assertEqual([(f.severity, f.rule_id) for f in hit],
+                         [("P2", "lexical.tier1.furthermore")])
 
     def test_moreover_alone_passes_the_gate(self):
         self.assertFalse([f for f in findings("Moreover, the sample was small.")
