@@ -508,3 +508,151 @@ RULING_SET_2026_11 = {
         "The hotel boasts an indoor pool, a spa and a restaurant with views over the bay.",
         "The town boasts a thriving arts scene and a rich culinary heritage."]),
 }
+
+
+# Written 2026-11-11, before the rules, from a comparison with the declauding
+# skill's register (v0.13.0, MIT licence; MAINTENANCE.md section 14). The
+# negatives come first and are in the registers this tool is used on: British
+# policy and charity prose, ordinary email between colleagues, and technical
+# documentation. The "agent.*" entries run under --profile technical-agent and
+# the "docs.*" entry under --profile technical-docs; the rest are default rules.
+# WITHDRAWN entries keep the sentence that stopped them.
+DECLAUDING_2026_11 = {
+ # Repairs a defect: "\b" after "!" cannot match before a space, so the rule
+ # only ever fired on "Great question!The…". The rule's meaning is unchanged.
+ "chatbot.exclaim": dict(
+   pos=["Great question! The scheduler retries three times.",
+        "Certainly! Here is the revised paragraph.",
+        "Thanks for the draft. Great question! The answer is in annex B."],
+   neg=["She said “Great question!” and moved on.",
+        "It was certainly the right call for the trust.",
+        "Certainly, the board will want to see the figures first.",
+        "The panel discussed what makes a great question in an interview."]),
+ # A chatbot's closing offer to do more. The object has to be generic ("any
+ # of these", "this", "further"): an offer about a named thing is ordinary
+ # email between colleagues.
+ "chatbot.offer": dict(
+   pos=["Would you like me to expand on any of these points?",
+        "Let me know if you'd like me to elaborate on this.",
+        "Want me to give more examples?",
+        "Should I continue?",
+        "Do you want me to break this down further?",
+        "I hope that is useful. Would you like me to go into more detail?"],
+   neg=["Would you like me to send the board papers before Tuesday?",
+        "Let me know if you'd like to meet on Tuesday.",
+        "Let me know if you'd like me to continue as treasurer next year.",
+        "Would you like me to expand the pilot to the Leeds schools?",
+        "Would you like me to expand on the budget section before the meeting?",
+        "Should I continue to copy the finance team into these updates?",
+        "Do you want me to book the room for Thursday?",
+        "The trustees asked whether we would like them to continue the grant."]),
+ # WITHDRAWN before implementation: "Here is an overview of" opens ordinary
+ # briefing notes.
+ "chatbot.overview": dict(
+   pos=["Here is an overview of the key considerations."],
+   neg=["Here is an overview of the programme for new trustees, with dates."]),
+ # Flat-certainty adverbs (technical-agent profile). Silent when the sentence
+ # carries a number or a reference, and on instructions to write plainly.
+ "agent.flat_certainty": dict(
+   pos=["The retry is provably safe.",
+        "The flag was quietly dropped in the refactor.",
+        "The handler plainly cannot reach this branch."],
+   neg=["The retry is provably safe; the proof is in section 4 of the design note.",
+        "Write error messages plainly, without jargon.",
+        "State the limitation plainly in the README.",
+        "The service fails silently when the cache is cold.",
+        "The cache is deliberately small.",
+        "The proposal was rejected outright by the maintainers."]),
+ # Court vocabulary for program behaviour (technical-agent profile).
+ # "refuses" is left out: "connection refused" is the protocol's own word.
+ "agent.juridical": dict(
+   pos=["That is the carve-out the header check honours.",
+        "The linter's verdict is final.",
+        "A caller without standing gets an empty list back.",
+        "The ruling here is that empty strings are invalid."],
+   neg=["The server refuses connections on port 22.",
+        "Ruling out the cache took an afternoon.",
+        "The client honours the Retry-After header.",
+        "The account has standing orders for rent and utilities.",
+        "The job has been standing idle since Monday."]),
+ # Compressed claims about checking (technical-agent profile). Silent when a
+ # number sits beside them. "byte-identical" stays unflagged (section 12).
+ "agent.verification": dict(
+   pos=["The rewrite is mutation-checked.",
+        "I re-derived the threshold.",
+        "The bug is root-caused.",
+        "Both paths were hand-verified."],
+   neg=["I re-measured the latency after the fix: p95 fell from 420 ms to 180 ms.",
+        "We re-checked the figures against the published accounts for 2024.",
+        "The output is byte-identical to the previous release.",
+        "The results were cross-checked against the ONS series."]),
+ # A thing named by what was not done to it (technical-agent profile).
+ "agent.privative": dict(
+   pos=["Three of the paths are unguarded.",
+        "The hook is unwired.",
+        "Two ungated endpoints remain."],
+   neg=["The hook is not registered in settings.json.",
+        "The race detector reports guarded and unguarded reads separately.",
+        "The unguarded-read warning comes from the race detector."]),
+ # Documentation that describes the change rather than the thing (technical-
+ # docs profile only: a pull-request description should describe the change).
+ "docs.diff_anchored": dict(
+   pos=["We now use a queue instead of polling.",
+        "The previous implementation stored sessions in memory.",
+        "The parser has been updated to accept tabs.",
+        "This flag was added to fix the Windows path bug."],
+   neg=["Sessions are stored in Redis and expire after 24 hours.",
+        "Update the parser to accept tabs by setting allow_tabs.",
+        "The previous section explains how to install the package.",
+        "The old town hall now houses the county archive.",
+        "Add the flag to handle Windows paths."]),
+ # Headings that withhold or grade. Statement headings and plain question
+ # headings are good practice in reports and stay silent.
+ "heading.coy": dict(
+   pos=["## What the cache is actually for",
+        "## The real problem",
+        "## Why it really failed",
+        "## The actual question"],
+   neg=["## What we found",
+        "## How to apply",
+        "## Why the pilot ended early",
+        "## Real-terms funding per pupil",
+        "## Actual and budgeted spend, 2024-25",
+        "## What the evidence shows",
+        "## Is the scheme actually working?",
+        "Funding is actually lower than in 2010, in real terms."]),
+ # A bold list label that the item then repeats.
+ "list.label_restates": dict(
+   pos=["- **Speed:** The speed is better.\n- **Cost:** Costs are lower.",
+        "* **Attendance**: attendance rose by two points.",
+        # Added after the first run: the declauding register's own specimen
+        # (entry 29) has no bold, so the rule was widened to a plain label.
+        "- Performance: Performance has been enhanced through optimised algorithms."],
+   neg=["- **Cost:** £4,200 a year.\n- **Duration:** two terms.",
+        "- **Eligibility:** schools with more than 30% of pupils on free school meals.",
+        "- **Note:** notebooks are provided on the day.",
+        # Added after the first run over README.md, where the rule matched by
+        # backtracking the label "Tiered" to "Tier".
+        "- **Tiered vocabulary (P1/P2):** Tier-1 words are flagged on sight.",
+        "- Cost: \u00a34,200 a year.",
+        "- Monday: Monday's session runs from 9am to noon.",
+        # Added after a run over ai-tell-reference.md: a glossary definition.
+        "- **Colon into a triple:** a colon opening onto three or more items."]),
+ # RULED A POSITIVE after the first run: "- Venue: the venue is step-free and
+ # has a hearing loop." was written as a negative, fired, and on rereading is
+ # the shape itself ("- Venue: step-free, with a hearing loop"). Kept here so
+ # the decision is visible; it is advisory (P2).
+ "list.label_restates.reruled": dict(
+   pos=["- Venue: the venue is step-free and has a hearing loop."], neg=[]),
+ # One construction used twice in a document. High-base-rate shapes (", which"
+ # clauses, participle tails, ", and it") are excluded from the count.
+ "reuse": dict(
+   # Corrected after the first run: the "turns out" rule reads only a
+   # sentence-initial use, so the original second use ("The next morning,
+   # turns out…") was not a second match of that rule.
+   pos=["Turns out the cache was cold. We restarted it. Turns out the queue "
+        "was full as well."],
+   neg=["The council published the plan, which runs to 80 pages. It also "
+        "published the budget, which was approved in March.",
+        "Turns out the cache was cold. The queue was also full."]),
+}

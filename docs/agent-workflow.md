@@ -106,15 +106,39 @@ When revising an existing document:
 
 1. Establish which claims, qualifications, citations, terminology, voice
    features and positions taken must be preserved.
-2. Run the checker and inspect findings in context.
-3. Fix P0 residue first, then investigate P1 credibility findings. Treat P2 as
+2. State the draft's main point in one sentence of your own. If you cannot, or
+   most of the draft does not bear on that point, the problem is above the
+   sentence level and no sentence edit will fix it. Say so, get the point from
+   the author where it is theirs to give, and rebuild from it rather than
+   polishing sentences.
+3. Run the checker and inspect findings in context.
+4. Fix P0 residue first, then investigate P1 credibility findings. Treat P2 as
    prompts for judgement rather than mandatory edits.
-4. Compare the revised passage with the original, claim by claim, before
+5. Review the structure the checker cannot see. Run
+   `python3 -m ai_tell_checker draft.md --slots` and hand the list to a
+   reviewer that did not write the draft, with
+   `prompts/structural-review.md`.
+6. Compare the revised passage with the original, claim by claim, before
    accepting it. Check meaning, factual scope, degree of certainty, and the
-   stance the author took. A lower finding count is not an acceptable trade
-   for a substantive error.
+   stance the author took. Run `python3 -m ai_tell_checker.diff SOURCE
+   REVISION` (or `--git path --ref HEAD`) first: it reports numbers, names,
+   quotations, code and links that were lost or invented, and changes in
+   superlatives, scope words, negations, hedges and causal claims. Then read
+   both versions. A lower finding count is not an acceptable trade for a
+   substantive error.
+7. When the document describes something that has just changed (a README or
+   guide updated after a code change), ask a reader who has not seen the old
+   version, such as a fresh agent with no access to this conversation, to read
+   the current text and list every phrase that leans on something the text
+   does not say ("here", "now", "upright", a fix explained where the behaviour
+   should be). Fix each point or say why it stands. If no independent reader
+   is available, do the read yourself and report that it was not independent.
 
-Step 4 matters most when a model makes the fixes. Model revisions shift meaning
+Every rule in `ai-tell-reference.md` added since November 2026 carries an
+"Earned when" line: the case in which the flagged shape carries a claim and
+should stay. Check it before deleting a flagged phrase.
+
+Step 6 matters most when a model makes the fixes. Model revisions shift meaning
 even when told to correct grammar only, turn argued positions into neutral
 surveys, and narrow stylistic variation (Abdulhai et al., arXiv:2603.18161;
 Sourati et al., *Nature Human Behaviour*, 2026). Prefer edits that remove the
@@ -122,11 +146,24 @@ flagged construction to rewrites of the whole passage, and keep the author's
 wording wherever the finding does not require changing it.
 
 For commit messages, pull-request descriptions, code-review replies and
-agent reports, use the technical register profile, which turns off the
-spelling advisory, allows `robust`, and flags `gated on` jargon:
+agent reports, use the technical register profile. It turns off the spelling
+advisory, allows `robust`, and flags at P2 the `gated on` jargon, flat-certainty
+adverbs ("provably", "quietly"), court vocabulary for what code does
+("verdict", "carve-out"), checking claims with no result beside them
+("re-derived", "mutation-checked") and coinages such as "unwired":
 
 ```bash
 python3 -m ai_tell_checker path/to/report.md --profile technical-agent
+```
+
+For READMEs, guides and other reference documentation, use `technical-docs`.
+It adds one rule to the technical-agent set: documentation that describes the
+change rather than the thing ("we now use", "the previous implementation").
+A pull-request description should describe the change, so that rule is not in
+`technical-agent`:
+
+```bash
+python3 -m ai_tell_checker README.md --profile technical-docs
 ```
 
 Use the JSON interface for automation:
