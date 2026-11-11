@@ -87,7 +87,15 @@ author-specific calibration. It can be installed directly with
   part", "the only X I trust", "turns out", "X is dead", the colon into a
   triple, the stranded negated auxiliary, participle sentence tails), and the
   October 2026 Graphite shapes ("Why governance matters", "is more than a
-  perk, it is a strategy", "adds another layer of complexity"). Em-dash
+  perk, it is a strategy", "adds another layer of complexity"), and three
+  shapes from the November 2026 declauding comparison: a chatbot's closing
+  offer to do more ("Would you like me to expand on any of these points?",
+  P1, only with a generic object, so "Would you like me to send the board
+  papers?" passes), headings that withhold or grade their section ("What the
+  cache is actually for", P2), and bold list labels that the item repeats
+  ("**Speed:** The speed is better", P2). A construction the document uses
+  twice is reported once more as `structural.construction-used-twice` (P2),
+  because a repeat is a habit rather than a choice. Em-dash
   frequency is no longer in the default ruleset: current models use fewer
   dashes than human writers, so it runs only when a profile sets a house-style
   cap.
@@ -140,6 +148,17 @@ author-specific calibration. It can be installed directly with
   prose together. The 20-character quotation floor remains deliberate; where a
   count-gated rule needs more protection, it can exclude shorter quotations too.
 
+- **Register profiles:** `--profile technical-agent` (commit messages,
+  pull-request descriptions, agent reports) turns off the spelling advisory,
+  allows "robust", and adds P2 rules for "gated on", flat-certainty adverbs
+  ("provably", "quietly"), court vocabulary for code ("verdict", "carve-out"),
+  checking claims with no result beside them ("re-derived",
+  "mutation-checked"; silent when a number shares the sentence) and coinages
+  such as "unwired". `--profile technical-docs` (READMEs and guides) adds
+  documentation that describes the change rather than the thing ("we now
+  use", "the previous implementation"). None of these run by default: every
+  word in them is ordinary in policy, legal or news prose.
+
 - **Calibration-only metrics:** lexical density and stdlib estimates of three
   constructions current models overuse (relative clauses without "that",
   hyphen-led noun stacks, inanimate subjects with verbs that need a mind),
@@ -165,6 +184,10 @@ python3 -m ai_tell_checker draft.md            # full scan
 python3 -m ai_tell_checker draft.md --quick    # return P0+P1 findings only
 python3 -m ai_tell_checker draft.md --json     # machine-readable
 python3 -m ai_tell_checker report.md --profile technical-agent  # commits, PRs, agent reports
+python3 -m ai_tell_checker README.md --profile technical-docs   # READMEs and guides
+python3 -m ai_tell_checker draft.md --slots    # headings, openings, closers for a structural review
+python3 -m ai_tell_checker.diff source.md revised.md   # what a revision lost or invented
+python3 -m ai_tell_checker.diff --git draft.md --ref HEAD   # committed version vs working copy
 python3 -m ai_tell_checker.evaluate edits.jsonl # evaluate human before/after edits
 python3 -m ai_tell_checker.mine --target new/ --reference mine/  # find overused phrases
 python3 -m ai_tell_checker.provenance          # rules whose evidence is due for review
@@ -172,6 +195,11 @@ python3 -m unittest discover tests             # rule regression tests (positive
 ```
 
 Exit code 0 if no P0/P1 findings; 1 otherwise. P2-only findings don't fail the gate.
+`--slots` always exits 0. `ai_tell_checker.diff` exits 1 when a revision lost or
+invented a number, name, quotation, code span or link, or changed the count of
+superlatives, scope words, negations, hedges or causal connectives; each item
+is a question to check against both versions, and `--waive` accepts a
+deliberate change.
 JSON findings include stable `rule_id` values; integrations should use those
 rather than parsing human-readable labels.
 
@@ -179,7 +207,10 @@ For work before generation, use the ready-to-paste
 [up-front writing specification](prompts/upfront-writing-spec.md), optionally
 followed by the [editorial overlay](prompts/editorial-overlay.md). For short
 answers and explanations, the [concise response block](prompts/concise-response-block.md)
-is a shorter alternative with anecdotal support.
+is a shorter alternative with anecdotal support. For the structure the
+checker cannot see, hand the `--slots` list and the
+[structural review prompt](prompts/structural-review.md) to a reviewer that
+did not write the draft.
 For corpus construction and evaluation, use the
 [extraction prompt](prompts/extract-human-edits.md)
 and [human-edit corpus guide](docs/human-edit-corpus.md).
@@ -256,6 +287,16 @@ popular open-source AI-slop tools. Credit where it's due:
   three-item floor on the negation chains and question runs, a negated
   auxiliary required for the stranded-contrast rule), `MAINTENANCE.md` §6
   records why.
+
+- **[oaustegard/claude-skills, declauding
+  v0.13.0](https://github.com/oaustegard/claude-skills/releases/tag/declauding-v0.13.0)**
+  (MIT licence) — compared on 2026-11-11 and the source of the meaning-
+  preservation check (`ai_tell_checker.diff`), the slot extraction for a
+  structural review, the construction-reuse count, the agent-register
+  profile rules, the "state the point first" and newcomer-read workflow
+  steps, and the "earned when" convention. The implementations here are
+  independent; `MAINTENANCE.md` §14 records what was adopted, what was
+  withdrawn and why.
 
 Rules those projects tried and reverted after false-positive audits (e.g.
 wall-of-text regexes, bare vague-quantifier flagging) were deliberately left

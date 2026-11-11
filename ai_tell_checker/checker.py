@@ -254,6 +254,26 @@ STRUCTURAL_P2 = {
     "\", and it\" repeated subject",
     "ideas that compete (\"two theories compete\")",
     "split reversal (\"It is not. It is Y.\")",
+    # Declauding comparison, 2026-11-11 (MAINTENANCE.md section 14).
+    "coy heading (\"What X is actually for\")",
+    "list label restated by its item",
+}
+
+# A construction used twice in one document is a habit rather than a choice
+# (declauding v0.13.0, "reuse"; MAINTENANCE.md section 14). These labels are
+# left out of that count because a second use is common in good prose, or
+# because the rule already reports a rate or a count of its own.
+REUSE_MIN = 2
+REUSE_EXCLUDED = {
+    "rule-of-three triad",
+    "clausal \", which\" reference",
+    "participle sentence tail (\"…, highlighting the …\")",
+    "\", and it\" repeated subject",
+    "\"when it comes to\"",
+    "concession framing",
+    "abstract subject, physical verb (\"strategy reaches 37% of branches\")",
+    "list label restated by its item",
+    "list-label period (use a colon)",
 }
 
 # Structural labels where the repetition is the tell, not the single instance:
@@ -864,6 +884,7 @@ def scan_structural(text: str, nwords: int) -> list:
     with re.M; everything else scans flattened text so a phrase that word-wraps
     across a line break still matches."""
     out = []
+    reused = []
     flat = _flatten(text)
     blocks = _flatten_blocks(text)
     for pat, label in rules.STRUCTURAL:
@@ -903,6 +924,9 @@ def scan_structural(text: str, nwords: int) -> list:
                        if not has_concrete_evidence(_sentence_around(haystack, m.start(), m.end()))]
         if not matches:
             continue
+        if (len(matches) >= REUSE_MIN and label not in REUSE_EXCLUDED
+                and label not in STRUCTURAL_COUNTED):
+            reused.append(f"{label} ×{len(matches)}")
         if label == "rule-of-three triad":
             rate = 1000 * len(matches) / max(1, nwords)
             if rate > RULE_OF_THREE_PER1K_MAX:
@@ -913,6 +937,8 @@ def scan_structural(text: str, nwords: int) -> list:
             if label in STRUCTURAL_COUNTED and len(matches) > 1:
                 detail = f"×{len(matches)} — first: {detail}"
             out.append(Finding(sev, "structural", label, detail))
+    if reused:
+        out.append(Finding("P2", "structural", "construction used twice", "; ".join(reused)))
     return out
 
 
@@ -1595,10 +1621,25 @@ def run(text: str, profile=None, quick: bool = False):
                 findings.append(Finding("P1", "profile-hard-tell", label, _snippet(flat_scan_text, mo)))
         # Register-specific advisories (P2), such as the agent-jargon patterns
         # of the technical-agent profile. Never gate-failing.
+        # A profile may guard an advisory: skip a match whose sentence carries
+        # concrete evidence (a number, a citation, a link), or whose sentence
+        # matches an exclusion pattern. Repeats are counted in the detail.
+        guards = getattr(profile, "advisory_guards", None) or {}
         for pat, label in getattr(profile, "advisory_patterns", lambda: [])():
-            mo = re.search(pat, flat_scan_text, re.I | re.S)
-            if mo:
-                findings.append(Finding("P2", "profile-advisory", label, _snippet(flat_scan_text, mo)))
+            guard = guards.get(label, {})
+            kept = []
+            for mo in re.finditer(pat, flat_scan_text, re.I | re.S):
+                sent = _sentence_around(flat_scan_text, mo.start(), mo.end())
+                if guard.get("evidence") and has_concrete_evidence(sent):
+                    continue
+                if guard.get("exclude") and re.search(guard["exclude"], sent, re.I):
+                    continue
+                kept.append(mo)
+            if kept:
+                detail = _snippet(flat_scan_text, kept[0])
+                if len(kept) > 1:
+                    detail = f"×{len(kept)} — first: {detail}"
+                findings.append(Finding("P2", "profile-advisory", label, detail))
 
     # Public contract: quick mode returns gate-level findings only. Some shared
     # scanners calculate mixed severities, so enforce the contract once at the

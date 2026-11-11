@@ -34,8 +34,11 @@ appears). See MAINTENANCE.md §2 for the review procedure when a new model ships
 import re
 
 MECHANICAL = [
-    (r"\b(i hope this helps|great question!|certainly!|feel free to reach out|"
-     r"let me know if you need anything else|as an ai( language model)?)\b",
+    # Each arm carries its own boundary. A trailing "\b" after "!" cannot match
+    # before a space, so until 2026-11-11 "Great question! The answer…" and
+    # "Certainly! Here…" passed (MAINTENANCE.md section 14).
+    (r"\b(?:i hope this helps\b|great question!|certainly!|feel free to reach out\b|"
+     r"let me know if you need anything else\b|as an ai(?: language model)?\b)",
      "chatbot artifact"),
     (r"\bas of my last (update|training)\b|\bi don'?t have access to real-time\b|"
      r"\bwhile specific details are limited\b",
@@ -1408,6 +1411,53 @@ STRUCTURAL = [
      r"|Not\s+(?:exactly|quite|really|so|at\s+all|any\s+more)[.!?]\s+"
      r"(?:It|He|She|They|This|That|We|I)\s+\w+)",
      "split reversal (\"It is not. It is Y.\")"),
+    # From the declauding comparison, 2026-11-11 (MAINTENANCE.md section 14;
+    # fixtures in tests/adversarial_corpus.py, DECLAUDING_2026_11).
+    #
+    # A chatbot's closing offer to do more: "Would you like me to expand on
+    # any of these points?", "Should I continue?". P1, because it is residue of
+    # a chat turn rather than a style choice, but only with a generic object
+    # ("any of these", "this", "more detail"): "Would you like me to expand on
+    # the budget section?" and "Let me know if you'd like me to continue as
+    # treasurer" are ordinary email between colleagues. "Here is an overview
+    # of" was withdrawn: it opens ordinary briefing notes.
+    (r"(?:\b(?:would|do)\s+you\s+(?:like|want)\s+me\s+to|\bwant\s+me\s+to|"
+     r"\blet\s+me\s+know\s+if\s+you(?:['’]d|\s+would)\s+like\s+me\s+to)\s+"
+     r"(?:(?:expand|elaborate)(?:\s+(?:on|upon))?\s+"
+     r"(?:any\s+of\s+(?:these|those|them|the\s+above)|this|these|that|it|them|"
+     r"any\s+(?:section|point|part|area|step|idea)s?|"
+     r"(?:a|any)\s+(?:specific|particular)\s+\w+|further)\b"
+     r"|(?:expand|elaborate)\s*[?.]"
+     r"|(?:go|dive|delve)\s+(?:deeper|further|into\s+(?:more|further)\s+detail)\b"
+     r"|break\s+(?:this|it|these|them|that)\s+down\b"
+     r"|(?:give|provide|share|show)\s+(?:you\s+)?(?:more|some|a\s+few|further|"
+     r"additional)\s+(?:examples|detail|details|information)\b"
+     r"|flesh\s+(?:this|it|these|them)\s+out\b"
+     r"|continue\s*[?.])"
+     r"|(?:^|[.!?]\s+)(?:should|shall)\s+I\s+(?:continue|go\s+on|keep\s+going)\s*\?",
+     "chatbot follow-up offer (\"Would you like me to expand…\")"),
+    # A heading that withholds or grades its section: "What the cache is
+    # actually for", "The real problem". Statement headings ("Funding is not
+    # keeping pace") are good practice in reports, and a heading that is a
+    # real question ends in "?", so neither is matched. "Real-terms" and
+    # "actual and budgeted spend" are finance vocabulary and do not match.
+    (r"^#{1,6}[ \t]+(?![^\n]*\?[ \t]*$)[^\n]*?"
+     r"\b(?:actually|really|the[ \t]+(?:real|actual)[ \t]+(?:question|problem|issue|"
+     r"point|reason|answer|story|test|lesson|culprit|cause|fix))\b[^\n]*$",
+     "coy heading (\"What X is actually for\")"),
+    # A list label that the item repeats: "- **Speed:** The speed is
+    # better", "- Performance: Performance has been enhanced". The outline is
+    # showing through; keep the label or the sentence. A label followed by a
+    # value ("**Cost:** £4,200") is fine. The label's whole first word is
+    # captured ("\b"), so "**Tiered vocabulary:** Tier-1 words…" does not
+    # match by backtracking to "Tier"; a possessive ("- Monday: Monday's
+    # session…") does not match either. An unbolded label needs its colon.
+    # "a"/"an" are not allowed before the repeat: "- **Colon into a triple:**
+    # a colon opening onto three items" is a glossary definition.
+    (r"^[ \t]*[-*+][ \t]+"
+     r"(?:\*\*([A-Za-z]{3,})\b[^*\n]{0,44}\*\*[ \t]*:?|([A-Za-z]{3,})\b[^:*\n]{0,40}:)"
+     r"[ \t]+(?:(?:the|our|its|their)[ \t]+)?(?:\1|\2)(?:s|es)?\b(?!['’])",
+     "list label restated by its item"),
 ]
 
 # The three constructions cluster: a single sentence often carries two at once

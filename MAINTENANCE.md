@@ -890,3 +890,129 @@ travel-brochure boilerplate rule, which this exercise did not revisit.
 - **Not measured on a corpus.** The four shapes have not been run over the
   Graphite parallel corpus (section 12); do that before relying on their
   rates.
+
+---
+
+## 14. Declauding comparison (opened 2026-11-11)
+
+**Status:** one defect fixed, four default rules and five profile rules
+shipped, two tools and two workflow steps added, four candidates withdrawn.
+Open: none of the new rules has been measured on a corpus.
+
+### What was compared
+
+The declauding skill (`oaustegard/claude-skills`, release
+`declauding-v0.13.0`, 9 November 2026, MIT licence) keeps a 56-entry register
+of staged and flat-certainty prose, a regex linter, a source-versus-rewrite
+diff, and a model review of headings, openings and closers. Nothing was
+copied: the rules, fixtures, prompt and tools here are written for this
+repository. The skill's own linter was not run, because external code was
+not executed in the session that did the comparison.
+
+Each worked "was:" specimen in the register was run through this checker one
+sentence at a time. It flagged 13 of 51. It covered entries 48-51, which the
+skill took from the cliche highlighter this repository had already worked
+(section 6), and almost nothing in entries 3-7 or 34-47.
+
+### What changed (checker 1.4.0)
+
+- **Defect:** The P0 chatbot rule wrapped "great question!" and "certainly!"
+  in a trailing `\b`, which cannot match between "!" and a space. Both arms
+  fired only on "Great question!The…". Each arm now carries its own boundary;
+  the `rule_id` and meaning are unchanged.
+- **Default rules**, fixtures in `tests/adversarial_corpus.py`
+  (`DECLAUDING_2026_11`), written before the rules; tests in
+  `tests/test_declauding_2026_11.py`:
+  - chatbot follow-up offer, P1, generic objects only;
+  - coy heading, P2;
+  - list label restated by its item, P2;
+  - construction used twice, P2: one finding listing every structural shape
+    the document uses two or more times, with high-base-rate shapes excluded
+    (`REUSE_EXCLUDED` in `checker.py`).
+- **Profile rules**, P2. `technical-agent` gained flat-certainty adverbs,
+  juridical register, verification compounds without their result, and
+  privative coinages. A new `technical-docs` profile carries those plus
+  "documents the change, not the thing". Profiles may now guard an advisory
+  (`advisory_guards`): the flat-certainty and verification rules are silent
+  when a number, citation or link shares the sentence, which keeps the
+  section 12 decision on "byte-identical" in spirit. Repeated profile
+  advisories now report a count.
+- **`python3 -m ai_tell_checker.diff`** compares a source with its revision.
+  It reports numbers, names, quotations, code and link targets that were lost
+  or invented, and changes in the count of superlatives, scope words,
+  negations, hedges and causal connectives. It puts step 6 of the review
+  workflow into code. The skill reports that embedding similarity scored the
+  lossy rewrite higher than the faithful one in three cases, so no similarity
+  score is used.
+- **`--slots`** lists headings, the opening sentence, paragraph closers and
+  one-sentence paragraphs; `prompts/structural-review.md` is the reviewer's
+  instruction. It covers staged shapes that the regular expressions miss:
+  aphoristic closers, drum-roll paragraphs and contents-list openings.
+- **Workflow** (`docs/agent-workflow.md`): state the draft's point before the
+  sentence pass; review the slots with an independent reader; run the diff
+  before the claim-by-claim read; and give documentation that describes a
+  change to a reader who never saw the old version.
+- **Earned when:** Each new entry in `ai-tell-reference.md` says when its
+  shape carries a claim and should stay. The older entries do not yet have
+  this line; their guards are described in prose.
+
+After the change, the 51 specimens score 13 under the default ruleset (the
+new default rules target headings, lists and closing offers, which the
+one-sentence specimens do not contain) and 21 under `technical-docs`. The
+skill's human control file (`tests/sample-clean.md`) still raises one P2 and
+nothing at P0 or P1 under both.
+
+### Corrected or widened after the first run
+
+- The reuse positive first used "The next morning, turns out…", which the
+  sentence-initial "turns out" rule does not read.
+- The list-label rule matched "**Tiered vocabulary:** Tier-1 words" in
+  README.md by backtracking the label to "Tier"; it now captures the whole
+  first word. It was widened to unbolded labels after the skill's own
+  specimen ("- Performance: Performance has been enhanced") missed. It was
+  then narrowed after it matched a glossary definition in this repository's
+  reference ("**Colon into a triple:** a colon opening…"). "A" and "an" are
+  no longer allowed before the repeated word.
+- "- Venue: the venue is step-free and has a hearing loop" was written as a
+  negative, fired, and on rereading is the shape itself. It is kept as a
+  positive with that note.
+
+### Withdrawn before implementation, with the sentence that stopped each
+
+- **"Here is an overview of"** as chatbot residue: "Here is an overview of
+  the programme for new trustees, with dates."
+- **"Let me know if you'd like"** on its own: "Let me know if you'd like to
+  meet on Tuesday." Only the offer to expand or continue fires.
+- **"refuses"** in the juridical rule: "The server refuses connections on
+  port 22." "Connection refused" is the protocol's term.
+- **"outright", "demonstrably", "vacuously", "silently", "deliberately"** as
+  flat-certainty adverbs: "The proposal was rejected outright by the
+  maintainers", "demonstrably false", "vacuously true for an empty list",
+  "fails silently when the cache is cold", "the cache is deliberately small".
+- **"uncapped", "unbuilt"** as privative coinages: field terms ("an uncapped
+  retry count", "unbuilt targets").
+- **"The one X that" and "What X means" headings:** "The one school that
+  stayed open", "What 'disadvantaged' means in this report".
+
+Not attempted, because section 11 or section 12 already withdrew them on
+negatives the skill does not answer: copula avoidance, editorialising
+adjectives, vague time phrases, noun stacks, distant verbs and verbed nouns.
+The staged shapes the skill itself sends to a model (aphoristic closers,
+dressed metaphor, drama line breaks, fragment runs) go to the slot review,
+not to a regex.
+
+### Open
+
+- **No corpus measurement:** None of the new rules has been run over the
+  Graphite parallel corpus (section 12) or a human corpus in this tool's
+  register. Do that before any of them moves up a tier. Provenance review
+  date: 2027-05.
+- **The 0.70%-to-39.5% figure** is the skill's report of another project's
+  pull-request corpus and one clustering fit; it has not been reproduced here.
+  The profile rules rest on it only as far as their P2 placement allows.
+- **The diff's name and number checks** are presence checks. A name moved
+  between sentences, or a number attached to a different noun, is not seen.
+  Counts see a change in quantity, not in which claim a word now qualifies.
+- **The reuse count** has not been measured on long human documents. If it
+  fires on most of them, raise `REUSE_MIN` or widen `REUSE_EXCLUDED`.
+- **Earned-when lines for the older rules** remain to be written.

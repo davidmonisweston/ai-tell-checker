@@ -25,6 +25,7 @@ import datetime
 import json
 import sys
 
+from . import profiles as _profiles
 from . import rules
 from .identifiers import rule_id_for
 from .profiles import PROFILES
@@ -41,6 +42,10 @@ GRAPHITE_10 = ("Graphite, 'AI Tells: Opus 5.5 Update' (1 October 2026); parallel
 PRIVATE_AUDIT = "Private human-edit audit (2026-08-13)"
 CLAUDISH = "Waterloo News, 'What is Claudish?' (8 September 2026)"
 THELWALL = "Thelwall & Kousha, arXiv:2604.07565 (April 2026)"
+DECLAUDING = ("declauding skill v0.13.0 register, MIT licence (9 November 2026; "
+              "compared 2026-11-11, MAINTENANCE.md section 14)")
+LOAD_BEARING = ("load-bearing GitHub pull-request corpus as reported by declauding, "
+                "461,121 descriptions, January 2025 to August 2026")
 RULING_SET = ("Blind ruling exercise: one editor, 82 sentences, Tell/Fine/Unsure "
               "without sight of the checker (4 November 2026; MAINTENANCE.md section 13)")
 
@@ -77,6 +82,7 @@ SCANNER_RULE_IDS = {
     "structural.comma-and-overuse", "structural.figurative-meet-overuse",
     "structural.bare-demonstrative-openers-this-means",
     "structural.bare-pronoun-competing-antecedents",
+    "structural.construction-used-twice",
     "stylometric.uniform-sentence-length", "stylometric.no-short-sentences",
     "stylometric.sparse-punctuation", "stylometric.long-word-density",
     "stylometric.latinate-nominalisation-density",
@@ -215,6 +221,23 @@ for _profile in PROFILES.values():
     for _, _label in _profile.advisory_patterns():
         PROVENANCE[rule_id_for("profile-advisory", _label)] = _entry(
             CLAUDISH, "Claude Code (2026)", "2026-10-23", "2027-04")
+
+# The declauding comparison, 2026-11-11 (MAINTENANCE.md section 14). The
+# agent-register rules rest on a pull-request corpus the skill cites; the
+# rest on the skill's register, checked here against negatives written first.
+for _label in (_profiles.FLAT_CERTAINTY[1], _profiles.JURIDICAL[1],
+               _profiles.VERIFICATION[1], _profiles.PRIVATIVE[1]):
+    PROVENANCE[rule_id_for("profile-advisory", _label)] = _entry(
+        DECLAUDING + "; " + LOAD_BEARING + "; " + CLAUDISH,
+        "coding agents writing pull-request descriptions (2025-2026)",
+        "2026-11-11", "2027-05")
+PROVENANCE[rule_id_for("profile-advisory", _profiles.DIFF_ANCHORED[1])] = _entry(
+    DECLAUDING, "", "2026-11-11", "2027-05")
+for _rid in _structural(
+        "chatbot follow-up offer (\"Would you like me to expand…\")",
+        "coy heading (\"What X is actually for\")",
+        "list label restated by its item") + ["structural.construction-used-twice"]:
+    PROVENANCE[_rid] = _entry(DECLAUDING, "", "2026-11-11", "2027-05")
 
 
 def report(as_of: str) -> dict:

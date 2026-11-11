@@ -58,7 +58,9 @@ or replaced without a stylistic judgment call.
 
 - **Chatbot artifacts:** "I hope this helps", "Great question!", "Certainly!",
   "feel free to reach out", "let me know if you need anything else",
-  "as an AI (language model)". → Delete outright.
+  "as an AI (language model)". → Delete outright. (Until 2026-11-11 the
+  "Great question!" and "Certainly!" arms only matched with no space after
+  the "!"; `MAINTENANCE.md` section 14.)
 - **Sycophantic chatbot artifacts** (historically common in Claude output): "You're absolutely
   right", "That's an excellent point/question", "What a great question".
   → Delete outright.
@@ -935,6 +937,77 @@ plain use somewhere.
   so a factual pair with a noun subject ("The ruling was not unanimous. The
   vote was five to two.") does not fire.
 
+### Declauding comparison shapes (November 2026)
+Added 2026-11-11 from a comparison with the declauding skill's register
+(v0.13.0, MIT licence; `MAINTENANCE.md` section 14). Before the change our
+checker caught 13 of the register's 51 worked specimens. Negatives were written
+first, in policy, email and documentation register. From here on each rule
+carries an **Earned when** line: the case in which the shape carries a claim
+and should stay.
+
+- **Chatbot follow-up offer (P1):** the closing offer of a chat turn —
+  "Would you like me to expand on any of these points?", "Let me know if
+  you'd like me to elaborate on this", "Want me to give more examples?",
+  "Should I continue?". → Delete it. Fires only when the object is generic
+  ("any of these", "this", "further", "more detail"). *Earned when:* never in
+  a finished document; an offer about a named thing ("Would you like me to
+  send the board papers before Tuesday?") is ordinary email and does not fire.
+- **Coy heading (P2):** a heading that withholds or grades its section —
+  "What the cache is actually for", "The real problem", "Why it really
+  failed". → Name the topic ("Cache contents") or state the finding ("The
+  cache holds sessions, not pages"). *Earned when:* the heading is a real
+  question (it ends in "?"), or "real" and "actual" are terms of art
+  ("Real-terms funding", "Actual and budgeted spend"), neither of which fires.
+- **List label restated by its item (P2):** "- **Speed:** The speed is
+  better." The outline is showing through. → Keep the label and give the
+  value ("**Speed:** 40% faster"), or drop the label. *Earned when:* the label
+  is followed by a value or a different word ("**Cost:** £4,200 a year").
+- **Construction used twice (P2, `structural.construction-used-twice`):** any
+  structural shape the document uses two or more times, listed in one
+  finding. One use can be a choice; two is a habit. → Read each instance and
+  keep at most the one that does work. ", which" clauses, participle tails,
+  ", and it", "when it comes to", concession framing, triads and list-label
+  periods are not counted, because a second use is common in good prose or
+  the rule already reports a rate. *Earned when:* the repetition is deliberate
+  parallel structure the reader is meant to notice.
+
+### Coding-agent register (`--profile technical-agent` and `technical-docs`)
+These run only under the technical profiles, at P2. Every word here is
+ordinary in policy, legal or news prose ("the policy was quietly dropped",
+"the court's ruling"), so none is in the default ruleset. The declauding skill
+reports that one cluster of GitHub pull-request descriptions, written in this
+register, grew from 0.70% to 39.5% of a 461,121-description sample between
+January 2025 and August 2026 [one study, one model fit; not reproduced here].
+
+- **Flat-certainty adverb:** "provably", "quietly", "plainly" standing in for
+  the evidence — "The retry is provably safe", "The flag was quietly dropped".
+  → Say what makes it true: "The retry is idempotent: the handler keys on the
+  request id." *Earned when:* the sentence carries the evidence (a number, a
+  citation, a link: these suppress the finding), or the word is an
+  instruction ("write error messages plainly").
+- **Juridical register:** court words for program behaviour — "verdict",
+  "ruling", "carve-out", "without standing". → Name the mechanism and its exit
+  condition: "The guard returns 403 when the token has no write scope."
+  *Earned when:* the system's own documentation uses the word. "Refuses" is
+  not flagged: "connection refused" is the protocol's term.
+- **Verification compound without its result:** "re-derived",
+  "mutation-checked", "hand-verified", "root-caused". The compound claims a
+  method and skips its result. → State what was run and what came back: "I
+  recomputed the threshold from the 46 chunks and got 0.20 again." *Earned
+  when:* the number is in the same sentence (this suppresses the finding).
+  "byte-identical" and "cross-checked" are not flagged.
+- **Privative coinage:** a thing named by what was not done to it —
+  "unguarded", "unwired", "ungated". → Say what is missing and where: "Three
+  of the paths have no length check before the index." *Earned when:* the
+  word is the field's term ("an unguarded read" in concurrency writing) and
+  the detail follows.
+- **Documents the change, not the thing (`technical-docs` only):** "we now
+  use", "the previous implementation", "has been updated to", "was added to
+  fix". A reader who never saw the old version needs to know how the thing
+  behaves. → Describe the current behaviour: "Sessions are stored in Redis."
+  *Earned when:* the text is a changelog, release note or pull-request
+  description, which is why the rule is not in `technical-agent`.
+
 ### Processing-cost constructions — for the human editor
 Clark, Martin and Mahowald ("Why is AI-generated language so hard to
 understand?", arXiv:2610.29162, October 2026) measured nine current models
@@ -970,7 +1043,11 @@ technical-agent profile turns off the US-spelling advisory, allows
 ("Deployment is gated on CI" → "Deployment waits for CI"). "voltage-gated",
 "ligand-gated on binding", "gated on the rising edge", "a gated community"
 and "gated behind single sign-on" do not fire.
-"byte-identical" is not flagged: it is the precise term.
+"byte-identical" is not flagged: it is the precise term. Since 2026-11-11 the
+profile also carries the coding-agent register rules above (flat-certainty
+adverbs, juridical words, verification compounds, privative coinages), and the
+`technical-docs` profile adds "documents the change, not the thing" for READMEs
+and guides.
 
 ### Stylometric signals
 - **Low vocabulary diversity:** on drafts of 200+ words, a type-token ratio
